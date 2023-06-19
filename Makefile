@@ -15,7 +15,6 @@ TEST_BIN_OPTS = -- --nocapture
 
 RUST_DIRS=expectb-cmd libexpectb
 
-
 all: test
 
 .PHONY: test
