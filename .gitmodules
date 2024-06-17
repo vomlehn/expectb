@@ -1,8 +1,0 @@
-[submodule "libexpectb"]
-	path = libexpectb
-	url = git@github.com:vomlehn/libexpectb.git
-	branch = main
-[submodule "expectb-cmd"]
-	path = expectb-cmd
-	url = git@github.com:vomlehn/expectb-cmd.git
-	branch = main
