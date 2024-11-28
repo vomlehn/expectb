@@ -14,10 +14,6 @@ TEST_BIN_OPTS = -- --nocapture
 #TEST_BIN_OPTS =
 
 RUST_DIRS=expectb-cmd libexpectb
-<<<<<<< HEAD
-=======
-
->>>>>>> 38fda95 (Check in snapshot; probably doesn't even build.)
 
 all: test
 
