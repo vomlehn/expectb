@@ -1,0 +1,40 @@
+#!/bin/sh
+# Run simple-sock.expectb against a netcat UDP listener that copies what it receives
+# to stdout. The listener is killed when this script exits for any reason.
+
+set -eu
+
+HOST=127.0.0.1
+PORT=9999
+
+# Build first so the listener isn't waiting through a compile
+cargo build -q -p expectb-all || exit
+
+nc_pid=
+
+cleanup() {
+    if [ -n "$nc_pid" ]; then
+        kill "$nc_pid" 2>/dev/null || true
+        wait "$nc_pid" 2>/dev/null || true
+    fi
+}
+
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+
+# The expectb script should be in the same place as the test shell script.
+SCRIPT="$(dirname "$0")/simple-sock.expectb"
+
+nc -u -l "$HOST" "$PORT" &
+nc_pid=$!
+
+# Give netcat time to bind before sending
+sleep 0.2
+
+cargo run -q -p expectb-all -- "$SCRIPT" socket:inet,dgram,udp "$HOST:$PORT" &&
+    status=0 || status=$?
+
+# Let netcat write out the last datagram before it is killed
+sleep 0.2
+
+exit $status
