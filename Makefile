@@ -13,13 +13,11 @@ TEST_OPTS = $(TEST_JOBS) $(TESTS)
 TEST_BIN_OPTS = -- --nocapture
 #TEST_BIN_OPTS =
 
-RUST_DIRS=expectb-cmd libexpectb
-
 all: test
 
 .PHONY: test
 test:	.submodule-inited
-	clear && cd expectb-cmd && cargo test $(TEST_OPTS) $(TEST_BIN_OPTS)
+	clear && cargo test -p expectb-all $(TEST_OPTS) $(TEST_BIN_OPTS)
 
 .PHONY: doc
 doc:	doc-expectb-cmd doc-libexpectb
@@ -47,7 +45,5 @@ submodule-deinit:
 
 .PHONY: clean
 clean:
-	set -e; for dir in $(RUST_DIRS); do \
-		cd $$dir && cargo clean && cd - >/dev/null; \
-	done
+	cargo clean
 	rm -rf man
