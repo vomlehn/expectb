@@ -1,0 +1,44 @@
+# Show how masks work. Each byte to expect may be followed by a colon and a
+# mask, as in [a0:f0]. Both the input byte and the expected byte are ANDed
+# with the mask before they are compared, so bits that are 1 in the mask are
+# checked and bits that are 0 are ignored. With no mask, all bits are checked.
+#
+# The responder answers each request with a four-byte reply that has some
+# fixed fields and some random ones:
+#
+#   byte 0  version a in the high four bits, random sequence number in the
+#           low four bits
+#   byte 1  "ready" flag in the top bit, other flag bits random
+#   byte 2  reply type in the high four bits (1 for status, 2 for data),
+#           random length in the low four bits
+#   byte 3  random checksum
+
+send "status";
+
+# Check the version but not the sequence number: matches a0 through af
+expect [a0:f0];
+
+# Check only the ready bit: matches 80 through ff
+expect [80:80];
+
+# Use the reply type to decide what to do, ignoring the length
+match {
+    try [10:f0] {
+        println "got a status reply";
+    }
+    try [20:f0] {
+        println "got a data reply";
+    }
+    otherwise {
+        eprintln "unknown reply type";
+        exit failure;
+    }
+}
+
+# A mask of 00 ignores every bit, so this matches any byte
+expect [00:00];
+
+# The same checks can be written in one expect
+send "data";
+expect [a0:f0 80:80 20:f0 00:00];
+println "got a data reply";

@@ -1,0 +1,56 @@
+#!/bin/sh
+# Run mask-sock.expectb against a UDP responder that answers each datagram
+# with a four-byte reply containing random bits, printing each request and
+# reply. The responder is killed when this script exits for any reason.
+
+set -eu
+
+HOST=127.0.0.1
+PORT=9999
+
+# Build first so the responder isn't waiting through a compile
+cargo build -q -p expectb-all || exit
+
+responder_pid=
+
+cleanup() {
+    if [ -n "$responder_pid" ]; then
+        kill "$responder_pid" 2>/dev/null || true
+        wait "$responder_pid" 2>/dev/null || true
+    fi
+}
+
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+
+# The expectb script should be in the same place as the test shell script.
+SCRIPT="$(dirname "$0")/mask-sock.expectb"
+
+python3 -u -c '
+import random, socket, sys
+sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+sock.bind((sys.argv[1], int(sys.argv[2])))
+while True:
+    data, addr = sock.recvfrom(4096)
+    reply_type = 0x20 if data == b"data" else 0x10
+    reply = bytes([
+        0xa0 | random.randrange(0x10),      # version a, sequence number
+        0x80 | random.randrange(0x80),      # ready, other flags
+        reply_type | random.randrange(0x10),# reply type, length
+        random.randrange(0x100),            # checksum
+    ])
+    print("responder received", data, "sent", reply.hex(" "))
+    sock.sendto(reply, addr)
+' "$HOST" "$PORT" &
+responder_pid=$!
+
+# Give the responder time to bind before sending
+sleep 0.2
+
+cargo run -q -p expectb-all -- "$SCRIPT" socket:inet,dgram,udp "$HOST:$PORT" &&
+    status=0 || status=$?
+
+# Let the responder write out the last datagram before it is killed
+sleep 0.2
+
+exit $status
