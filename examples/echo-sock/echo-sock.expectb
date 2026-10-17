@@ -1,0 +1,19 @@
+send "hello\r\n";
+expect "HELLO\r\n";
+println "got HELLO";
+
+send "ping\r\n";
+match {
+    try "PONG" {
+        println "got PONG";
+    }
+    try "PING" {
+        println "got PING";
+    }
+    otherwise {
+        println "unexpected reply";
+        exit failure;
+    }
+}
+expect "\r\n";
+println "done";
