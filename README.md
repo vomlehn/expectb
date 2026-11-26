@@ -14,8 +14,8 @@ holds the implementation notes and design documents. The manual pages are:
   on
 
 These HTML pages are made by `make html` from the man pages,
-[expectb-cmd/doc/expectb.1](expectb-cmd/doc/expectb.1) and
-[libexpectb/doc/libexpectb.3](libexpectb/doc/libexpectb.3), which are the
+[expectb-cmd/docs/expectb.1](expectb-cmd/docs/expectb.1) and
+[libexpectb/docs/libexpectb.3](libexpectb/docs/libexpectb.3), which are the
 source to edit. The script syntax in `expectb(1)` is made from the parser's
 grammar by `make grammar`.
 

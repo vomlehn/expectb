@@ -405,7 +405,7 @@ datagram simply follow those of the one before.
 | `libexpectb/src/lib.rs`, `cmd.rs` | `Expect` and `Match` drive the matcher. This replaces `read_until` and `consume` |
 | `libexpectb/src/expect.rs` | Replaced by the three new modules |
 | `expectb-cmd/src/lexer.rs`, `parser.lalrpop` | The new tokens and grammar, with the largest program and horn counts recorded for `Expectb::new` |
-| `expectb-cmd/doc/expectb.1`, `libexpectb/doc/libexpectb.3` | The operators, the disposal rule, and the regenerated syntax |
+| `expectb-cmd/docs/expectb.1`, `libexpectb/docs/libexpectb.3` | The operators, the disposal rule, and the regenerated syntax |
 
 ## Looking ahead: XTCE and captures
 

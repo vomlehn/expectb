@@ -22,7 +22,7 @@ DEB_ARCH := $(shell dpkg --print-architecture 2>/dev/null || \
 MAINTAINER ?= $(shell git config user.name) <$(shell git config user.email)>
 
 BIN = $(TOP)/target/release/expectb-all
-MAN1 = $(TOP)/expectb-cmd/doc/expectb.1
+MAN1 = $(TOP)/expectb-cmd/docs/expectb.1
 LICENSES = $(TOP)/LICENSE-APACHE $(TOP)/LICENSE-MIT
 
 DEB_ROOT = $(WORK)/deb/root

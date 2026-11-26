@@ -19,7 +19,7 @@ make -s -C docs all || {
 }
 
 status=0
-for page in expectb-cmd/doc/expectb.1 libexpectb/doc/libexpectb.3; do
+for page in expectb-cmd/docs/expectb.1 libexpectb/docs/libexpectb.3; do
 	repo=${page%%/*}
 	# git sets these for the repository being committed to; the
 	# submodule has its own

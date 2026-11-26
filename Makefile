@@ -45,12 +45,12 @@ deb rpm rpm-fedora deb-ubuntu: .submodule-inited
 .PHONY: doc-expectb-cmd
 doc-expectb-cmd: .submodule-inited
 	mkdir -p man
-	cd expectb-cmd/doc && $(MAKE) MANPATH=$(PWD)/man
+	cd expectb-cmd/docs && $(MAKE) MANPATH=$(PWD)/man
 
 .PHONY: doc-libexpectb
 doc-libexpectb: .submodule-inited
 	mkdir -p man
-	cd libexpectb/doc && $(MAKE) MANPATH=$(PWD)/man
+	cd libexpectb/docs && $(MAKE) MANPATH=$(PWD)/man
 
 .PHONY:	submodule-init
 submodule-init: .submodule-inited

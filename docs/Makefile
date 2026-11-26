@@ -19,8 +19,8 @@
 
 GRAMMAR_SRC = ../expectb-cmd/src/parser.lalrpop
 LEXER_SRC = ../expectb-cmd/src/lexer.rs
-EXPECTB_MAN = ../expectb-cmd/doc/expectb.1
-LIBEXPECTB_MAN = ../libexpectb/doc/libexpectb.3
+EXPECTB_MAN = ../expectb-cmd/docs/expectb.1
+LIBEXPECTB_MAN = ../libexpectb/docs/libexpectb.3
 
 # -Oman makes .Xr links into links to name.section.html. Those are pointed
 # at manpages.debian.org, except for the two pages made here
