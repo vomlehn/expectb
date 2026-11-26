@@ -14,3 +14,10 @@ Cargo.lock
 *.pdb
 .claude/settings.local.json
 claude-resume
+
+# Editor and IDE settings
+.metadata/
+.vscode/
+
+# Made by "make submodule-init" once the submodules are checked out
+.submodule-inited
