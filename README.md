@@ -36,13 +36,26 @@ from your `git config` name and email; set `MAINTAINER` to change that.
 Install one with `sudo apt install ./target/packages/expectb_*.deb` or
 `sudo dnf install ./target/packages/expectb-*.rpm`.
 
+The packages need only these tools to build; the "Required tools" table
+below says more about each:
+
+| Building | On Ubuntu | On Fedora |
+|---|---|---|
+| `make deb` | `sudo apt install make gzip dpkg-dev`, and Rust from <https://rustup.rs> | `sudo dnf install make gzip cargo dpkg` |
+| `make rpm` | `sudo apt install make gzip rpm`, and Rust from <https://rustup.rs> | `sudo dnf install make gzip cargo rpm-build` |
+
+The distribution's own `cargo` is enough for the packages, as on Fedora
+here; `make test` also needs rustup, to check the Rust is the newest
+stable. On Fedora, without `dpkg-shlibdeps`, the `.deb` depends only on
+`libc6`.
+
 ## Required tools
 
 Keep this list up to date when a build step needs something new.
 
 | Tool | Used for | Where to get it |
 |---|---|---|
-| Rust, stable channel, with `cargo` and `rustfmt` | building, testing and formatting | <https://rustup.rs>; `rustup component add rustfmt` |
+| Rust, stable channel, with `cargo` and `rustfmt` | building, testing and formatting | <https://rustup.rs>; `rustup component add rustfmt`. For just building the packages, the distribution's `cargo` also works (Ubuntu: `apt install cargo`; Fedora: `dnf install cargo`) |
 | git | submodules and the pre-commit hook | your distribution, or <https://git-scm.com> |
 | GNU make | all the build targets | your distribution (Debian/Ubuntu: `apt install make`) |
 | Python 3 | `make test`, whose `tools/rust-current` checks the Rust is the newest stable; `make grammar`, which runs `docs/lalrpop2bnf.py` | your distribution, or <https://www.python.org> |

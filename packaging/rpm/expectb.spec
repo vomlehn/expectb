@@ -6,6 +6,8 @@
 # debug information packages or build-id links from
 %global debug_package %{nil}
 %global _build_id_links none
+# There is no %changelog to date the build from
+%global source_date_epoch_from_changelog 0
 
 Name:           expectb
 Version:        %{pkgversion}

@@ -209,6 +209,36 @@ name and email; set <code>MAINTAINER</code> to change that.</p>
 <p>Install one with
 <code>sudo apt install ./target/packages/expectb_*.deb</code> or
 <code>sudo dnf install ./target/packages/expectb-*.rpm</code>.</p>
+<p>The packages need only these tools to build; the "Required tools"
+table below says more about each:</p>
+<table>
+<thead>
+<tr>
+<th>Building</th>
+<th>On Ubuntu</th>
+<th>On Fedora</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>make deb</code></td>
+<td><code>sudo apt install make gzip dpkg-dev</code>, and Rust from <a
+href="https://rustup.rs">https://rustup.rs</a></td>
+<td><code>sudo dnf install make gzip cargo dpkg</code></td>
+</tr>
+<tr>
+<td><code>make rpm</code></td>
+<td><code>sudo apt install make gzip rpm</code>, and Rust from <a
+href="https://rustup.rs">https://rustup.rs</a></td>
+<td><code>sudo dnf install make gzip cargo rpm-build</code></td>
+</tr>
+</tbody>
+</table>
+<p>The distribution's own <code>cargo</code> is enough for the packages,
+as on Fedora here; <code>make test</code> also needs rustup, to check
+the Rust is the newest stable. On Fedora, without
+<code>dpkg-shlibdeps</code>, the <code>.deb</code> depends only on
+<code>libc6</code>.</p>
 <h2 id="required-tools">Required tools</h2>
 <p>Keep this list up to date when a build step needs something new.</p>
 <table>
@@ -225,7 +255,10 @@ name and email; set <code>MAINTAINER</code> to change that.</p>
 <code>rustfmt</code></td>
 <td>building, testing and formatting</td>
 <td><a href="https://rustup.rs">https://rustup.rs</a>;
-<code>rustup component add rustfmt</code></td>
+<code>rustup component add rustfmt</code>. For just building the
+packages, the distribution's <code>cargo</code> also works (Ubuntu:
+<code>apt install cargo</code>; Fedora:
+<code>dnf install cargo</code>)</td>
 </tr>
 <tr>
 <td>git</td>
