@@ -234,6 +234,14 @@ href="https://rustup.rs">https://rustup.rs</a></td>
 </tr>
 </tbody>
 </table>
+<p><code>make rpm-fedora</code> builds the <code>.rpm</code> in a
+throwaway Fedora container instead, from any distribution with podman:
+it needs nothing else installed, and the package is linked against
+Fedora's C library. It uses the latest
+<code>registry.fedoraproject.org/fedora</code> image; set
+<code>FEDORA_IMAGE</code> to use another release, such as
+<code>registry.fedoraproject.org/fedora:44</code>, and
+<code>CONTAINER=docker</code> to use Docker.</p>
 <p>The distribution's own <code>cargo</code> is enough for the packages,
 as on Fedora here; <code>make test</code> also needs rustup, to check
 the Rust is the newest stable. On Fedora, without
@@ -314,6 +322,14 @@ packages</td>
 <td><code>make rpm</code></td>
 <td>Fedora: <code>dnf install rpm-build</code>; Ubuntu:
 <code>apt install rpm</code></td>
+</tr>
+<tr>
+<td>podman (or Docker)</td>
+<td><code>make rpm-fedora</code>, which fetches the Fedora image the
+first time</td>
+<td>Ubuntu: <code>apt install podman</code>; Fedora:
+<code>dnf install podman</code>; or <a
+href="https://podman.io">https://podman.io</a></td>
 </tr>
 </tbody>
 </table>

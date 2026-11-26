@@ -84,6 +84,20 @@ rpm: binary
 		rpm/expectb.spec
 	cp $(RPM_TOP)/RPMS/*/expectb-$(VERSION)-*.rpm $(OUT)
 
+# The .rpm, built in a Fedora container, so it is linked against
+# Fedora's C library and built with Fedora's cargo, from any distribution
+# with a container tool. The container is removed after the build.
+CONTAINER ?= podman
+FEDORA_IMAGE ?= registry.fedoraproject.org/fedora:latest
+
+.PHONY: rpm-fedora
+rpm-fedora:
+	mkdir -p $(OUT)
+	$(CONTAINER) run --rm \
+		--volume $(abspath $(TOP)):/src:ro \
+		--volume $(abspath $(OUT)):/out \
+		$(FEDORA_IMAGE) /src/packaging/rpm/build-in-container
+
 .PHONY: clean
 clean:
 	rm -rf $(WORK) $(OUT)

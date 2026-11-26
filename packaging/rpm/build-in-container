@@ -1,0 +1,20 @@
+#!/bin/sh
+# Build the expectb .rpm inside a Fedora container: "make rpm-fedora" runs
+# this there, with the repository mounted read-only at /src and the
+# directory to put the package in at /out.
+
+set -e
+
+# dnf's progress is only worth seeing when it fails
+dnf -y install cargo gzip make rpm-build tar >/tmp/dnf.log 2>&1 || {
+	cat /tmp/dnf.log >&2
+	exit 1
+}
+
+# Build from a copy, so nothing is written to the repository; its target
+# directory holds the host's build, which is not wanted here
+mkdir /build
+tar -C /src --exclude=./target -cf - . | tar -C /build -xf -
+
+make -s -C /build/packaging rpm
+cp /build/target/packages/expectb-*.rpm /out/
