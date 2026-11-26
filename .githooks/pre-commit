@@ -1,0 +1,17 @@
+#!/bin/sh
+# Rebuild docs/index.html, and add it to the commit, when docs/index.rst
+# or something docs/grammar.txt is made from is being committed. This is
+# turned on by "make -C docs install-hooks".
+#
+# The page is built from the files in the working tree, so commit all of
+# a change to them at once.
+
+docs_inputs='^(docs/(index\.rst|lalrpop2bnf\.py|Makefile)|expectb-cmd)$'
+
+if git diff --cached --name-only | grep -Eq "$docs_inputs"; then
+	make -C docs html || {
+		echo "pre-commit: building docs/index.html failed" >&2
+		exit 1
+	}
+	git add docs/index.html docs/grammar.txt
+fi

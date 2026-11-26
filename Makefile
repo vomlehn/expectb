@@ -27,6 +27,16 @@ test:	.submodule-inited rust-current
 .PHONY: doc
 doc:	doc-expectb-cmd doc-libexpectb
 
+# The terse script syntax, docs/grammar.txt, from the LALRPOP grammar
+.PHONY: grammar
+grammar: .submodule-inited
+	$(MAKE) -C docs grammar
+
+# The HTML documentation, docs/index.html
+.PHONY: html
+html: .submodule-inited
+	$(MAKE) -C docs html
+
 .PHONY: doc-expectb-cmd
 doc-expectb-cmd: .submodule-inited
 	mkdir -p man
