@@ -8,11 +8,31 @@ set -e
 
 # apt's progress is only worth seeing when it fails
 export DEBIAN_FRONTEND=noninteractive
-{ apt-get update && apt-get -y install cargo dpkg-dev gzip make; } \
-	>/tmp/apt.log 2>&1 || {
+apt-get update >/tmp/apt.log 2>&1 || {
 	cat /tmp/apt.log >&2
 	exit 1
 }
+
+# An LTS release's own cargo can be too old to build expectb, as 24.04's
+# is, but it also offers newer toolchains as versioned packages, such as
+# cargo-1.97, installed in /usr/lib/rust-1.97. Use the newest of those
+# where it is newer than the plain cargo, and the plain cargo otherwise.
+version=$(apt-cache search --names-only '^cargo-1\.[0-9]+$' |
+	sed 's/^cargo-\([^ ]*\) .*/\1/' | sort -V | tail -1)
+plain=$(apt-cache policy cargo |
+	sed -n 's/^ *Candidate: \([0-9]*\.[0-9]*\).*/\1/p')
+if [ -n "$version" ] && [ -n "$plain" ] &&
+   [ "$(printf '%s\n%s\n' "$version" "$plain" | sort -V | tail -1)" = \
+     "$plain" ]; then
+	version=
+fi
+cargo=cargo${version:+-$version}
+apt-get -y install "$cargo" dpkg-dev gzip make >>/tmp/apt.log 2>&1 || {
+	cat /tmp/apt.log >&2
+	exit 1
+}
+[ -z "$version" ] || PATH=/usr/lib/rust-$version/bin:$PATH
+cargo --version
 
 # Build from a copy, so nothing is written to the repository; its target
 # directory holds the host's build, which is not wanted here

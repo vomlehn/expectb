@@ -52,6 +52,14 @@ the latest `registry.fedoraproject.org/fedora` and
 `docker.io/library/ubuntu` images; set `FEDORA_IMAGE` or `UBUNTU_IMAGE`
 to use another release, such as `registry.fedoraproject.org/fedora:44` or
 `docker.io/library/ubuntu:24.04`, and `CONTAINER=docker` to use Docker.
+Ubuntu releases whose own `cargo` is too old, as 24.04's is, offer newer
+ones as versioned packages, such as `cargo-1.97`; `deb-ubuntu` uses the
+newest. Packages for different releases of one distribution have the same
+name, so to keep several set `OUT`, from the `packaging` directory:
+
+    make -C packaging deb-ubuntu \
+            UBUNTU_IMAGE=docker.io/library/ubuntu:24.04 \
+            OUT=../target/packages/ubuntu-24.04
 
 The distribution's own `cargo` is enough for the packages, as on Fedora
 here; `make test` also needs rustup, to check the Rust is the newest

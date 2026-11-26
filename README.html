@@ -244,7 +244,15 @@ latest <code>registry.fedoraproject.org/fedora</code> and
 <code>FEDORA_IMAGE</code> or <code>UBUNTU_IMAGE</code> to use another
 release, such as <code>registry.fedoraproject.org/fedora:44</code> or
 <code>docker.io/library/ubuntu:24.04</code>, and
-<code>CONTAINER=docker</code> to use Docker.</p>
+<code>CONTAINER=docker</code> to use Docker. Ubuntu releases whose own
+<code>cargo</code> is too old, as 24.04's is, offer newer ones as
+versioned packages, such as <code>cargo-1.97</code>;
+<code>deb-ubuntu</code> uses the newest. Packages for different releases
+of one distribution have the same name, so to keep several set
+<code>OUT</code>, from the <code>packaging</code> directory:</p>
+<pre><code>make -C packaging deb-ubuntu \
+        UBUNTU_IMAGE=docker.io/library/ubuntu:24.04 \
+        OUT=../target/packages/ubuntu-24.04</code></pre>
 <p>The distribution's own <code>cargo</code> is enough for the packages,
 as on Fedora here; <code>make test</code> also needs rustup, to check
 the Rust is the newest stable. On Fedora, without
