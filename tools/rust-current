@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+# Copied unchanged, apart from this comment, from tcs-helpers 0.13.0
+# (commit 5b1362b, https://github.com/vomlehn/tcs-helpers), so expectb
+# needs no tcs-helpers checkout. Like expectb, it is licensed under either
+# the Apache License, Version 2.0, or the MIT license.
+"""rust-current: fails where a TCS project would be built with a Rust
+other than the newest stable.
+
+Every TCS project builds with the newest stable Rust: each says so in its
+rust-toolchain.toml, `channel = "stable"`, and each runs this in its own
+checks. The file names a channel, not a release, so it keeps a project on
+stable without bringing stable up to date; a toolchain installed months
+ago is still "stable" to rustup. This is what notices: it asks rustup which
+toolchain a build in the directory would use, fails unless that is the
+stable channel, and asks rustup whether a newer stable has been released,
+failing, with the command that updates it, where one has. This is the one
+statement of that rule, for every TCS project.
+
+Asking needs the network. Where rustup cannot ask -- no network, rustup
+not there, as in a build that brings its own Rust -- this warns and
+passes: a check that failed every build made offline would be a check
+that got turned off.
+
+usage: rust-current [--self-test] [DIRECTORY]
+"""
+
+import os
+import subprocess
+import sys
+
+# How long rustup is given to ask whether a newer release is out, in
+# seconds: long enough for a slow network, short enough that a check made
+# with none does not hang.
+ASK_SECONDS = 60
+
+
+def say(text):
+    """Writes a line of what this found on standard error.
+
+    Args:
+        text: The line, without this program's name.
+    """
+    print(f"rust-current: {text}", file=sys.stderr)
+
+
+def active_toolchain(directory):
+    """Asks rustup which toolchain a build in a directory would use.
+
+    Args:
+        directory: The directory.
+
+    Returns:
+        The toolchain's name, such as stable-x86_64-unknown-linux-gnu, or
+        None where rustup is not there or cannot say.
+    """
+    try:
+        done = subprocess.run(
+            ["rustup", "show", "active-toolchain"],
+            cwd=directory,
+            capture_output=True,
+            text=True,
+            timeout=ASK_SECONDS,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if done.returncode != 0 or not done.stdout.split():
+        return None
+    return done.stdout.split()[0]
+
+
+def is_stable(toolchain):
+    """Says whether a toolchain is the stable channel, not a release named
+    by its number, a nightly or a beta.
+
+    Args:
+        toolchain: The toolchain's name, as rustup gives it.
+
+    Returns:
+        True for stable, with or without its host.
+    """
+    return toolchain == "stable" or toolchain.startswith("stable-")
+
+
+def checked(toolchain, said):
+    """Reads what `rustup check` said of one toolchain.
+
+    rustup writes a line a toolchain, its name, a hyphen, and either "up to
+    date" with the version, or "update available" with the version
+    installed and the newer one.
+
+    Args:
+        toolchain: The toolchain's name.
+        said: What `rustup check` wrote.
+
+    Returns:
+        ("current", version), ("behind", "installed -> newer"), or
+        ("unknown", "") where nothing was said of the toolchain.
+    """
+    for line in said.splitlines():
+        name, _, rest = line.partition(" - ")
+        if name.strip() != toolchain:
+            continue
+        lowered = rest.lower()
+        _, _, versions = rest.partition(":")
+        versions = versions.strip()
+        if lowered.startswith("update available"):
+            return ("behind", versions)
+        if lowered.startswith("up to date"):
+            return ("current", versions)
+    return ("unknown", "")
+
+
+def check(directory):
+    """Holds a directory's builds to the newest stable Rust.
+
+    Args:
+        directory: Where the project is built.
+
+    Returns:
+        The exit status: 0 where the build would use the newest stable,
+        or this cannot tell; 1 where it would not.
+    """
+    toolchain = active_toolchain(directory)
+    if toolchain is None:
+        say("rustup is not here, or cannot say which Rust builds in "
+            f"{directory}, so whether it is the newest stable is not "
+            "checked")
+        return 0
+    if not is_stable(toolchain):
+        say(f"{directory} builds with {toolchain}, not the newest stable "
+            "Rust. Give the project a rust-toolchain.toml saying "
+            "channel = \"stable\", and see `rustup show` for what chose "
+            f"{toolchain}: a `rustup override`, RUSTUP_TOOLCHAIN, or the "
+            "default")
+        return 1
+    try:
+        done = subprocess.run(
+            ["rustup", "check"],
+            capture_output=True,
+            text=True,
+            timeout=ASK_SECONDS,
+            check=False,
+        )
+        said = done.stdout
+    except (OSError, subprocess.TimeoutExpired):
+        said = ""
+    state, versions = checked(toolchain, said)
+    if state == "behind":
+        say(f"Rust {toolchain} is {versions}, and a newer stable is out. "
+            "Run: rustup update stable")
+        return 1
+    if state == "unknown":
+        say("rustup could not say whether a newer stable Rust is out -- "
+            "is there a network? -- so it is not checked")
+        return 0
+    say(f"Rust {toolchain} is {versions}, the newest stable")
+    return 0
+
+
+def self_test():
+    """Holds this program's reading of rustup to what rustup writes.
+
+    Returns:
+        The exit status: 0 where every case is read rightly.
+    """
+    said = (
+        "stable-x86_64-unknown-linux-gnu - update available: 1.99.0 "
+        "(a 2026-10-01) -> 1.100.0 (b 2026-11-09)\n"
+        "nightly-x86_64-unknown-linux-gnu - up to date: 1.102.0-nightly "
+        "(c 2026-11-22)\n"
+        "rustup - up to date : 1.29.3\n"
+    )
+    cases = [
+        (checked("stable-x86_64-unknown-linux-gnu", said),
+         ("behind", "1.99.0 (a 2026-10-01) -> 1.100.0 (b 2026-11-09)")),
+        (checked("nightly-x86_64-unknown-linux-gnu", said),
+         ("current", "1.102.0-nightly (c 2026-11-22)")),
+        (checked("beta-x86_64-unknown-linux-gnu", said), ("unknown", "")),
+        (checked("stable-x86_64-unknown-linux-gnu", ""), ("unknown", "")),
+        (is_stable("stable-x86_64-unknown-linux-gnu"), True),
+        (is_stable("stable"), True),
+        (is_stable("1.75-x86_64-unknown-linux-gnu"), False),
+        (is_stable("nightly-x86_64-unknown-linux-gnu"), False),
+    ]
+    wrong = [(got, want) for got, want in cases if got != want]
+    for got, want in wrong:
+        say(f"self-test: read {got!r}, wanted {want!r}")
+    return 1 if wrong else 0
+
+
+def main(argv):
+    """Runs the check, or the self-test.
+
+    Args:
+        argv: The command line, without the program's name.
+
+    Returns:
+        The exit status.
+    """
+    if argv == ["--self-test"]:
+        return self_test()
+    if len(argv) > 1 or (argv and argv[0].startswith("-")):
+        say("usage: rust-current [--self-test] [DIRECTORY]")
+        return 2
+    return check(os.path.abspath(argv[0] if argv else "."))
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

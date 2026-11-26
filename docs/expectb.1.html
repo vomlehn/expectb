@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html>
+<!-- This is an automatically generated file.  Do not edit.
+   This is the man page for the expectb command
+   This document uses mdoc macros for formatting
+ -->
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <style>
+    table.head, table.foot { width: 100%; }
+    td.head-rtitle, td.foot-os { text-align: right; }
+    td.head-vol { text-align: center; }
+    .Nd, .Bf, .Op { display: inline; }
+    .Pa, .Ad { font-style: italic; }
+    .Ms { font-weight: bold; }
+    .Bl-diag > dt { font-weight: bold; }
+    code.Nm, .Fl, .Cm, .Ic, code.In, .Fd, .Fn, .Cd { font-weight: bold;
+      font-family: inherit; }
+  </style>
+  <title>EXPECTB(1)</title>
+</head>
+<body>
+<table class="head">
+  <tr>
+    <td class="head-ltitle">EXPECTB(1)</td>
+    <td class="head-vol">General Commands Manual</td>
+    <td class="head-rtitle">EXPECTB(1)</td>
+  </tr>
+</table>
+<div class="manual-text">
+<section class="Sh">
+<h1 class="Sh" id="NAME"><a class="permalink" href="#NAME">NAME</a></h1>
+<p class="Pp"><code class="Nm">expectb</code> &#x2014;
+    <span class="Nd">low-level send/expect utility for I/O testing</span></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SYNOPSIS"><a class="permalink" href="#SYNOPSIS">SYNOPSIS</a></h1>
+<table class="Nm">
+  <tr>
+    <td><code class="Nm">expectb</code></td>
+    <td>[<code class="Fl">-dhnv</code>] [<code class="Fl">-m</code>
+      <var class="Ar">max-buffer</var>] [<code class="Fl">-r</code>
+      <var class="Ar">max-retries</var>] [<code class="Fl">-t</code>
+      <var class="Ar">timeout</var>] [<code class="Fl">-c</code>
+      <var class="Ar">commands ...</var>] [[<code class="Fl">-f</code>]
+      <var class="Ar">cmdfile</var>]
+      <var class="Ar">io-type</var>[:<var class="Ar">attributes</var>]
+      [<var class="Ar">io-args ...</var>]</td>
+  </tr>
+</table>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="DESCRIPTION"><a class="permalink" href="#DESCRIPTION">DESCRIPTION</a></h1>
+<p class="Pp"><code class="Nm">expectb</code> runs a script of commands that
+    send bytes to an I/O object, such as a network socket, and check the bytes
+    that come back. It is meant for testing software that speaks a byte-oriented
+    protocol: the script plays the other end of the conversation and
+    <code class="Nm">expectb</code> exits with a failure status as soon as the
+    software under test says something unexpected.</p>
+<p class="Pp">As with <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>, the
+    script is the <code class="Fl">-c</code> commands, in the order given,
+    followed by the contents of <var class="Ar">cmdfile</var>.
+    <var class="Ar">cmdfile</var> is given by <code class="Fl">-f</code> or as
+    the first argument; it is <var class="Ar">io-type</var> that comes first
+    when <code class="Fl">-c</code> or <code class="Fl">-f</code> is used. A
+    <var class="Ar">cmdfile</var> of &#x201C;-&#x201D; means standard input; use
+    &#x201C;./-&#x201D; for a file named &#x201C;-&#x201D;.</p>
+<p class="Pp">The whole script is read and parsed before anything is executed,
+    so a script with a syntax error does nothing. Unlike
+    <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>, this is true of a script
+    on standard input too: it is read to its end, not one command at a time. The
+    I/O object is given by <var class="Ar">io-type</var>, its
+    <var class="Ar">attributes</var> and the <var class="Ar">io-args</var> that
+    follow; see <a class="Sx" href="#I/O_OBJECTS">I/O OBJECTS</a>.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="OPTIONS"><a class="permalink" href="#OPTIONS">OPTIONS</a></h1>
+<dl class="Bl-tag">
+  <dt id="c"><a class="permalink" href="#c"><code class="Fl">-c</code></a>
+    <var class="Ar">commands</var></dt>
+  <dd>Run <var class="Ar">commands</var> before any
+      <var class="Ar">cmdfile</var>. This may be given more than once; each
+      <var class="Ar">commands</var> is a complete part of the script, put on a
+      line of its own.</dd>
+  <dt id="d"><a class="permalink" href="#d"><code class="Fl">-d</code></a>,
+    <code class="Fl">--debug</code></dt>
+  <dd>Print debugging information on standard error, including each command as
+      it is executed.</dd>
+  <dt id="f"><a class="permalink" href="#f"><code class="Fl">-f</code></a>
+    <var class="Ar">cmdfile</var>,
+    <code class="Fl">--from-file</code>=<var class="Ar">cmdfile</var></dt>
+  <dd>Read the script from <var class="Ar">cmdfile</var>, or from standard input
+      if it is &#x201C;-&#x201D;.</dd>
+  <dt id="h"><a class="permalink" href="#h"><code class="Fl">-h</code></a>,
+    <code class="Fl">--help</code></dt>
+  <dd>Print a help message and exit.</dd>
+  <dt id="m"><a class="permalink" href="#m"><code class="Fl">-m</code></a>
+    <var class="Ar">max-buffer</var>,
+    <code class="Fl">--max-buffer</code>=<var class="Ar">max-buffer</var></dt>
+  <dd>Maximum number of bytes of input that has been read but not yet matched.
+      If a read makes the unmatched input grow past this,
+      <code class="Nm">expectb</code> reports an error and exits with a failure
+      status. The default is no limit.</dd>
+  <dt id="n"><a class="permalink" href="#n"><code class="Fl">-n</code></a>,
+    <code class="Fl">--no-execute</code></dt>
+  <dd>Parse the script and report any errors, but don't execute it or create the
+      I/O object.</dd>
+  <dt id="r"><a class="permalink" href="#r"><code class="Fl">-r</code></a>
+    <var class="Ar">max-retries</var>,
+    <code class="Fl">--max-retries</code>=<var class="Ar">max-retries</var></dt>
+  <dd>Maximum number of reads a single <code class="Ic">expect</code> or
+      <code class="Ic">match</code> command may issue while waiting for input,
+      or &#x201C;none&#x201D; for no limit. The default is 3.</dd>
+  <dt id="t"><a class="permalink" href="#t"><code class="Fl">-t</code></a>
+    <var class="Ar">timeout</var>,
+    <code class="Fl">--timeout</code>=<var class="Ar">timeout</var></dt>
+  <dd>Maximum number of seconds a single <code class="Ic">expect</code> or
+      <code class="Ic">match</code> command waits for input, as a positive
+      number such as &#x201C;2.5&#x201D;, or &#x201C;none&#x201D; to wait
+      forever. The default is 1.0.</dd>
+  <dt id="v"><a class="permalink" href="#v"><code class="Fl">-v</code></a>,
+    <code class="Fl">--verbose</code></dt>
+  <dd>Print each command on standard error as it is executed. This is the
+      command trace that <code class="Fl">-d</code> prints, without the other
+      debugging information.</dd>
+</dl>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="I/O_OBJECTS"><a class="permalink" href="#I/O_OBJECTS">I/O
+  OBJECTS</a></h1>
+<p class="Pp">The only <var class="Ar">io-type</var> currently supported is
+    <code class="Cm">socket</code>:</p>
+<div class="Bd Pp Bd-indent Li">
+<pre>socket[:family[,type[,protocol[,flags]]]] host:port [localhost:localport]</pre>
+</div>
+<p class="Pp">The attributes are:</p>
+<dl class="Bl-tag">
+  <dt><var class="Ar">family</var></dt>
+  <dd>The address family, such as <code class="Cm">inet</code>,
+      <code class="Cm">inet6</code> or <code class="Cm">unix</code>. Most Linux
+      address family names are accepted, without their
+      <code class="Dv">AF_</code> prefix. If omitted, the family is chosen from
+      the address.</dd>
+  <dt><var class="Ar">type</var></dt>
+  <dd>The socket type: <code class="Cm">stream</code> (the default),
+      <code class="Cm">dgram</code>, <code class="Cm">raw</code>,
+      <code class="Cm">rdm</code> or <code class="Cm">seqpacket</code>.</dd>
+  <dt><var class="Ar">protocol</var></dt>
+  <dd>A protocol name from <span class="Pa">/etc/protocols</span>, such as
+      <code class="Cm">tcp</code> or <code class="Cm">udp</code>. If omitted,
+      the default protocol for the type is used.</dd>
+  <dt id="passive"><var class="Ar">flags</var></dt>
+  <dd><a class="permalink" href="#passive"><code class="Cm">passive</code></a>
+      to wait for a connection rather than make one. Only meaningful for
+      <code class="Cm">stream</code> sockets.</dd>
+</dl>
+<p class="Pp">For <code class="Cm">stream</code> sockets,
+    <code class="Nm">expectb</code> connects to
+    <var class="Ar">host</var>:<var class="Ar">port</var>. With the
+    <code class="Cm">passive</code> flag, it instead listens on
+    <var class="Ar">host</var>:<var class="Ar">port</var> and accepts one
+    connection.</p>
+<p class="Pp">The other socket types are handled as datagram sockets.
+    <code class="Nm">expectb</code> connects to
+    <var class="Ar">host</var>:<var class="Ar">port</var>, so data is sent to
+    that address and only data from it is received. The local end of the socket
+    is bound to <var class="Ar">localhost</var>:<var class="Ar">localport</var>
+    if given, or otherwise to an unused port on &#x201C;localhost&#x201D;.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="COMMAND_FILES"><a class="permalink" href="#COMMAND_FILES">COMMAND
+  FILES</a></h1>
+<p class="Pp">A command file is a sequence of commands. Simple commands end with
+    a semicolon; commands that contain other commands use braces instead.
+    Spaces, tabs and newlines separate tokens, and a
+    &#x2018;<code class="Li">#</code>&#x2019; starts a comment that runs to the
+    end of the line.</p>
+<section class="Ss">
+<h2 class="Ss" id="Syntax"><a class="permalink" href="#Syntax">Syntax</a></h2>
+<p class="Pp">In this summary, brackets mark something optional,
+    &#x2018;<code class="Li">*</code>&#x2019; zero or more and
+    &#x2018;<code class="Li">+</code>&#x2019; one or more. In an
+    <var class="Ar">expect-byte</var>, the second <var class="Ar">hex</var> is a
+    mask: only the bits set in it are compared.</p>
+<div class="Bd Pp Li">
+<pre>program        ::= command*
+command        ::= &quot;break&quot; &quot;;&quot;
+                 | ( &quot;eprint&quot; | &quot;eprintln&quot; | &quot;print&quot; | &quot;println&quot; ) string+ &quot;;&quot;
+                 | &quot;exit&quot; ( &quot;success&quot; | &quot;failure&quot; ) &quot;;&quot;
+                 | &quot;expect&quot; expect-literal* &quot;;&quot;
+                 | &quot;loop&quot; &quot;{&quot; command* &quot;}&quot;
+                 | &quot;match&quot; &quot;{&quot; try-clause+ [ &quot;otherwise&quot; &quot;{&quot; command* &quot;}&quot; ] &quot;}&quot;
+                 | &quot;send&quot; send-literal+ &quot;;&quot;
+                 | &quot;sleep&quot; number &quot;;&quot;
+expect-literal ::= &quot;[&quot; expect-byte* &quot;]&quot;
+                 | string
+expect-byte    ::= hex [ &quot;:&quot; hex ]
+try-clause     ::= &quot;try&quot; expect-literal* &quot;{&quot; command* &quot;}&quot;
+send-literal   ::= &quot;[&quot; hex* &quot;]&quot;
+                 | string
+string         ::= '&quot;' ( char | &quot;\r&quot; | &quot;\n&quot; | &quot;\\&quot; )* '&quot;'
+hex            ::= one or two hex digits
+number         ::= decimal number, such as 2, 0.5 or 1e-3
+comment        ::= &quot;#&quot; to end of line</pre>
+</div>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="Data"><a class="permalink" href="#Data">Data</a></h2>
+<p class="Pp"><code class="Ic">send</code> and <code class="Ic">expect</code>
+    take one or more pieces of data, which are joined together. Each piece is
+    either a list of hex bytes in square brackets, or a text string in double
+    quotes:</p>
+<div class="Bd Pp Bd-indent Li">
+<pre>[48 65 6c 6c 6f] &quot;Hello&quot; [0d 0a]</pre>
+</div>
+<p class="Pp">Hex bytes are one or two hex digits, in either case. Text strings
+    stand for the bytes of their UTF-8 encoding and may contain the escape
+    sequences &#x2018;<code class="Li">\r</code>&#x2019; (carriage return),
+    &#x2018;<code class="Li">\n</code>&#x2019; (line feed) and
+    &#x2018;<code class="Li">\\</code>&#x2019; (backslash). There is no way to
+    put a double quote in a text string; use
+    &#x2018;<code class="Li">[22]</code>&#x2019; instead.</p>
+<p class="Pp">In <code class="Ic">expect</code> and <code class="Ic">try</code>,
+    a hex byte may be followed by a colon and a mask, as in
+    &#x2018;<code class="Li">41:f0</code>&#x2019;. The input byte and the
+    expected byte are both ANDed with the mask before they are compared, so
+    &#x2018;<code class="Li">41:f0</code>&#x2019; matches any byte from 40 to
+    4f. The default mask is ff, which compares all bits.</p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="Input"><a class="permalink" href="#Input">Input</a></h2>
+<p class="Pp">Input is read as needed and kept until it is matched. An
+    <code class="Ic">expect</code> or <code class="Ic">try</code> always
+    compares against the start of the unmatched input, and a successful match
+    consumes only the bytes it matched; anything after them is left for the next
+    command.</p>
+<p class="Pp">While waiting for input, an <code class="Ic">expect</code> or
+    <code class="Ic">match</code> command gives up when its timeout
+    (<code class="Fl">-t</code>) expires, when it has issued its maximum number
+    of reads (<code class="Fl">-r</code>), or when the input ends.</p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="Commands"><a class="permalink" href="#Commands">Commands</a></h2>
+<dl class="Bl-tag">
+  <dt id="send"><a class="permalink" href="#send"><code class="Ic">send</code></a>
+    <var class="Ar">data</var>;</dt>
+  <dd>Send <var class="Ar">data</var>.</dd>
+  <dt id="expect"><a class="permalink" href="#expect"><code class="Ic">expect</code></a>
+    <var class="Ar">data</var>;</dt>
+  <dd>Wait for input that matches <var class="Ar">data</var> and consume it. If
+      the input doesn't match, or doesn't arrive before giving up,
+      <code class="Nm">expectb</code> prints an error showing the expected and
+      received bytes and exits with a failure status.</dd>
+  <dt id="match"><a class="permalink" href="#match"><code class="Ic">match</code></a>
+    <span class="No">{</span> <code class="Ic">try</code>
+    <var class="Ar">data</var> <span class="No">{</span>
+    <var class="Ar">commands</var> <span class="No">} ...</span>
+    [<code class="Ic">otherwise</code> <span class="No">{</span>
+    <var class="Ar">commands</var> <span class="No">}</span>] }</dt>
+  <dd>Wait until each <code class="Ic">try</code> has either matched the input
+      or can no longer match, then consume the input matched by the longest
+      match and execute that <code class="Ic">try</code>'s commands. If two
+      matches are the same length, the first wins. If nothing matches, execute
+      the <code class="Ic">otherwise</code> commands, or continue with the next
+      command if there is no <code class="Ic">otherwise</code>.</dd>
+  <dt id="loop"><a class="permalink" href="#loop"><code class="Ic">loop</code></a>
+    <span class="No">{</span> <var class="Ar">commands</var>
+    <span class="No">}</span></dt>
+  <dd>Execute <var class="Ar">commands</var> repeatedly until a
+      <code class="Ic">break</code>.</dd>
+  <dt id="break"><a class="permalink" href="#break"><code class="Ic">break</code></a>;</dt>
+  <dd>Leave the innermost <code class="Ic">loop</code>, including from inside a
+      <code class="Ic">try</code> or <code class="Ic">otherwise</code>. Outside
+      of a loop, end the script successfully.</dd>
+  <dt id="exit"><a class="permalink" href="#exit"><code class="Ic">exit
+    success</code></a>; |
+    <a class="permalink" href="#exit~2"><code class="Ic" id="exit~2">exit
+    failure</code></a>;</dt>
+  <dd>Exit immediately with a success or failure status.</dd>
+  <dt id="print"><a class="permalink" href="#print"><code class="Ic">print</code></a>
+    <var class="Ar">string ...</var>;</dt>
+  <dd>Print the text strings on standard output, joined together.</dd>
+  <dt id="println"><a class="permalink" href="#println"><code class="Ic">println</code></a>
+    <var class="Ar">string ...</var>;</dt>
+  <dd>Like <code class="Ic">print</code>, followed by a newline.</dd>
+  <dt id="eprint"><a class="permalink" href="#eprint"><code class="Ic">eprint</code></a>
+    <var class="Ar">string ...</var>;</dt>
+  <dd>Like <code class="Ic">print</code>, but on standard error.</dd>
+  <dt id="eprintln"><a class="permalink" href="#eprintln"><code class="Ic">eprintln</code></a>
+    <var class="Ar">string ...</var>;</dt>
+  <dd>Like <code class="Ic">println</code>, but on standard error.</dd>
+  <dt id="sleep"><a class="permalink" href="#sleep"><code class="Ic">sleep</code></a>
+    <var class="Ar">seconds</var>;</dt>
+  <dd>Pause for <var class="Ar">seconds</var>, which may be a whole number such
+      as &#x2018;<code class="Li">2</code>&#x2019; or include a fraction such as
+      &#x2018;<code class="Li">0.5</code>&#x2019;. It must not be negative.</dd>
+</dl>
+</section>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="EXIT_STATUS"><a class="permalink" href="#EXIT_STATUS">EXIT
+  STATUS</a></h1>
+<p class="Pp"><code class="Nm">expectb</code> exits with 0 if the script ran to
+    completion, ended with <code class="Ic">break</code> outside a loop, or
+    executed <code class="Ic">exit success</code>. It exits with 1 on a syntax
+    error, a failed <code class="Ic">expect</code>, an I/O error, or
+    <code class="Ic">exit failure</code>. Errors are reported on standard
+  error.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="EXAMPLES"><a class="permalink" href="#EXAMPLES">EXAMPLES</a></h1>
+<p class="Pp">Send a line over UDP and check the reply, which should be the same
+    line in upper case:</p>
+<div class="Bd Pp Bd-indent Li">
+<pre>send &quot;hello\r\n&quot;;
+expect &quot;HELLO\r\n&quot;;</pre>
+</div>
+<p class="Pp">Run it with:</p>
+<div class="Bd Pp Bd-indent Li">
+<pre>expectb hello.expectb socket:inet,dgram,udp 127.0.0.1:9999</pre>
+</div>
+<p class="Pp">Accept one TCP connection on port 8080, then answer each request
+    until one starts with &#x201C;QUIT&#x201D;:</p>
+<div class="Bd Pp Bd-indent Li">
+<pre>loop {
+    match {
+        try &quot;PING&quot; {
+            send &quot;PONG\r\n&quot;;
+        }
+        try &quot;QUIT&quot; {
+            break;
+        }
+        otherwise {
+            println &quot;unexpected request&quot;;
+            exit failure;
+        }
+    }
+    expect &quot;\r\n&quot;;
+}</pre>
+</div>
+<div class="Bd Pp Bd-indent Li">
+<pre>expectb server.expectb socket:inet,stream,tcp,passive 0.0.0.0:8080</pre>
+</div>
+<p class="Pp">Expect two bytes, the first with its top bit set and the second
+    anywhere from a0 to af:</p>
+<div class="Bd Pp Bd-indent Li">
+<pre>expect [80:80 a0:f0];</pre>
+</div>
+<p class="Pp">The <span class="Pa">examples</span> directory of the source tree
+    has scripts that run complete examples against a local responder.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="SEE_ALSO"><a class="permalink" href="#SEE_ALSO">SEE
+  ALSO</a></h1>
+<p class="Pp"><a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>,
+    <a class="Xr" href="https://manpages.debian.org/nc.1">nc(1)</a>,
+    <a class="Xr" href="https://manpages.debian.org/getprotoent.3">getprotoent(3)</a>,
+    <a class="Xr" href="libexpectb.3.html">libexpectb(3)</a>,
+    <a class="Xr" href="https://manpages.debian.org/protocols.5">protocols(5)</a></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="HISTORY"><a class="permalink" href="#HISTORY">HISTORY</a></h1>
+<p class="Pp"><code class="Nm">expectb</code> is based on concepts from the
+    <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> command.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="AUTHORS"><a class="permalink" href="#AUTHORS">AUTHORS</a></h1>
+<p class="Pp"><span class="An">David VomLehn</span></p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="FUTURE_ENHANCEMENTS"><a class="permalink" href="#FUTURE_ENHANCEMENTS">FUTURE
+  ENHANCEMENTS</a></h1>
+<ul class="Bl-bullet">
+  <li>Add variables that can be set to either SendExpr or ExpectExpr. This will
+      be:
+    <br/>
+    set send &lt;var&gt; = &lt;SendExpr&gt;
+    <br/>
+    set expect &lt;var&gt; = &lt;ExpectExpr&gt;</li>
+  <li>Enhanced &lt;SendExpr&gt;:
+    <br/>
+    &lt;SendExpr&gt; := &lt;SendStr&gt; | &lt;variable&gt; | checksum
+      &lt;checksum-type&gt; [&lt;marker-variable&gt;..&lt;marker-variable&gt;] |
+      ^&lt;marker-variable&gt;
+    <br/>
+    &lt;SendStr&gt; is like [00 11 22]/&quot;text data&quot;
+    <br/>
+    Checksum is used in the location where a checksum is to be inserted. The
+      checksum type indicates both algorithm and the number of bytes. When
+      computing a checksum that includes a checksum field, the value of that
+      field is treated as zero.
+    <br/>
+    &lt;Variable&gt; is used to insert the value of a Send variable.
+    <br/>
+    ^&lt;Marker-variable&gt; sets the given &lt;marker-variable&gt; to the byte
+      position for using in span pieces.
+    <br/>
+    &lt;Marker-variable&gt;s may not have the same name as any current
+    variables</li>
+  <li>Enhanced &lt;ExpectExpr&gt;
+    <br/>
+    &lt;ExpectExpr&gt; := &lt;ExpectStr&gt; | checksum &lt;checksum-type&gt;
+      [&lt;marker-variable&gt;..&lt;marker-variable&gt;] |
+      ^&lt;marker-variable&gt;
+    <br/>
+    &lt;ExpectStr&gt; is like [33:44 55 66:77]/&quot;text stuff&quot;
+    <br/>
+    Checksum computes the checksum from the first &lt;marker-variable&gt; to the
+      second &lt;marker-variable&gt;. If the checksum bytes include the checksum
+      field, the actual bytes received are used in the computation.
+    <br/>
+    ^&lt;Marker-variable&gt; sets the given variable to the current byte
+      position/offset checksum &lt;type&gt;
+      [&lt;marker-variable&gt;..&lt;marker-variable&gt;] interpolates the
+      checksum of the given type computed between the two
+      &lt;byte-positions&gt;s.</li>
+  <li>Egrep-like matching
+    <br/>
+    &lt;ExpectExpr&gt; gets an egrep-like syntax. \(...\) may look more like
+      &lt;marker-variable&gt;(..) where &lt;marker-variable&gt; is then used
+      instead of \1, \2, etc. A length or a range of lengths is required which
+      matching a variable number of bytes, such as x{2,3} in egrep. This is
+      acceptable because protocols have to specify maximum sizes anyway.</li>
+  <li>Support of if &lt;expect-expr&gt; { &lt;cmds&gt; } [ else { cmds } ]
+    <br/>
+    It might be desirable to support this as for simple matches it is shorter
+      than using match.</li>
+</ul>
+</section>
+</div>
+<table class="foot">
+  <tr>
+    <td class="foot-date">October 17, 2026</td>
+    <td class="foot-os">Linux</td>
+  </tr>
+</table>
+</body>
+</html>

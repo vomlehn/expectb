@@ -5,13 +5,36 @@ it is built on, `libexpectb`.
 
 ## Documentation
 
-[The expectb documentation](docs/index.html), including the syntax of
-expectb scripts, is built from [docs/index.rst](docs/index.rst) by
-`make html`. The man pages, `expectb(1)` and `libexpectb(3)`, are in
-`expectb-cmd/doc` and `libexpectb/doc`.
+[The documentation index](docs/index.html) links to the manual pages and
+holds the implementation notes and design documents. The manual pages are:
 
-To have `docs/index.html` rebuilt and committed whenever `docs/index.rst`
-or the script grammar is committed, run `make -C docs install-hooks` once.
+- [expectb(1)](docs/expectb.1.html): the `expectb` command, its options,
+  I/O objects and the syntax of its scripts
+- [libexpectb(3)](docs/libexpectb.3.html): the library `expectb` is built
+  on
+
+These HTML pages are made by `make html` from the man pages,
+[expectb-cmd/doc/expectb.1](expectb-cmd/doc/expectb.1) and
+[libexpectb/doc/libexpectb.3](libexpectb/doc/libexpectb.3), which are the
+source to edit. The script syntax in `expectb(1)` is made from the parser's
+grammar by `make grammar`.
+
+This README is also made into [README.html](README.html). To
+have the generated HTML pages rebuilt and committed whenever this README or
+a submodule is committed, run `make -C docs install-hooks` once.
+
+## Installation packages
+
+`make deb` builds a `.deb` for Ubuntu (and Debian), `make rpm` an `.rpm`
+for Fedora, and `make packages` both, in `target/packages`. They install
+the `expectb` command, its man page, the README and the licenses. Either
+can be built on either distribution, but the command is linked against
+the C library of the system it is built on, so build a package on the
+oldest release it should install on. The `.deb` names its maintainer
+from your `git config` name and email; set `MAINTAINER` to change that.
+
+Install one with `sudo apt install ./target/packages/expectb_*.deb` or
+`sudo dnf install ./target/packages/expectb-*.rpm`.
 
 ## Required tools
 
@@ -20,12 +43,14 @@ Keep this list up to date when a build step needs something new.
 | Tool | Used for | Where to get it |
 |---|---|---|
 | Rust, stable channel, with `cargo` and `rustfmt` | building, testing and formatting | <https://rustup.rs>; `rustup component add rustfmt` |
-| tcs-helpers | `make test` checks the Rust is the newest stable | clone <https://github.com/vomlehn/tcs-helpers> beside this repository, or set `TCS_HELPERS` |
 | git | submodules and the pre-commit hook | your distribution, or <https://git-scm.com> |
 | GNU make | all the build targets | your distribution (Debian/Ubuntu: `apt install make`) |
-| Python 3 | `make grammar`, which runs `docs/lalrpop2bnf.py` | your distribution, or <https://www.python.org> |
-| docutils (`rst2html5`) | `make html` | Debian/Ubuntu: `apt install python3-docutils`; elsewhere `pip install docutils` |
-| gzip and man | `make doc`, the man pages | your distribution (Debian/Ubuntu: `apt install gzip man-db`) |
+| Python 3 | `make test`, whose `tools/rust-current` checks the Rust is the newest stable; `make grammar`, which runs `docs/lalrpop2bnf.py` | your distribution, or <https://www.python.org> |
+| mandoc | `make html`, the HTML man pages | Debian/Ubuntu: `apt install mandoc`; Fedora: `dnf install mandoc`; elsewhere <https://mandoc.bsd.lv> |
+| pandoc | `make html`, `README.html` from this README | Debian/Ubuntu: `apt install pandoc`; Fedora: `dnf install pandoc`; elsewhere <https://pandoc.org> |
+| gzip and man | `make doc`, the man pages; gzip also for the packages | your distribution (Debian/Ubuntu: `apt install gzip man-db`) |
+| dpkg-deb and dpkg-shlibdeps | `make deb` | Ubuntu: `apt install dpkg-dev`; Fedora: `dnf install dpkg` (without `dpkg-shlibdeps`, the `.deb` depends only on `libc6`) |
+| rpmbuild | `make rpm` | Fedora: `dnf install rpm-build`; Ubuntu: `apt install rpm` |
 
 LALRPOP, which generates the parser, is a Cargo build dependency and is
 fetched by `cargo`.

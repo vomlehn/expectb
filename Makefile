@@ -13,11 +13,6 @@ TEST_OPTS = $(TEST_JOBS) $(TESTS)
 TEST_BIN_OPTS = -- --nocapture
 #TEST_BIN_OPTS =
 
-# Where the tcs-helpers checkout is, beside this repository's unless
-# said, and the oldest version this needs.
-TCS_HELPERS ?= $(abspath $(CURDIR)/../tcs-helpers)
-TCS_HELPERS_REQUIRED := 0.12.0
-
 all: test
 
 .PHONY: test
@@ -27,15 +22,24 @@ test:	.submodule-inited rust-current
 .PHONY: doc
 doc:	doc-expectb-cmd doc-libexpectb
 
-# The terse script syntax, docs/grammar.txt, from the LALRPOP grammar
+# The terse script syntax in expectb(1), from the LALRPOP grammar
 .PHONY: grammar
 grammar: .submodule-inited
 	$(MAKE) -C docs grammar
 
-# The HTML documentation, docs/index.html
+# The HTML man pages, docs/index.html and docs/libexpectb.3.html
 .PHONY: html
 html: .submodule-inited
 	$(MAKE) -C docs html
+
+# Installation packages in target/packages: a .deb for Ubuntu, an .rpm
+# for Fedora, or both
+.PHONY: packages deb rpm
+packages: .submodule-inited
+	$(MAKE) -C packaging all
+
+deb rpm: .submodule-inited
+	$(MAKE) -C packaging $@
 
 .PHONY: doc-expectb-cmd
 doc-expectb-cmd: .submodule-inited
@@ -58,24 +62,13 @@ submodule-deinit:
 	git submodule update --init --recursive
 	echo "This file is created by the .submodule-inited Make file" >$@
 
-# Stop, saying what to do, unless the tcs-helpers checkout is there and
-# at least TCS_HELPERS_REQUIRED.
-.PHONY: tcs-helpers
-tcs-helpers:
-	@if [ ! -x "$(TCS_HELPERS)/bin/tcs-helpers" ]; then \
-		echo "No tcs-helpers checkout at $(TCS_HELPERS): clone" \
-			"https://github.com/vomlehn/tcs-helpers beside this" \
-			"repository, or set TCS_HELPERS to where it is." >&2; \
-		exit 1; \
-	fi
-	@"$(TCS_HELPERS)/bin/tcs-helpers" --require $(TCS_HELPERS_REQUIRED)
-
 # Fail where the Rust this would be built with is not the newest stable:
-# see "The newest stable Rust" in tcs-helpers' README. rust-toolchain.toml
-# keeps the build on the stable channel; this notices a newer release.
+# rust-toolchain.toml keeps the build on the stable channel, and
+# tools/rust-current notices a newer release. It warns and passes where
+# rustup can't ask, as with no network.
 .PHONY: rust-current
-rust-current: tcs-helpers
-	"$(TCS_HELPERS)/bin/rust-current"
+rust-current:
+	tools/rust-current
 
 .PHONY: clean
 clean:

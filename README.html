@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>expectb</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<h1 id="expectb">expectb</h1>
+<p>A send/expect utility for testing communication protocols,
+conceptually like UNIX/Linux expect(1): the <code>expectb</code>
+command, in <code>expectb-cmd</code>, and the library it is built on,
+<code>libexpectb</code>.</p>
+<h2 id="documentation">Documentation</h2>
+<p><a href="docs/index.html">The documentation index</a> links to the
+manual pages and holds the implementation notes and design documents.
+The manual pages are:</p>
+<ul>
+<li><a href="docs/expectb.1.html">expectb(1)</a>: the
+<code>expectb</code> command, its options, I/O objects and the syntax of
+its scripts</li>
+<li><a href="docs/libexpectb.3.html">libexpectb(3)</a>: the library
+<code>expectb</code> is built on</li>
+</ul>
+<p>These HTML pages are made by <code>make html</code> from the man
+pages, <a href="expectb-cmd/doc/expectb.1">expectb-cmd/doc/expectb.1</a>
+and <a
+href="libexpectb/doc/libexpectb.3">libexpectb/doc/libexpectb.3</a>,
+which are the source to edit. The script syntax in
+<code>expectb(1)</code> is made from the parser's grammar by
+<code>make grammar</code>.</p>
+<p>This README is also made into <a href="README.html">README.html</a>.
+To have the generated HTML pages rebuilt and committed whenever this
+README or a submodule is committed, run
+<code>make -C docs install-hooks</code> once.</p>
+<h2 id="installation-packages">Installation packages</h2>
+<p><code>make deb</code> builds a <code>.deb</code> for Ubuntu (and
+Debian), <code>make rpm</code> an <code>.rpm</code> for Fedora, and
+<code>make packages</code> both, in <code>target/packages</code>. They
+install the <code>expectb</code> command, its man page, the README and
+the licenses. Either can be built on either distribution, but the
+command is linked against the C library of the system it is built on, so
+build a package on the oldest release it should install on. The
+<code>.deb</code> names its maintainer from your <code>git config</code>
+name and email; set <code>MAINTAINER</code> to change that.</p>
+<p>Install one with
+<code>sudo apt install ./target/packages/expectb_*.deb</code> or
+<code>sudo dnf install ./target/packages/expectb-*.rpm</code>.</p>
+<h2 id="required-tools">Required tools</h2>
+<p>Keep this list up to date when a build step needs something new.</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Used for</th>
+<th>Where to get it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rust, stable channel, with <code>cargo</code> and
+<code>rustfmt</code></td>
+<td>building, testing and formatting</td>
+<td><a href="https://rustup.rs">https://rustup.rs</a>;
+<code>rustup component add rustfmt</code></td>
+</tr>
+<tr>
+<td>git</td>
+<td>submodules and the pre-commit hook</td>
+<td>your distribution, or <a
+href="https://git-scm.com">https://git-scm.com</a></td>
+</tr>
+<tr>
+<td>GNU make</td>
+<td>all the build targets</td>
+<td>your distribution (Debian/Ubuntu:
+<code>apt install make</code>)</td>
+</tr>
+<tr>
+<td>Python 3</td>
+<td><code>make test</code>, whose <code>tools/rust-current</code> checks
+the Rust is the newest stable; <code>make grammar</code>, which runs
+<code>docs/lalrpop2bnf.py</code></td>
+<td>your distribution, or <a
+href="https://www.python.org">https://www.python.org</a></td>
+</tr>
+<tr>
+<td>mandoc</td>
+<td><code>make html</code>, the HTML man pages</td>
+<td>Debian/Ubuntu: <code>apt install mandoc</code>; Fedora:
+<code>dnf install mandoc</code>; elsewhere <a
+href="https://mandoc.bsd.lv">https://mandoc.bsd.lv</a></td>
+</tr>
+<tr>
+<td>pandoc</td>
+<td><code>make html</code>, <code>README.html</code> from this
+README</td>
+<td>Debian/Ubuntu: <code>apt install pandoc</code>; Fedora:
+<code>dnf install pandoc</code>; elsewhere <a
+href="https://pandoc.org">https://pandoc.org</a></td>
+</tr>
+<tr>
+<td>gzip and man</td>
+<td><code>make doc</code>, the man pages; gzip also for the
+packages</td>
+<td>your distribution (Debian/Ubuntu:
+<code>apt install gzip man-db</code>)</td>
+</tr>
+<tr>
+<td>dpkg-deb and dpkg-shlibdeps</td>
+<td><code>make deb</code></td>
+<td>Ubuntu: <code>apt install dpkg-dev</code>; Fedora:
+<code>dnf install dpkg</code> (without <code>dpkg-shlibdeps</code>, the
+<code>.deb</code> depends only on <code>libc6</code>)</td>
+</tr>
+<tr>
+<td>rpmbuild</td>
+<td><code>make rpm</code></td>
+<td>Fedora: <code>dnf install rpm-build</code>; Ubuntu:
+<code>apt install rpm</code></td>
+</tr>
+</tbody>
+</table>
+<p>LALRPOP, which generates the parser, is a Cargo build dependency and
+is fetched by <code>cargo</code>.</p>
+<h2 id="license">License</h2>
+<p>Licensed under either of the Apache License, Version 2.0 (<a
+href="https://github.com/vomlehn/expectb/blob/main/LICENSE-APACHE">LICENSE-APACHE</a>
+or <a
+href="http://www.apache.org/licenses/LICENSE-2.0">http://www.apache.org/licenses/LICENSE-2.0</a>)
+or the MIT license (<a
+href="https://github.com/vomlehn/expectb/blob/main/LICENSE-MIT">LICENSE-MIT</a>
+or <a
+href="http://opensource.org/licenses/MIT">http://opensource.org/licenses/MIT</a>),
+at your option.</p>
+<p>Unless you explicitly state otherwise, any contribution intentionally
+submitted for inclusion in the work by you, as defined in the Apache-2.0
+license, shall be dual licensed as above, without any additional terms
+or conditions.</p>
+</body>
+</html>

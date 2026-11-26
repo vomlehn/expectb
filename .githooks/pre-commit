@@ -1,17 +1,35 @@
 #!/bin/sh
-# Rebuild docs/index.html, and add it to the commit, when docs/index.rst
-# or something docs/grammar.txt is made from is being committed. This is
-# turned on by "make -C docs install-hooks".
+# Rebuild the generated HTML pages, README.html and those in docs, and
+# add them to the commit, when README.md, a submodule or the tools that
+# build them are being committed. This is turned on by "make -C docs
+# install-hooks".
 #
-# The page is built from the files in the working tree, so commit all of
-# a change to them at once.
+# The pages are built from the man pages in the submodules' working
+# trees, so those must match what the submodules have committed: if they
+# don't, including because "make grammar" just brought the syntax in
+# expectb(1) up to date, commit them in the submodule and try again.
 
-docs_inputs='^(docs/(index\.rst|lalrpop2bnf\.py|Makefile)|expectb-cmd)$'
+docs_inputs='^(README\.md|docs/(lalrpop2bnf\.py|Makefile)|expectb-cmd|libexpectb)$'
 
-if git diff --cached --name-only | grep -Eq "$docs_inputs"; then
-	make -C docs html || {
-		echo "pre-commit: building docs/index.html failed" >&2
-		exit 1
-	}
-	git add docs/index.html docs/grammar.txt
-fi
+git diff --cached --name-only | grep -Eq "$docs_inputs" || exit 0
+
+make -s -C docs all || {
+	echo "pre-commit: building the HTML pages failed" >&2
+	exit 1
+}
+
+status=0
+for page in expectb-cmd/doc/expectb.1 libexpectb/doc/libexpectb.3; do
+	repo=${page%%/*}
+	# git sets these for the repository being committed to; the
+	# submodule has its own
+	if ! (unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
+	      git -C "$repo" diff --quiet HEAD -- "${page#*/}"); then
+		echo "pre-commit: $page differs from what $repo has" \
+			"committed; commit it there, then here" >&2
+		status=1
+	fi
+done
+[ $status -eq 0 ] || exit $status
+
+git add README.html docs/expectb.1.html docs/libexpectb.3.html

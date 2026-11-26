@@ -6,7 +6,11 @@ that only rename or wrap another rule are folded into where they are used,
 and alternatives that differ in a single place are merged, so what is left
 is the syntax a script writer needs and nothing else.
 
-Usage: lalrpop2bnf.py GRAMMAR.lalrpop LEXER.rs OUTPUT
+With --into, OUTPUT is an mdoc man page, and the syntax replaces what is
+between its BEGIN GENERATED SYNTAX and END GENERATED SYNTAX comment lines,
+as a literal display. The page is only written if that changes it.
+
+Usage: lalrpop2bnf.py [--into] GRAMMAR.lalrpop LEXER.rs OUTPUT
 """
 
 import re
@@ -642,30 +646,92 @@ def bnf(grammar_text, lexer_text):
 	return "\n".join(out) + "\n"
 
 
-def main(argv):
-	"""Write the terse EBNF of a grammar to a file.
+# The lines that start and end the generated block in a man page
+BEGIN_MARK = '.\\" BEGIN GENERATED SYNTAX'
+END_MARK = '.\\" END GENERATED SYNTAX'
+
+
+def mdoc_literal(text):
+	"""Make text into an mdoc literal display.
 
 	Args:
-		argv: The command line: program, grammar, lexer and output.
+		text: The lines to display, exactly as they should appear.
+
+	Returns:
+		The mdoc source of the display, ending in a newline.
+	"""
+	lines = [".Bd -literal"]
+	for line in text.splitlines():
+		line = line.replace("\\", "\\e")
+		if line.startswith((".", "'")):
+			line = "\\&" + line
+		lines.append(line)
+	lines.append(".Ed")
+	return "\n".join(lines) + "\n"
+
+
+def splice(page, block):
+	"""Replace the generated block in a man page.
+
+	Args:
+		page:  The text of the man page.
+		block: The mdoc source to put between the markers.
+
+	Returns:
+		The man page with the new block.
+
+	Raises:
+		GrammarError: The page doesn't have the markers, one each and
+			      in order.
+	"""
+	lines = page.splitlines(keepends=True)
+	begins = [i for i, l in enumerate(lines) if l.startswith(BEGIN_MARK)]
+	ends = [i for i, l in enumerate(lines) if l.startswith(END_MARK)]
+	if len(begins) != 1 or len(ends) != 1 or begins[0] > ends[0]:
+		raise GrammarError(f"needs one {BEGIN_MARK!r} line and, after "
+				   f"it, one {END_MARK!r} line")
+	return "".join(lines[:begins[0] + 1]) + block + "".join(lines[ends[0]:])
+
+
+def main(argv):
+	"""Write the terse EBNF of a grammar to a file, or into a man page.
+
+	Args:
+		argv: The command line: program, an optional --into, then the
+		      grammar, the lexer and the file to write.
 
 	Returns:
 		The exit status.
 	"""
-	if len(argv) != 4:
-		print(__doc__.strip().splitlines()[-1], file=sys.stderr)
+	args = argv[1:]
+	into = bool(args) and args[0] == "--into"
+	if into:
+		args = args[1:]
+	if len(args) != 3:
+		print(__doc__.strip().split("Usage: ")[-1], file=sys.stderr)
 		return 2
-	grammar_path, lexer_path, out_path = argv[1:]
+	grammar_path, lexer_path, out_path = args
+	path = grammar_path
 	try:
 		with open(grammar_path) as f:
 			grammar_text = f.read()
+		path = lexer_path
 		with open(lexer_path) as f:
 			lexer_text = f.read()
+		path = grammar_path
 		text = bnf(grammar_text, lexer_text)
+		path = out_path
+		if into:
+			with open(out_path) as f:
+				page = f.read()
+			text = splice(page, mdoc_literal(text))
+			if text == page:
+				return 0
+		with open(out_path, "w") as f:
+			f.write(text)
 	except (OSError, GrammarError) as e:
-		print(f"{argv[0]}: {grammar_path}: {e}", file=sys.stderr)
+		print(f"{argv[0]}: {path}: {e}", file=sys.stderr)
 		return 1
-	with open(out_path, "w") as f:
-		f.write(text)
 	return 0
 
 

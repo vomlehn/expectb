@@ -1,32 +1,71 @@
-# Build the expectb HTML documentation. The tools this needs, and where
-# to get them, are listed under "Required tools" in ../README.md.
+# Build the HTML versions of the expectb man pages. The tools this
+# needs, and where to get them, are listed under "Required tools" in
+# ../README.md.
 #
-# index.html is checked in, so the README can link to it. The pre-commit
-# hook in ../.githooks rebuilds it whenever index.rst, or something the
-# grammar is made from, is committed; "make install-hooks" turns it on.
+# The man pages are the source. The script syntax in expectb(1) is made
+# from the LALRPOP grammar by "make grammar", which rewrites only the
+# block between the GENERATED SYNTAX comments in the page.
+#
+# ../README.html is the root README.md as HTML, made with pandoc.
+#
+# expectb.1.html, libexpectb.3.html and ../README.html are checked in so
+# the README and index.html can link to them. The pre-commit hook in ../.githooks
+# rebuilds them whenever a submodule or these tools are committed; "make
+# install-hooks" turns it on. index.html itself is written by hand.
 
 GRAMMAR_SRC = ../expectb-cmd/src/parser.lalrpop
 LEXER_SRC = ../expectb-cmd/src/lexer.rs
+EXPECTB_MAN = ../expectb-cmd/doc/expectb.1
+LIBEXPECTB_MAN = ../libexpectb/doc/libexpectb.3
 
-RST2HTML = rst2html5
-RST2HTML_OPTS = --strict --no-datestamp --no-generator --no-source-link
+# -Oman makes .Xr links into links to name.section.html. Those are pointed
+# at manpages.debian.org, except for the two pages made here
+MANDOC = mandoc
+MANDOC_OPTS = -Thtml -Oman=%N.%S.html
+FIX_LINKS = sed \
+	-e 's,href="\([^"/]*\)\.\([0-9]\)\.html",href="$(MAN_SITE)/\1.\2",g' \
+	-e 's,href="$(MAN_SITE)/expectb\.1",href="expectb.1.html",g' \
+	-e 's,href="$(MAN_SITE)/libexpectb\.3",href="libexpectb.3.html",g'
+MAN_SITE = https://manpages.debian.org
 
 .PHONY: all
-all: html
+all: grammar html
 
-# The HTML page, from index.rst and the script syntax it includes
-.PHONY: html
-html: index.html
-
-index.html: index.rst grammar.txt
-	$(RST2HTML) $(RST2HTML_OPTS) index.rst $@
-
-# The terse syntax of expectb scripts, from the LALRPOP grammar
+# Put the script syntax into expectb(1)
 .PHONY: grammar
-grammar: grammar.txt
+grammar:
+	python3 lalrpop2bnf.py --into $(GRAMMAR_SRC) $(LEXER_SRC) $(EXPECTB_MAN)
 
-grammar.txt: lalrpop2bnf.py $(GRAMMAR_SRC) $(LEXER_SRC)
-	python3 lalrpop2bnf.py $(GRAMMAR_SRC) $(LEXER_SRC) $@
+$(EXPECTB_MAN): lalrpop2bnf.py $(GRAMMAR_SRC) $(LEXER_SRC)
+	python3 lalrpop2bnf.py --into $(GRAMMAR_SRC) $(LEXER_SRC) $@
+	touch $@
+
+# The HTML pages
+.PHONY: html
+html: expectb.1.html libexpectb.3.html ../README.html
+
+# Beside README.md, so the README's relative links work unchanged
+../README.html: ../README.md Makefile
+	pandoc --from gfm --to html5 --standalone \
+		--metadata pagetitle=expectb --output $@ ../README.md
+
+expectb.1.html: $(EXPECTB_MAN) Makefile
+	$(MANDOC) $(MANDOC_OPTS) $< >$@.tmp
+	$(FIX_LINKS) $@.tmp >$@
+	rm $@.tmp
+
+libexpectb.3.html: $(LIBEXPECTB_MAN) Makefile
+	$(MANDOC) $(MANDOC_OPTS) $< >$@.tmp
+	$(FIX_LINKS) $@.tmp >$@
+	rm $@.tmp
+
+# Check the man pages for mdoc mistakes; style suggestions are shown but
+# don't fail
+.PHONY: lint
+lint:
+	$(MANDOC) -Tlint -Wstyle $(EXPECTB_MAN) $(LIBEXPECTB_MAN) || \
+		$(MANDOC) -Tlint -Wwarning $(EXPECTB_MAN) $(LIBEXPECTB_MAN) \
+			>/dev/null 2>&1
 
 # Use the hooks in ../.githooks for this repository
 .PHONY: install-hooks
@@ -35,4 +74,4 @@ install-hooks:
 
 .PHONY: clean
 clean:
-	rm -f index.html grammar.txt
+	rm -f expectb.1.html libexpectb.3.html ../README.html *.tmp
