@@ -44,12 +44,14 @@ below says more about each:
 | `make deb` | `sudo apt install make gzip dpkg-dev`, and Rust from <https://rustup.rs> | `sudo dnf install make gzip cargo dpkg` |
 | `make rpm` | `sudo apt install make gzip rpm`, and Rust from <https://rustup.rs> | `sudo dnf install make gzip cargo rpm-build` |
 
-`make rpm-fedora` builds the `.rpm` in a throwaway Fedora container
-instead, from any distribution with podman: it needs nothing else
-installed, and the package is linked against Fedora's C library. It uses
-the latest `registry.fedoraproject.org/fedora` image; set `FEDORA_IMAGE`
-to use another release, such as `registry.fedoraproject.org/fedora:44`,
-and `CONTAINER=docker` to use Docker.
+`make rpm-fedora` and `make deb-ubuntu` build the `.rpm` and the `.deb`
+in throwaway Fedora and Ubuntu containers instead, from any distribution
+with podman: they need nothing else installed, and each package is built
+with its distribution's cargo and linked against its C library. They use
+the latest `registry.fedoraproject.org/fedora` and
+`docker.io/library/ubuntu` images; set `FEDORA_IMAGE` or `UBUNTU_IMAGE`
+to use another release, such as `registry.fedoraproject.org/fedora:44` or
+`docker.io/library/ubuntu:24.04`, and `CONTAINER=docker` to use Docker.
 
 The distribution's own `cargo` is enough for the packages, as on Fedora
 here; `make test` also needs rustup, to check the Rust is the newest
@@ -71,7 +73,7 @@ Keep this list up to date when a build step needs something new.
 | gzip and man | `make doc`, the man pages; gzip also for the packages | your distribution (Debian/Ubuntu: `apt install gzip man-db`) |
 | dpkg-deb and dpkg-shlibdeps | `make deb` | Ubuntu: `apt install dpkg-dev`; Fedora: `dnf install dpkg` (without `dpkg-shlibdeps`, the `.deb` depends only on `libc6`) |
 | rpmbuild | `make rpm` | Fedora: `dnf install rpm-build`; Ubuntu: `apt install rpm` |
-| podman (or Docker) | `make rpm-fedora`, which fetches the Fedora image the first time | Ubuntu: `apt install podman`; Fedora: `dnf install podman`; or <https://podman.io> |
+| podman (or Docker) | `make rpm-fedora` and `make deb-ubuntu`, which fetch the Fedora and Ubuntu images the first time | Ubuntu: `apt install podman`; Fedora: `dnf install podman`; or <https://podman.io> |
 
 LALRPOP, which generates the parser, is a Cargo build dependency and is
 fetched by `cargo`.

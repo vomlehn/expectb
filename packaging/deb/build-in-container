@@ -1,0 +1,25 @@
+#!/bin/sh
+# Build the expectb .deb inside an Ubuntu container: "make deb-ubuntu"
+# runs this there, with the repository mounted read-only at /src, the
+# directory to put the package in at /out, and the maintainer to name in
+# MAINTAINER.
+
+set -e
+
+# apt's progress is only worth seeing when it fails
+export DEBIAN_FRONTEND=noninteractive
+{ apt-get update && apt-get -y install cargo dpkg-dev gzip make; } \
+	>/tmp/apt.log 2>&1 || {
+	cat /tmp/apt.log >&2
+	exit 1
+}
+
+# Build from a copy, so nothing is written to the repository; its target
+# directory holds the host's build, which is not wanted here
+mkdir /build
+tar -C /src --exclude=./target -cf - . | tar -C /build -xf -
+
+# cargo would list every crate it fetches and builds
+export CARGO_TERM_QUIET=true
+make -s -C /build/packaging deb MAINTAINER="$MAINTAINER"
+cp /build/target/packages/expectb_*.deb /out/

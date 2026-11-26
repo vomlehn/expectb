@@ -50,8 +50,9 @@ stage:
 	install -D -m 644 $(TOP)/README.md $(ROOT)/usr/share/doc/expectb/README.md
 	chmod -R u=rwX,go=rX $(ROOT)
 
-# The .deb. Its dependencies come from dpkg-shlibdeps where that can
-# look them up, as on Ubuntu, and are just the C library elsewhere.
+# The .deb. Its library dependencies come from dpkg-shlibdeps where that
+# can look them up, as on Ubuntu, and are just the C library elsewhere;
+# control.in adds netbase, for /etc/protocols.
 .PHONY: deb
 deb: binary
 	rm -rf $(WORK)/deb
@@ -84,11 +85,13 @@ rpm: binary
 		rpm/expectb.spec
 	cp $(RPM_TOP)/RPMS/*/expectb-$(VERSION)-*.rpm $(OUT)
 
-# The .rpm, built in a Fedora container, so it is linked against
-# Fedora's C library and built with Fedora's cargo, from any distribution
-# with a container tool. The container is removed after the build.
+# The .rpm and the .deb, built in Fedora and Ubuntu containers, so each
+# is linked against its distribution's C library and built with its
+# cargo, from any distribution with a container tool. The container is
+# removed after the build.
 CONTAINER ?= podman
 FEDORA_IMAGE ?= registry.fedoraproject.org/fedora:latest
+UBUNTU_IMAGE ?= docker.io/library/ubuntu:latest
 
 .PHONY: rpm-fedora
 rpm-fedora:
@@ -97,6 +100,16 @@ rpm-fedora:
 		--volume $(abspath $(TOP)):/src:ro \
 		--volume $(abspath $(OUT)):/out \
 		$(FEDORA_IMAGE) /src/packaging/rpm/build-in-container
+
+# The container has no git config of its own to take the maintainer from
+.PHONY: deb-ubuntu
+deb-ubuntu:
+	mkdir -p $(OUT)
+	$(CONTAINER) run --rm \
+		--volume $(abspath $(TOP)):/src:ro \
+		--volume $(abspath $(OUT)):/out \
+		--env MAINTAINER='$(MAINTAINER)' \
+		$(UBUNTU_IMAGE) /src/packaging/deb/build-in-container
 
 .PHONY: clean
 clean:

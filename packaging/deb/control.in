@@ -2,7 +2,7 @@ Package: expectb
 Version: @VERSION@
 Architecture: @ARCH@
 Maintainer: @MAINTAINER@
-Depends: @DEPENDS@
+Depends: @DEPENDS@, netbase
 Section: devel
 Priority: optional
 Homepage: https://github.com/vomlehn/expectb

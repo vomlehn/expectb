@@ -15,6 +15,8 @@ Release:        1%{?dist}
 Summary:        Low-level send/expect utility for I/O testing
 License:        Apache-2.0 OR MIT
 URL:            https://github.com/vomlehn/expectb
+# /etc/protocols, which getprotobyname(3) reads to look up socket protocols
+Requires:       setup
 
 %description
 expectb runs a script of commands that send bytes to an I/O object, such

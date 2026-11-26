@@ -234,13 +234,16 @@ href="https://rustup.rs">https://rustup.rs</a></td>
 </tr>
 </tbody>
 </table>
-<p><code>make rpm-fedora</code> builds the <code>.rpm</code> in a
-throwaway Fedora container instead, from any distribution with podman:
-it needs nothing else installed, and the package is linked against
-Fedora's C library. It uses the latest
-<code>registry.fedoraproject.org/fedora</code> image; set
-<code>FEDORA_IMAGE</code> to use another release, such as
-<code>registry.fedoraproject.org/fedora:44</code>, and
+<p><code>make rpm-fedora</code> and <code>make deb-ubuntu</code> build
+the <code>.rpm</code> and the <code>.deb</code> in throwaway Fedora and
+Ubuntu containers instead, from any distribution with podman: they need
+nothing else installed, and each package is built with its
+distribution's cargo and linked against its C library. They use the
+latest <code>registry.fedoraproject.org/fedora</code> and
+<code>docker.io/library/ubuntu</code> images; set
+<code>FEDORA_IMAGE</code> or <code>UBUNTU_IMAGE</code> to use another
+release, such as <code>registry.fedoraproject.org/fedora:44</code> or
+<code>docker.io/library/ubuntu:24.04</code>, and
 <code>CONTAINER=docker</code> to use Docker.</p>
 <p>The distribution's own <code>cargo</code> is enough for the packages,
 as on Fedora here; <code>make test</code> also needs rustup, to check
@@ -325,8 +328,8 @@ packages</td>
 </tr>
 <tr>
 <td>podman (or Docker)</td>
-<td><code>make rpm-fedora</code>, which fetches the Fedora image the
-first time</td>
+<td><code>make rpm-fedora</code> and <code>make deb-ubuntu</code>, which
+fetch the Fedora and Ubuntu images the first time</td>
 <td>Ubuntu: <code>apt install podman</code>; Fedora:
 <code>dnf install podman</code>; or <a
 href="https://podman.io">https://podman.io</a></td>

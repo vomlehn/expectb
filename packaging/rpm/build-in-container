@@ -16,5 +16,7 @@ dnf -y install cargo gzip make rpm-build tar >/tmp/dnf.log 2>&1 || {
 mkdir /build
 tar -C /src --exclude=./target -cf - . | tar -C /build -xf -
 
+# cargo would list every crate it fetches and builds
+export CARGO_TERM_QUIET=true
 make -s -C /build/packaging rpm
 cp /build/target/packages/expectb-*.rpm /out/

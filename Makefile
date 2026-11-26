@@ -33,12 +33,13 @@ html: .submodule-inited
 	$(MAKE) -C docs html
 
 # Installation packages in target/packages: a .deb for Ubuntu, an .rpm
-# for Fedora, or both; rpm-fedora builds the .rpm in a Fedora container
-.PHONY: packages deb rpm rpm-fedora
+# for Fedora, or both; rpm-fedora and deb-ubuntu build them in Fedora
+# and Ubuntu containers
+.PHONY: packages deb rpm rpm-fedora deb-ubuntu
 packages: .submodule-inited
 	$(MAKE) -C packaging all
 
-deb rpm rpm-fedora: .submodule-inited
+deb rpm rpm-fedora deb-ubuntu: .submodule-inited
 	$(MAKE) -C packaging $@
 
 .PHONY: doc-expectb-cmd
