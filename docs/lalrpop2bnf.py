@@ -19,12 +19,23 @@ import sys
 # Spellings of the punctuation tokens, which the lexer recognizes one
 # character at a time and so has no table of
 PUNCTUATION = {
+	"Bar":			"|",
 	"Colon":		":",
+	"Dash":			"-",
+	"Dot":			".",
 	"HexStringStart":	"[",
 	"LBrace":		"{",
+	"LParen":		"(",
+	"Plus":			"+",
+	"PlusLazy":		"+?",
+	"Question":		"?",
+	"QuestionLazy":		"??",
 	"RBrace":		"}",
 	"RBracket":		"]",
+	"RParen":		")",
 	"Semicolon":		";",
+	"Star":			"*",
+	"StarLazy":		"*?",
 }
 
 # Names and succinct descriptions of the tokens that have no fixed
@@ -34,6 +45,8 @@ LEXICAL = {
 			 "\"\\\\\" )* '\"'"),
 	"HexByte":	("hex", "one or two hex digits"),
 	"Float":	("number", "decimal number, such as 2, 0.5 or 1e-3"),
+	"Repeat":	("repeat", '"{" n [ "," [ m ] ] "}", with no spaces'),
+	"RepeatLazy":	("lazy-repeat", 'repeat "?", with no space'),
 	"Integer":	("integer", "decimal digits"),
 	"Id":		("id", "letter followed by letters and digits"),
 }

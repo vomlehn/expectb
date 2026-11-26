@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>expectb: matching design</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<h1 id="design-grep-style-matching-with-a-fixed-input-buffer">Design:
+grep-style matching with a fixed input buffer</h1>
+<p>Status: accepted and implemented.</p>
+<p>This document gives the reasons for the design. How matching works,
+as a script writer needs to know it, will be described in the expectb(1)
+man page, in a section of its own, MATCHING, after COMMAND FILES. That
+section is written along with the code.</p>
+<h2 id="goals">Goals</h2>
+<ol type="1">
+<li>Give the patterns of <code>expect</code> and <code>try</code> the
+operators of POSIX extended regular expressions (<code>grep -E</code>):
+alternation, grouping, repetition and "any byte".</li>
+<li>Fix all the memory a script needs for matching while the script is
+parsed, so it can be allocated before the script runs and nothing is
+allocated while it runs.</li>
+<li>Keep existing scripts working. Today a pattern is a sequence of hex
+bytes, which may have masks, and text strings. That stays valid syntax
+and means the same thing. The one change in behaviour is described under
+<a href="#what-is-consumed">What is consumed</a>.</li>
+</ol>
+<p>The second goal shapes the rest of this design. With unbounded
+<code>*</code> and <code>+</code>, nobody can know at parse time how
+long a match might be, so expectb can't keep the bytes of a possible
+match around until it decides. Instead the matcher is a streaming
+automaton: it looks at each byte once, as the byte arrives, and the
+bytes it has looked at are thrown away when it decides.</p>
+<h2 id="syntax">Syntax</h2>
+<p>The operators go between the atoms that already exist, the hex string
+<code>[...]</code> and the text string <code>"..."</code>. They are not
+packed into a new kind of regular-expression string. The grammar for a
+pattern, which is used by both <code>expect</code> and <code>try</code>,
+is:</p>
+<pre><code>pattern    := alternative ( &quot;|&quot; alternative )*
+alternative:= quantified*
+quantified := atom quantifier?
+atom       := &quot;[&quot; hexbyte* &quot;]&quot;
+            | text-string
+            | &quot;.&quot;
+            | &quot;(&quot; pattern &quot;)&quot;
+quantifier := ( &quot;*&quot; | &quot;+&quot; | &quot;?&quot; | &quot;{n}&quot; | &quot;{n,}&quot; | &quot;{n,m}&quot; ) &quot;?&quot;?
+hexbyte    := hh            exactly the byte hh
+            | hh:mm         a byte that equals hh in the bits set in mm
+            | lo-hi         a byte from lo to hi, inclusive</code></pre>
+<table>
+<thead>
+<tr>
+<th>Operator</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>a b</code></td>
+<td><code>a</code> followed by <code>b</code></td>
+</tr>
+<tr>
+<td><code>a | b</code></td>
+<td><code>a</code> or <code>b</code></td>
+</tr>
+<tr>
+<td><code>( a )</code></td>
+<td>grouping</td>
+</tr>
+<tr>
+<td><code>.</code></td>
+<td>any one byte</td>
+</tr>
+<tr>
+<td><code>a*</code></td>
+<td><code>a</code> zero or more times</td>
+</tr>
+<tr>
+<td><code>a+</code></td>
+<td><code>a</code> one or more times</td>
+</tr>
+<tr>
+<td><code>a?</code></td>
+<td><code>a</code> zero times or once</td>
+</tr>
+<tr>
+<td><code>a{n}</code></td>
+<td><code>a</code> exactly <code>n</code> times</td>
+</tr>
+<tr>
+<td><code>a{n,}</code></td>
+<td><code>a</code> at least <code>n</code> times</td>
+</tr>
+<tr>
+<td><code>a{n,m}</code></td>
+<td><code>a</code> from <code>n</code> to <code>m</code> times</td>
+</tr>
+<tr>
+<td><code>a*?</code>, <code>a+?</code>, <code>a??</code>,
+<code>a{n,m}?</code>, ...</td>
+<td>lazy forms: as few times as will do</td>
+</tr>
+</tbody>
+</table>
+<p>Examples:</p>
+<pre><code># STX, then &quot;ok&quot; or an error byte e0 to ef, then two bytes of anything,
+# then ETX
+expect [02] ( &quot;ok&quot; | [e0:f0] ) .{2} [03];
+
+match {
+    # A status reply: anything up to and including the first CR LF
+    try [10:f0] .*? [0d 0a] { println &quot;status&quot;; }
+    # &quot;ERR&quot; and one or more ASCII digits
+    try &quot;ERR&quot; [30-39]+ { println &quot;error&quot;; }
+}</code></pre>
+<h3 id="differences-from-grep">Differences from grep</h3>
+<ul>
+<li><strong>A quantifier applies to the whole atom before it.</strong>
+That atom may be a whole hex or text string: <code>"ab"*</code> repeats
+<code>ab</code>, and <code>[01 02]{3}</code> repeats the pair. In grep,
+<code>ab*</code> repeats only <code>b</code>. To repeat one byte of a
+string, split the string: <code>[01] [02]*</code>.</li>
+<li><strong>There are no bracket expressions.</strong> <code>[</code>
+already starts a hex string. A set of bytes is a range
+(<code>[30-39]</code>), a mask (<code>[a0:f0]</code>), or an alternation
+of those (<code>( [30-39] | [41-46] )</code>).</li>
+<li><strong>There are no anchors.</strong> Every pattern is anchored at
+the start of the unconsumed input, as it is today, and <code>^</code>
+and <code>$</code> have no use. To search for something, put
+<code>.*?</code> in front of it.</li>
+<li><strong>The lazy quantifiers come from Perl and PCRE, not
+POSIX.</strong> The reason is under <a href="#why-lazy-quantifiers">Lazy
+quantifiers</a>.</li>
+<li><strong>There are no back-references.</strong> ERE has none either.
+They would need the matched bytes to be kept, which this design rules
+out.</li>
+<li><strong>An empty alternative is a syntax error</strong>, as it is in
+POSIX: write <code>"a"?</code>, not <code>( "a" | )</code>, and
+<code>( )</code> is an error too. A wholly empty pattern, as in
+<code>expect;</code>, is still allowed, as it is today.</li>
+</ul>
+<h3 id="lexing">Lexing</h3>
+<p>The scanner is hand-written, in
+<code>expectb-cmd/src/lexer.rs</code>, and a few characters need
+care:</p>
+<ul>
+<li><code>{</code> followed directly by a digit is scanned as one
+<code>Repeat(n, m)</code> token, up to and including its <code>}</code>.
+<code>{</code> with a space or anything else after it is still the brace
+that opens a block. So in <code>try [01]{2} { ... }</code> there is no
+clash for the LALR(1) parser.</li>
+<li><code>*?</code>, <code>+?</code>, <code>??</code> and
+<code>{n,m}?</code> are each scanned as a single token.</li>
+<li><code>.</code> is the any-byte operator unless a digit follows it.
+In that case it still starts a number, as in <code>sleep .5</code>.</li>
+<li><code>+</code> or <code>-</code> followed directly by a digit or
+<code>.</code> still starts a number, as today. Numbers only follow
+<code>sleep</code>, so <code>[30-39]+</code> does nothing surprising,
+but <code>"a"+5</code> is a syntax error, not <code>"a"+ 5</code>.</li>
+<li>Inside a hex string, <code>lo-hi</code> is a new form beside
+<code>hh</code> and <code>hh:mm</code>. The form <code>lo-hi:mm</code>
+is not allowed.</li>
+</ul>
+<h2 id="semantics">Semantics</h2>
+<h3 id="matching-one-pattern">Matching one pattern</h3>
+<p>A pattern is compiled into a Thompson program. That program is run by
+a Pike VM: a set of threads, each at one instruction of the program, all
+advanced together by each new input byte. The threads are kept in
+priority order, and that order gives the leftmost-first rules of Perl
+and RE2:</p>
+<ul>
+<li>An earlier alternative has priority over a later one.</li>
+<li>A greedy repetition prefers to go round once more. A lazy one
+prefers to stop.</li>
+<li>When a thread reaches the end of the pattern, the match it has found
+is recorded. Every thread with lower priority in the same pattern is
+then dropped, because none of them could give a match that is preferred.
+Threads with higher priority keep running, because they may still find a
+match that is preferred to this one. If they do, that match replaces the
+recorded one.</li>
+</ul>
+<p>A pattern is <strong>decided</strong> when none of its threads is
+left. Its result is the match it recorded, if it recorded one.</p>
+<h3 id="matching-several-patterns">Matching several patterns</h3>
+<p><code>match</code> compiles all of its <code>try</code> patterns, its
+horns, into one program, in the order they are written. Priority between
+threads only counts inside a horn: one horn's match never drops another
+horn's threads. The command is decided when every horn is decided, or
+when it is cut short by the timeout, by the end of the input or by
+<code>--max-retries</code>. Then:</p>
+<ul>
+<li>The winner is the horn with the longest recorded match. On a tie,
+the first of the tied horns wins. This is the rule <code>match</code>
+uses today.</li>
+<li>If no horn recorded a match, <code>otherwise</code> runs if there is
+one, as today.</li>
+</ul>
+<p><code>expect</code> is the same with one horn. If that horn records
+no match, <code>expect</code> fails, as today: with a mismatch error if
+the horn was decided, or a timeout error if it was cut short.</p>
+<h3 id="what-is-consumed">What is consumed</h3>
+<p>When a command is decided, it consumes every byte that at least one
+thread, in any horn, advanced over. That includes the bytes after the
+winner's match that some other thread was still trying. The byte that
+caused the last thread to fail is not consumed: no pattern matched it,
+so the next command sees it.</p>
+<p>This is what lets expectb avoid buffering matches. Once every thread
+has gone past a byte, nothing will ever need that byte again, so it can
+be thrown away straight away.</p>
+<p>Here is the one change from today's behaviour. Take the tries
+<code>[01]</code> and <code>[01 02 03]</code>, and the input
+<code>01 02 05</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Input byte</th>
+<th><code>[01]</code></th>
+<th><code>[01 02 03]</code></th>
+<th>Consumed so far</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01</code></td>
+<td>matches, length 1, decided</td>
+<td>still running</td>
+<td><code>01</code></td>
+</tr>
+<tr>
+<td><code>02</code></td>
+<td></td>
+<td>still running</td>
+<td><code>01 02</code></td>
+</tr>
+<tr>
+<td><code>05</code></td>
+<td></td>
+<td>fails, decided</td>
+<td><code>01 02</code>. <code>05</code> is left</td>
+</tr>
+</tbody>
+</table>
+<p><code>[01]</code> wins, and <code>01 02</code> is consumed. Today
+<code>match</code> consumes only the winner's <code>01</code> and leaves
+<code>02 05</code> for the next command. A single <code>expect</code>
+changes too, but only when a repetition went beyond the end of its
+match. For example, with <code>"ab" ( "cd" )?</code> and the input
+<code>abcx</code>, the match is <code>ab</code> but the <code>c</code>
+is consumed as well.</p>
+<p>Neither existing example (<code>examples/*/</code>) changes
+behaviour: each of their tries is one byte long, and none of them
+repeats anything.</p>
+<h3 id="why-lazy-quantifiers">Why lazy quantifiers</h3>
+<p>expectb reads a stream with no end it can see. A command can only
+decide when every thread has failed, or when it is cut short. Under the
+longest-match rule of POSIX, <code>.* [0d 0a]</code> always has a thread
+still running, the <code>.*</code>, because a later CR LF could make a
+longer match. So the command would only ever finish at the timeout. With
+priorities and a lazy quantifier, <code>.*? [0d 0a]</code> records a
+match at the first CR LF. That drops the <code>.*?</code> thread, which
+has lower priority, and the command is decided at once.</p>
+<p>Greedy <code>.*</code> keeps its usual meaning. A script that uses
+it, say to match "the last CR LF before the timeout", gets that meaning.
+Because that is seldom what was wanted, expectb gives a warning when it
+parses a pattern that, once it reaches a certain point, can only finish
+by being cut short. That is a pattern with a greedy unbounded repetition
+whose body can match every byte value, such as <code>.*</code>,
+<code>[00:00]+</code> or <code>( [00-7f] | [80-ff] ){2,}</code>. Once
+such a repetition is entered, its thread has the highest priority in its
+horn and never fails, whatever follows it. The script still runs. A
+greedy repetition that some byte can stop, such as
+<code>[30-39]*</code>, gets no warning.</p>
+<h2 id="memory">Memory</h2>
+<p>All of this is fixed by the time the script has been parsed, and is
+allocated by <code>Expectb::new</code> before the first command
+runs.</p>
+<p><strong>Input buffer: one read.</strong> The matcher looks at each
+byte as it arrives, so unmatched input never builds up:</p>
+<ul>
+<li>A read only happens when every byte already buffered has been fed to
+the matcher.</li>
+<li>When a command is decided partway through a read, the rest of that
+read stays in the buffer for the next command.</li>
+<li>The buffer is therefore never more than one read long. How long a
+read is, is covered under <a
+href="#the-size-of-a-read-for-streams-and-datagrams">The size of a
+read</a>.</li>
+</ul>
+<p><strong>Thread lists: a fixed size for each program.</strong></p>
+<ul>
+<li>A Pike VM needs two thread lists, the current one and the next.</li>
+<li>Each list is a sparse set with room for every instruction of the
+program. Following splits and jumps uses a stack with room for two
+entries for each instruction.</li>
+<li>The parser records the size of the largest program in the script.
+Only one command runs at a time, so a single pair of lists of that size
+serves every command.</li>
+<li>The record of each horn's match is sized from the largest number of
+horns in any <code>match</code>.</li>
+</ul>
+<p><strong>Counted repetition: copied.</strong></p>
+<ul>
+<li><code>a{n,m}</code> is compiled into <code>n</code> copies of
+<code>a</code>, followed by <code>m - n</code> optional copies.</li>
+<li><code>a{n,}</code> is compiled into <code>n</code> copies followed
+by <code>a*</code>.</li>
+<li>How much memory this may take is limited by an option. See the next
+section.</li>
+</ul>
+<h3 id="limiting-the-matchers-memory">Limiting the matcher's memory</h3>
+<p>Counted repetition means a short pattern can need a lot of memory.
+<code>("abcd"{100}){100}</code> is about 40,000 instructions, and a typo
+such as <code>{1000000}</code> is far more. So the most memory the
+matcher may use is given when the parse starts, and a script that needs
+more is rejected before anything is allocated or any I/O object is
+opened.</p>
+<ul>
+<li><p><strong>Option.</strong> <code>--max-match-memory size</code>
+sets the limit, in bytes, with an optional <code>K</code> or
+<code>M</code> suffix. The default is <code>64K</code>. The parser is
+given the limit before it starts.</p></li>
+<li><p><strong>What it covers.</strong> Everything the matcher
+allocates:</p>
+<ul>
+<li>every command's compiled program (these add up across the
+script);</li>
+<li>the two thread lists, the closure stack and the record of each
+horn's match (one set, sized from the largest command);</li>
+<li>the diagnostic tail;</li>
+<li>later, capture storage.</li>
+</ul>
+<p>The input buffer is not included. It is sized separately, as
+described under <a
+href="#the-size-of-a-read-for-streams-and-datagrams">The size of a
+read</a>.</p></li>
+<li><p><strong>The sizes are exact.</strong> A program's size is worked
+out from the pattern tree by arithmetic before any compiling happens:
+for example, <code>size(a{n,m})</code> is about
+<code>m × size(a)</code>, plus a split for each optional copy. The
+figures this reports are exact amounts, not estimates. Working them out
+takes no allocation, so even a <code>{1000000}</code> typo is cheap to
+reject.</p></li>
+<li><p><strong>When the limit is too small.</strong> The parse goes on
+to the end of the script, totting up sizes without compiling, so that
+the error gives the full amount needed, not just the first command over
+the limit. It also names the command that needs the most:</p>
+<pre><code>matching needs 840324 bytes, more than --max-match-memory 65536; the
+largest command is the expect at line 2, with 20001 instructions</code></pre></li>
+<li><p><strong>When the limit is big enough.</strong> With
+<code>-v</code>, expectb prints how much it allocated and which command
+was the largest, so the limit can be cut to fit on later runs.
+<code>-n -v</code> gives the same report without opening the I/O object
+or running anything:</p>
+<pre><code>expectb: matching uses 492 bytes of --max-match-memory 65536; the
+largest command is the expect at line 1, with 6 instructions</code></pre></li>
+</ul>
+<h4 id="how-much-memory-scripts-need">How much memory scripts need</h4>
+<p>The matcher's memory is made up of four parts:</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Compiled programs, every command added together</td>
+<td>12 bytes per instruction</td>
+</tr>
+<tr>
+<td>The two thread lists and the closure stack, sized from the largest
+command</td>
+<td>24 bytes per instruction, plus 4</td>
+</tr>
+<tr>
+<td>The record of each horn's match, sized from the largest
+<code>match</code></td>
+<td>16 bytes per horn</td>
+</tr>
+<tr>
+<td>The diagnostic tail</td>
+<td>256 bytes</td>
+</tr>
+</tbody>
+</table>
+<p>Each byte of a hex or text string is one instruction, and so is
+<code>.</code>. <code>*</code> and <code>*?</code> add two more, and
+<code>+</code> and <code>?</code> add one. A horn's end is one
+instruction. <code>{n,m}</code> costs <code>m</code> copies of its
+body.</p>
+<p><strong>1. <code>examples/mask-sock</code>, as it is.</strong> This
+script has four <code>expect</code> commands and one <code>match</code>
+with two horns, all short masked bytes.</p>
+<ul>
+<li>Programs: 15 instructions, 180 bytes.</li>
+<li>Thread lists: the largest command has 5 instructions, 124
+bytes.</li>
+<li>Horn records: 2 horns, 32 bytes.</li>
+<li>Tail: 256 bytes.</li>
+<li><strong>Total: 592 bytes.</strong></li>
+</ul>
+<p><strong>2. A text protocol (SMTP-like).</strong> The script has 20
+commands like <code>expect "220 " .*? [0d 0a];</code>, at 10
+instructions each. It also has 5 <code>match</code> commands, each with
+three horns like <code>try "250" .*? [0d 0a]</code> and
+<code>try "4" [30-39]{2} .*? [0d 0a]</code>, at 27 instructions
+each.</p>
+<ul>
+<li>Programs: 335 instructions, 4020 bytes.</li>
+<li>Thread lists: the largest command has 27 instructions, 652
+bytes.</li>
+<li>Horn records: 3 horns, 48 bytes.</li>
+<li>Tail: 256 bytes.</li>
+<li><strong>Total: 4976 bytes, about 4.9K.</strong></li>
+</ul>
+<p><strong>3. Binary 1024-byte frames.</strong> Each frame is matched as
+<code>[1a cf fc 1d] [nn] .{1019}</code>, which is 1025 instructions. The
+script has one <code>match</code> that tells 8 frame types apart, and 10
+<code>expect</code> commands for single frames.</p>
+<ul>
+<li>Programs: 18450 instructions, 221400 bytes.</li>
+<li>Thread lists: the largest command, the <code>match</code>, has 8200
+instructions, 196804 bytes.</li>
+<li>Horn records: 8 horns, 128 bytes.</li>
+<li>Tail: 256 bytes.</li>
+<li><strong>Total: 418588 bytes, about 409K.</strong></li>
+</ul>
+<p>For comparison, a typo such as <code>.{1000000}</code> comes to about
+34M.</p>
+<p>The three totals are checked by
+<code>test_match_memory_examples</code> in
+<code>expectb-cmd/src/main.rs</code>.</p>
+<p>The default is <code>64K</code>. That runs the first two examples
+with room to spare and catches typos. A script like the third has to ask
+for more, with <code>--max-match-memory 409K</code> or more, and the
+parse error gives that figure exactly. Counted repetition of
+<code>.</code> is what makes the third example big. A later optimisation
+could compile <code>.{n}</code> into one counting instruction, but it
+isn't needed to start with.</p>
+<p><strong>Diagnostics: a fixed tail.</strong> Today the mismatch and
+timeout errors print all the unmatched input. Now that input has been
+thrown away, so the matcher keeps a ring of the last 256 bytes it looked
+at instead, and the errors print that.</p>
+<h3 id="the-size-of-a-read-for-streams-and-datagrams">The size of a
+read, for streams and datagrams</h3>
+<p>How big a read must be depends on the kind of I/O object:</p>
+<ul>
+<li><strong>Streams</strong> (<code>stream</code>, TCP) carry no message
+boundaries. A read of any size is correct: a short read just means more
+reads. The size only trades the number of system calls against memory,
+so a stream needs no maximum, only a default.</li>
+<li><strong>Datagrams</strong> (<code>dgram</code>, UDP, and the other
+message-based sockets) are different. Each <code>recv</code> returns one
+whole datagram, and if the buffer is shorter than the datagram, the
+kernel throws the rest away. So a datagram buffer must be at least as
+big as the biggest datagram the peer may send. This is a problem today
+as well: a UDP datagram over 4096 bytes is cut short, and expectb
+doesn't say so.</li>
+</ul>
+<p>So the proposal is:</p>
+<ul>
+<li><p>The size of a read depends on the kind of I/O object. Each object
+reports its own default: 4096 bytes for a stream, and 65536 bytes for a
+datagram socket. 65536 is enough for any UDP datagram short of an IPv6
+jumbogram.</p></li>
+<li><p><code>--max-buffer</code> sets the size explicitly, to save
+memory when the datagrams are known to be small.</p></li>
+<li><p>A datagram socket reads with <code>MSG_TRUNC</code>, which makes
+Linux return the datagram's real length. A datagram longer than the
+buffer is then reported, not damaged silently. The report is a warning
+on stderr, and the script carries on with the bytes that fitted. The
+warning gives the size to ask for:</p>
+<pre><code>expectb: warning: a 9000-byte datagram was cut to 4096 bytes; use
+--max-buffer 9000 or more to receive it whole</code></pre></li>
+<li><p>The <code>InputBufferFull</code> error goes away, because
+unmatched input can no longer build up.</p></li>
+</ul>
+<p>A match may still run across datagrams: as now, the bytes of each
+datagram simply follow those of the one before.</p>
+<h2 id="implementation-outline">Implementation outline</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>libexpectb/src/pattern.rs</code> (new)</td>
+<td>The pattern syntax tree, <code>Pattern</code> and
+<code>ByteAtom</code>, and its <code>Display</code>, which writes a
+pattern back in script syntax for <code>-v</code> and error
+messages</td>
+</tr>
+<tr>
+<td><code>libexpectb/src/nfa.rs</code> (new)</td>
+<td>Compiles patterns into a Thompson program, using the instructions
+<code>Byte</code>, <code>Any</code>, <code>Split</code>,
+<code>Jmp</code> and <code>Match(horn)</code>, and reports the program's
+size</td>
+</tr>
+<tr>
+<td><code>libexpectb/src/matcher.rs</code> (new)</td>
+<td>The Pike VM. Its thread lists are allocated once.
+<code>step(byte)</code> and <code>finish()</code> give the winning horn
+and the count of bytes consumed</td>
+</tr>
+<tr>
+<td><code>libexpectb/src/buffer.rs</code></td>
+<td>The fixed input buffer, with head and tail indices</td>
+</tr>
+<tr>
+<td><code>libexpectb/src/lib.rs</code>, <code>cmd.rs</code></td>
+<td><code>Expect</code> and <code>Match</code> drive the matcher. This
+replaces <code>read_until</code> and <code>consume</code></td>
+</tr>
+<tr>
+<td><code>libexpectb/src/expect.rs</code></td>
+<td>Replaced by the three new modules</td>
+</tr>
+<tr>
+<td><code>expectb-cmd/src/lexer.rs</code>,
+<code>parser.lalrpop</code></td>
+<td>The new tokens and grammar, with the largest program and horn counts
+recorded for <code>Expectb::new</code></td>
+</tr>
+<tr>
+<td><code>expectb-cmd/doc/expectb.1</code>,
+<code>libexpectb/doc/libexpectb.3</code></td>
+<td>The operators, the disposal rule, and the regenerated syntax</td>
+</tr>
+</tbody>
+</table>
+<h2 id="looking-ahead-xtce-and-captures">Looking ahead: XTCE and
+captures</h2>
+<p>Describing data structures with XTCE will need <em>captures</em>:
+parts of a match that are saved under a name, such as a sequence number,
+to be printed or sent back later. A capture would be a named group whose
+longest possible match is known when the script is parsed, so its
+storage can be allocated with everything else. A capture around an
+unbounded repetition would be a parse error. The Pike VM would keep, for
+each thread, where each capture starts and ends in a ring of recent
+bytes. That ring would be sized from the largest capture.</p>
+<p>Fixed XTCE fields would compile into byte atoms with masks, and XTCE
+restriction criteria into literal or masked bytes, so they fit the
+pattern tree above with no change. Fields whose size comes from a length
+field earlier in the message don't fit a pure automaton. They are left
+for the XTCE study, which will be a separate document written once this
+design is settled.</p>
+<h3 id="what-makes-xtce-hard-and-what-it-asks-of-the-matcher">What makes
+XTCE hard, and what it asks of the matcher</h3>
+<p>These are the problems the XTCE study must solve. Next to each is
+what it means for the matching design, so that nothing decided here gets
+in the way.</p>
+<ul>
+<li><p><strong>Access to structures and their elements.</strong> A
+script must name containers and their parameters, for example by
+SpaceSystem path, as in <code>/Spacecraft/Telemetry/SeqCount</code>. It
+must also say what a name means in <code>expect</code> (match it, and
+capture its value), in <code>send</code> (build it from values) and in
+<code>print</code>. expectb has no variables today, so this brings in
+names, a scope and a lifetime for captured values. The storage for each
+value is fixed by its encoding's size, so it still fits a buffer fixed
+at parse time. <em>For the matcher:</em> captures, as above.</p></li>
+<li><p><strong>Endianness.</strong> XTCE gives each encoding a byte
+order, and sometimes a bit order. A value constraint on a multi-byte
+field, such as <code>SeqCount == 5</code> on a little-endian 16-bit
+field, compiles into the bytes <code>[05 00]</code>. A range, such as
+<code>100 &lt;= SeqCount &lt;= 300</code>, does not fit one mask. It has
+to be split into a short alternation of byte ranges, which is the method
+regex engines use for UTF-8 ranges. The byte order sets the order of the
+pieces. <em>For the matcher:</em> nothing new, but a range on a wide
+field makes the program bigger, which bears on the memory
+limit.</p></li>
+<li><p><strong>Bit fields and padding.</strong> XTCE places fields in
+bits, not bytes: for example, the 3-bit version, 1-bit type and 11-bit
+APID of a CCSDS primary header. Fields may also be placed by offset or
+after the previous entry, with gaps between them. A field inside one
+byte is exactly a masked byte. A field that crosses a byte boundary
+becomes masks on each byte it touches. Padding becomes
+<code>[00:00]</code>, or a partial mask. <em>For the matcher:</em> the
+masks already cover this. Combining several constraints on one byte
+(<code>[a0:f0]</code> and <code>[05:0f]</code> into
+<code>[a5:ff]</code>) belongs in the compiler.</p></li>
+<li><p><strong>Matching input to a container.</strong> XTCE picks a
+container through inheritance and restriction criteria. That is a
+decision tree, and it compiles naturally into the horns of a
+<code>match</code>, one horn for each concrete container. The harder
+cases aren't regular:</p>
+<ul>
+<li>a length taken from an earlier field, such as the CCSDS packet
+length;</li>
+<li>repeat counts given by a dynamic value;</li>
+<li>entries included only under a condition;</li>
+<li>strings that end with a terminator or start with a length.</li>
+</ul>
+<p><em>For the matcher:</em> this would need one extension beyond
+regular expressions. A captured value would set a counter, and a counted
+repetition would read it. The bound on the counter comes from the size
+of its field (a 16-bit length means at most 65536). So the streaming
+matcher can skip that many bytes without buffering them, and only
+captured bytes need storage. The matcher should leave room for counters
+of that kind, even though it won't have them at first.</p></li>
+<li><p><strong>Raw and engineering values.</strong> Calibrators convert
+raw values into engineering units. Constraints written in engineering
+units would have to be inverted to give raw bytes, which is only simple
+for linear calibrators. The proposal is to match on raw values, and
+leave engineering units to printing.</p></li>
+</ul>
+<h2 id="settled-in-review">Settled in review</h2>
+<ul>
+<li>Error messages print a tail of the last 256 bytes looked at.</li>
+<li>An empty alternative is a syntax error.</li>
+<li>A pattern that can only finish by being cut short draws a warning
+when the script is parsed.</li>
+<li>How matching works is described in a MATCHING section of
+expectb(1).</li>
+<li>The matcher's memory is capped by <code>--max-match-memory</code>,
+given when the parse starts. If the cap is too small, the parse error
+gives the exact amount needed. With <code>-v</code>, a successful parse
+reports how much was used.</li>
+<li>Reads default to 4096 bytes for a stream and 65536 for a datagram
+socket. <code>--max-buffer</code> sets the read size. A datagram cut
+short by a small buffer draws a warning that gives the size needed.</li>
+<li><code>--max-match-memory</code> defaults to <code>64K</code>.</li>
+</ul>
+</body>
+</html>

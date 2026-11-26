@@ -8,10 +8,14 @@
 #
 # ../README.html is the root README.md as HTML, made with pandoc.
 #
-# expectb.1.html, libexpectb.3.html and ../README.html are checked in so
-# the README and index.html can link to them. The pre-commit hook in ../.githooks
-# rebuilds them whenever a submodule or these tools are committed; "make
-# install-hooks" turns it on. index.html itself is written by hand.
+# matching.html is the matching design document, matching.md, made
+# with pandoc.
+#
+# expectb.1.html, libexpectb.3.html, matching.html and ../README.html
+# are checked in so the README and index.html can link to them. The
+# pre-commit hook in ../.githooks rebuilds them whenever a submodule,
+# matching.md or these tools are committed; "make install-hooks" turns
+# it on. index.html itself is written by hand.
 
 GRAMMAR_SRC = ../expectb-cmd/src/parser.lalrpop
 LEXER_SRC = ../expectb-cmd/src/lexer.rs
@@ -42,12 +46,17 @@ $(EXPECTB_MAN): lalrpop2bnf.py $(GRAMMAR_SRC) $(LEXER_SRC)
 
 # The HTML pages
 .PHONY: html
-html: expectb.1.html libexpectb.3.html ../README.html
+html: expectb.1.html libexpectb.3.html matching.html ../README.html
 
 # Beside README.md, so the README's relative links work unchanged
 ../README.html: ../README.md Makefile
 	pandoc --from gfm --to html5 --standalone \
 		--metadata pagetitle=expectb --output $@ ../README.md
+
+# Design documents, written in Markdown
+matching.html: matching.md Makefile
+	pandoc --from gfm --to html5 --standalone \
+		--metadata pagetitle="expectb: matching design" --output $@ $<
 
 expectb.1.html: $(EXPECTB_MAN) Makefile
 	$(MANDOC) $(MANDOC_OPTS) $< >$@.tmp
@@ -74,4 +83,5 @@ install-hooks:
 
 .PHONY: clean
 clean:
-	rm -f expectb.1.html libexpectb.3.html ../README.html *.tmp
+	rm -f expectb.1.html libexpectb.3.html matching.html \
+		../README.html *.tmp

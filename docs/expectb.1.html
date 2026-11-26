@@ -40,11 +40,12 @@
   <tr>
     <td><code class="Nm">expectb</code></td>
     <td>[<code class="Fl">-dhnv</code>] [<code class="Fl">-m</code>
-      <var class="Ar">max-buffer</var>] [<code class="Fl">-r</code>
-      <var class="Ar">max-retries</var>] [<code class="Fl">-t</code>
-      <var class="Ar">timeout</var>] [<code class="Fl">-c</code>
-      <var class="Ar">commands ...</var>] [[<code class="Fl">-f</code>]
-      <var class="Ar">cmdfile</var>]
+      <var class="Ar">max-buffer</var>]
+      [<code class="Fl">--max-match-memory</code>=<var class="Ar">size</var>]
+      [<code class="Fl">-r</code> <var class="Ar">max-retries</var>]
+      [<code class="Fl">-t</code> <var class="Ar">timeout</var>]
+      [<code class="Fl">-c</code> <var class="Ar">commands ...</var>]
+      [[<code class="Fl">-f</code>] <var class="Ar">cmdfile</var>]
       <var class="Ar">io-type</var>[:<var class="Ar">attributes</var>]
       [<var class="Ar">io-args ...</var>]</td>
   </tr>
@@ -98,10 +99,19 @@
   <dt id="m"><a class="permalink" href="#m"><code class="Fl">-m</code></a>
     <var class="Ar">max-buffer</var>,
     <code class="Fl">--max-buffer</code>=<var class="Ar">max-buffer</var></dt>
-  <dd>Maximum number of bytes of input that has been read but not yet matched.
-      If a read makes the unmatched input grow past this,
-      <code class="Nm">expectb</code> reports an error and exits with a failure
-      status. The default is no limit.</dd>
+  <dd>The size of a read in bytes, which is also the size of the input buffer.
+      The default depends on the I/O object: 4096 for a stream socket, and 65536
+      for a datagram socket, which is enough for any UDP datagram. A datagram
+      longer than this is cut short, and <code class="Nm">expectb</code> prints
+      a warning giving the size needed to receive it whole.</dd>
+  <dt id="max-match-memory"><a class="permalink" href="#max-match-memory"><code class="Fl">--max-match-memory</code></a>=<var class="Ar">size</var></dt>
+  <dd>The most memory, in bytes, that the <code class="Ic">expect</code> and
+      <code class="Ic">match</code> commands may use for matching.
+      <var class="Ar">size</var> may end in
+      &#x2018;<code class="Li">K</code>&#x2019; (times 1024) or
+      &#x2018;<code class="Li">M</code>&#x2019; (times 1048576). The default is
+      64K. See <a class="Sx" href="#Memory">Memory</a> under
+      <a class="Sx" href="#MATCHING">MATCHING</a>.</dd>
   <dt id="n"><a class="permalink" href="#n"><code class="Fl">-n</code></a>,
     <code class="Fl">--no-execute</code></dt>
   <dd>Parse the script and report any errors, but don't execute it or create the
@@ -121,9 +131,10 @@
       forever. The default is 1.0.</dd>
   <dt id="v"><a class="permalink" href="#v"><code class="Fl">-v</code></a>,
     <code class="Fl">--verbose</code></dt>
-  <dd>Print each command on standard error as it is executed. This is the
-      command trace that <code class="Fl">-d</code> prints, without the other
-      debugging information.</dd>
+  <dd>Print on standard error how much memory matching uses, once the script is
+      parsed, and each command as it is executed. This is the command trace that
+      <code class="Fl">-d</code> prints, without the other debugging
+      information.</dd>
 </dl>
 </section>
 <section class="Sh">
@@ -180,37 +191,43 @@
 <h2 class="Ss" id="Syntax"><a class="permalink" href="#Syntax">Syntax</a></h2>
 <p class="Pp">In this summary, brackets mark something optional,
     &#x2018;<code class="Li">*</code>&#x2019; zero or more and
-    &#x2018;<code class="Li">+</code>&#x2019; one or more. In an
-    <var class="Ar">expect-byte</var>, the second <var class="Ar">hex</var> is a
-    mask: only the bits set in it are compared.</p>
+    &#x2018;<code class="Li">+</code>&#x2019; one or more; a quoted symbol, such
+    as &#x2018;<code class="Li">&quot;*&quot;</code>&#x2019;, stands for itself.
+    An <var class="Ar">expect-expr</var> is a pattern, described under
+    <a class="Sx" href="#MATCHING">MATCHING</a>.</p>
 <div class="Bd Pp Li">
-<pre>program        ::= command*
-command        ::= &quot;break&quot; &quot;;&quot;
-                 | ( &quot;eprint&quot; | &quot;eprintln&quot; | &quot;print&quot; | &quot;println&quot; ) string+ &quot;;&quot;
-                 | &quot;exit&quot; ( &quot;success&quot; | &quot;failure&quot; ) &quot;;&quot;
-                 | &quot;expect&quot; expect-literal* &quot;;&quot;
-                 | &quot;loop&quot; &quot;{&quot; command* &quot;}&quot;
-                 | &quot;match&quot; &quot;{&quot; try-clause+ [ &quot;otherwise&quot; &quot;{&quot; command* &quot;}&quot; ] &quot;}&quot;
-                 | &quot;send&quot; send-literal+ &quot;;&quot;
-                 | &quot;sleep&quot; number &quot;;&quot;
-expect-literal ::= &quot;[&quot; expect-byte* &quot;]&quot;
-                 | string
-expect-byte    ::= hex [ &quot;:&quot; hex ]
-try-clause     ::= &quot;try&quot; expect-literal* &quot;{&quot; command* &quot;}&quot;
-send-literal   ::= &quot;[&quot; hex* &quot;]&quot;
-                 | string
-string         ::= '&quot;' ( char | &quot;\r&quot; | &quot;\n&quot; | &quot;\\&quot; )* '&quot;'
-hex            ::= one or two hex digits
-number         ::= decimal number, such as 2, 0.5 or 1e-3
-comment        ::= &quot;#&quot; to end of line</pre>
+<pre>program      ::= command*
+command      ::= &quot;break&quot; &quot;;&quot;
+               | ( &quot;eprint&quot; | &quot;eprintln&quot; | &quot;print&quot; | &quot;println&quot; ) string+ &quot;;&quot;
+               | &quot;exit&quot; ( &quot;success&quot; | &quot;failure&quot; ) &quot;;&quot;
+               | &quot;expect&quot; expect-expr &quot;;&quot;
+               | &quot;loop&quot; &quot;{&quot; command* &quot;}&quot;
+               | &quot;match&quot; &quot;{&quot; try-clause+ [ &quot;otherwise&quot; &quot;{&quot; command* &quot;}&quot; ] &quot;}&quot;
+               | &quot;send&quot; send-literal+ &quot;;&quot;
+               | &quot;sleep&quot; number &quot;;&quot;
+expect-expr  ::= quantified* [ ( &quot;|&quot; quantified* )+ ]
+quantified   ::= atom [ &quot;*&quot; | &quot;*?&quot; | &quot;+&quot; | &quot;+?&quot; | &quot;?&quot; | &quot;??&quot; | repeat | lazy-repeat ]
+atom         ::= &quot;[&quot; expect-byte* &quot;]&quot;
+               | string | &quot;.&quot;
+               | &quot;(&quot; expect-expr &quot;)&quot;
+expect-byte  ::= hex [ &quot;:&quot; hex ]
+               | hex &quot;-&quot; hex
+try-clause   ::= &quot;try&quot; expect-expr &quot;{&quot; command* &quot;}&quot;
+send-literal ::= &quot;[&quot; hex* &quot;]&quot;
+               | string
+string       ::= '&quot;' ( char | &quot;\r&quot; | &quot;\n&quot; | &quot;\\&quot; )* '&quot;'
+hex          ::= one or two hex digits
+number       ::= decimal number, such as 2, 0.5 or 1e-3
+repeat       ::= &quot;{&quot; n [ &quot;,&quot; [ m ] ] &quot;}&quot;, with no spaces
+lazy-repeat  ::= repeat &quot;?&quot;, with no space
+comment      ::= &quot;#&quot; to end of line</pre>
 </div>
 </section>
 <section class="Ss">
 <h2 class="Ss" id="Data"><a class="permalink" href="#Data">Data</a></h2>
-<p class="Pp"><code class="Ic">send</code> and <code class="Ic">expect</code>
-    take one or more pieces of data, which are joined together. Each piece is
-    either a list of hex bytes in square brackets, or a text string in double
-    quotes:</p>
+<p class="Pp"><code class="Ic">send</code> takes one or more pieces of data,
+    which are joined together. Each piece is either a list of hex bytes in
+    square brackets, or a text string in double quotes:</p>
 <div class="Bd Pp Bd-indent Li">
 <pre>[48 65 6c 6c 6f] &quot;Hello&quot; [0d 0a]</pre>
 </div>
@@ -221,24 +238,9 @@ comment        ::= &quot;#&quot; to end of line</pre>
     &#x2018;<code class="Li">\\</code>&#x2019; (backslash). There is no way to
     put a double quote in a text string; use
     &#x2018;<code class="Li">[22]</code>&#x2019; instead.</p>
-<p class="Pp">In <code class="Ic">expect</code> and <code class="Ic">try</code>,
-    a hex byte may be followed by a colon and a mask, as in
-    &#x2018;<code class="Li">41:f0</code>&#x2019;. The input byte and the
-    expected byte are both ANDed with the mask before they are compared, so
-    &#x2018;<code class="Li">41:f0</code>&#x2019; matches any byte from 40 to
-    4f. The default mask is ff, which compares all bits.</p>
-</section>
-<section class="Ss">
-<h2 class="Ss" id="Input"><a class="permalink" href="#Input">Input</a></h2>
-<p class="Pp">Input is read as needed and kept until it is matched. An
-    <code class="Ic">expect</code> or <code class="Ic">try</code> always
-    compares against the start of the unmatched input, and a successful match
-    consumes only the bytes it matched; anything after them is left for the next
-    command.</p>
-<p class="Pp">While waiting for input, an <code class="Ic">expect</code> or
-    <code class="Ic">match</code> command gives up when its timeout
-    (<code class="Fl">-t</code>) expires, when it has issued its maximum number
-    of reads (<code class="Fl">-r</code>), or when the input ends.</p>
+<p class="Pp"><code class="Ic">expect</code> and <code class="Ic">try</code>
+    take a pattern, built from the same pieces; see
+    <a class="Sx" href="#MATCHING">MATCHING</a>.</p>
 </section>
 <section class="Ss">
 <h2 class="Ss" id="Commands"><a class="permalink" href="#Commands">Commands</a></h2>
@@ -247,23 +249,27 @@ comment        ::= &quot;#&quot; to end of line</pre>
     <var class="Ar">data</var>;</dt>
   <dd>Send <var class="Ar">data</var>.</dd>
   <dt id="expect"><a class="permalink" href="#expect"><code class="Ic">expect</code></a>
-    <var class="Ar">data</var>;</dt>
-  <dd>Wait for input that matches <var class="Ar">data</var> and consume it. If
-      the input doesn't match, or doesn't arrive before giving up,
-      <code class="Nm">expectb</code> prints an error showing the expected and
-      received bytes and exits with a failure status.</dd>
+    <var class="Ar">pattern</var>;</dt>
+  <dd>Wait for input that matches <var class="Ar">pattern</var> and consume it;
+      see <a class="Sx" href="#MATCHING">MATCHING</a>. If the input doesn't
+      match, or doesn't arrive before the command is cut short,
+      <code class="Nm">expectb</code> prints an error showing the pattern and
+      the last bytes looked at, up to 256 of them, and exits with a failure
+      status.</dd>
   <dt id="match"><a class="permalink" href="#match"><code class="Ic">match</code></a>
     <span class="No">{</span> <code class="Ic">try</code>
-    <var class="Ar">data</var> <span class="No">{</span>
+    <var class="Ar">pattern</var> <span class="No">{</span>
     <var class="Ar">commands</var> <span class="No">} ...</span>
     [<code class="Ic">otherwise</code> <span class="No">{</span>
     <var class="Ar">commands</var> <span class="No">}</span>] }</dt>
-  <dd>Wait until each <code class="Ic">try</code> has either matched the input
-      or can no longer match, then consume the input matched by the longest
-      match and execute that <code class="Ic">try</code>'s commands. If two
-      matches are the same length, the first wins. If nothing matches, execute
-      the <code class="Ic">otherwise</code> commands, or continue with the next
-      command if there is no <code class="Ic">otherwise</code>.</dd>
+  <dd>Wait until every <code class="Ic">try</code>'s pattern has matched or
+      failed, or the command is cut short, then execute the commands of the
+      <code class="Ic">try</code> with the longest match. If two matches are the
+      same length, the first wins. If nothing matches, execute the
+      <code class="Ic">otherwise</code> commands, or continue with the next
+      command if there is no <code class="Ic">otherwise</code>.
+      <a class="Sx" href="#MATCHING">MATCHING</a> says which input is
+    consumed.</dd>
   <dt id="loop"><a class="permalink" href="#loop"><code class="Ic">loop</code></a>
     <span class="No">{</span> <var class="Ar">commands</var>
     <span class="No">}</span></dt>
@@ -296,6 +302,163 @@ comment        ::= &quot;#&quot; to end of line</pre>
       as &#x2018;<code class="Li">2</code>&#x2019; or include a fraction such as
       &#x2018;<code class="Li">0.5</code>&#x2019;. It must not be negative.</dd>
 </dl>
+</section>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="MATCHING"><a class="permalink" href="#MATCHING">MATCHING</a></h1>
+<p class="Pp"><code class="Ic">expect</code> and each
+    <code class="Ic">try</code> of a <code class="Ic">match</code> take a
+    pattern, written with the operators of
+    <a class="Xr" href="https://manpages.debian.org/grep.1">grep(1)</a>'s extended regular expressions
+    between pieces of data.</p>
+<section class="Ss">
+<h2 class="Ss" id="Patterns"><a class="permalink" href="#Patterns">Patterns</a></h2>
+<p class="Pp">The atoms of a pattern are:</p>
+<dl class="Bl-tag">
+  <dt id="_"><a class="permalink" href="#_"><code class="Ic">[</code></a><var class="Ar">bytes</var><code class="Ic">]</code></dt>
+  <dd>A hex string: a sequence of bytes, each written as one of
+    <dl class="Bl-tag Bl-compact">
+      <dt><var class="Ar">hh</var></dt>
+      <dd>exactly the byte <var class="Ar">hh</var>;</dd>
+      <dt><var class="Ar">hh</var>:<var class="Ar">mm</var></dt>
+      <dd>a byte that equals <var class="Ar">hh</var> in the bits set in the
+          mask <var class="Ar">mm</var>, so
+          &#x2018;<code class="Li">41:f0</code>&#x2019; matches any byte from 40
+          to 4f, and &#x2018;<code class="Li">00:00</code>&#x2019; matches any
+          byte;</dd>
+      <dt><var class="Ar">lo</var>-<var class="Ar">hi</var></dt>
+      <dd>a byte from <var class="Ar">lo</var> to <var class="Ar">hi</var>, as
+          in &#x2018;<code class="Li">30-39</code>&#x2019; for an ASCII
+        digit.</dd>
+    </dl>
+  </dd>
+  <dt>&quot;<var class="Ar">text</var>&quot;</dt>
+  <dd>A text string, as in <code class="Ic">send</code>.</dd>
+  <dt id="."><a class="permalink" href="#."><code class="Ic">.</code></a></dt>
+  <dd>Any one byte.</dd>
+  <dt id="("><a class="permalink" href="#("><code class="Ic">(</code></a>
+    <var class="Ar">pattern</var> <code class="Ic">)</code></dt>
+  <dd>A pattern in parentheses.</dd>
+</dl>
+<p class="Pp">Atoms written one after another match one after another.
+    <var class="Ar">a</var> <code class="Ic">|</code> <var class="Ar">b</var>
+    matches either <var class="Ar">a</var> or <var class="Ar">b</var>. Each atom
+    may be followed by a quantifier:</p>
+<div class="Bd-indent">
+<dl class="Bl-tag Bl-compact">
+  <dt id="*"><a class="permalink" href="#*"><code class="Ic">*</code></a></dt>
+  <dd>zero or more times</dd>
+  <dt id="+"><a class="permalink" href="#+"><code class="Ic">+</code></a></dt>
+  <dd>one or more times</dd>
+  <dt id="?"><a class="permalink" href="#?"><code class="Ic">?</code></a></dt>
+  <dd>zero times or once</dd>
+  <dt id="_n_"><a class="permalink" href="#_n_"><code class="Ic">{n}</code></a></dt>
+  <dd>exactly <var class="Ar">n</var> times</dd>
+  <dt id="_n,_"><a class="permalink" href="#_n,_"><code class="Ic">{n,}</code></a></dt>
+  <dd>at least <var class="Ar">n</var> times</dd>
+  <dt id="_n,m_"><a class="permalink" href="#_n,m_"><code class="Ic">{n,m}</code></a></dt>
+  <dd>from <var class="Ar">n</var> to <var class="Ar">m</var> times</dd>
+</dl>
+</div>
+<p class="Pp">A <code class="Ic">{</code> directly followed by a digit is a
+    quantifier; with anything else after it, it starts a block, so
+    &#x2018;<code class="Li">try [01]{2} { ... }</code>&#x2019; needs no
+  space.</p>
+<p class="Pp">Unlike <a class="Xr" href="https://manpages.debian.org/grep.1">grep(1)</a>, a quantifier
+    applies to the whole atom before it, which may be a whole string:
+    &#x2018;<code class="Li">&quot;ab&quot;*</code>&#x2019; repeats
+    &#x2018;<code class="Li">ab</code>&#x2019;, and &#x2018;<code class="Li">[01
+    02]{3}</code>&#x2019; repeats the pair. There are no bracket expressions,
+    since &#x2018;<code class="Li">[</code>&#x2019; starts a hex string; use a
+    range, a mask or an alternation such as &#x2018;<code class="Li">( [30-39] |
+    [41-46] )</code>&#x2019;. There are no anchors and no back-references. An
+    empty alternative, as in &#x2018;<code class="Li">( &quot;a&quot; |
+    )</code>&#x2019;, is an error; write
+    &#x2018;<code class="Li">&quot;a&quot;?</code>&#x2019; instead.</p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="How_a_pattern_matches"><a class="permalink" href="#How_a_pattern_matches">How
+  a pattern matches</a></h2>
+<p class="Pp">A pattern always matches from the start of the input not yet
+    consumed. To search for something, put
+    &#x2018;<code class="Li">.*?</code>&#x2019; in front of it.</p>
+<p class="Pp">Within one pattern, an earlier alternative is preferred to a later
+    one, and a quantifier is greedy: it prefers to match as many times as it
+    can. Adding &#x2018;<code class="Li">?</code>&#x2019; to a quantifier, as in
+    &#x2018;<code class="Li">*?</code>&#x2019;,
+    &#x2018;<code class="Li">+?</code>&#x2019;,
+    &#x2018;<code class="Li">??</code>&#x2019; or
+    &#x2018;<code class="Li">{n,m}?</code>&#x2019;, makes it lazy: it prefers to
+    match as few times as will do. The preferred way of matching wins, even if
+    another is longer, so &#x2018;<code class="Li">( &quot;a&quot; |
+    &quot;ab&quot; )</code>&#x2019; given
+    &#x2018;<code class="Li">ab</code>&#x2019; matches just
+    &#x2018;<code class="Li">a</code>&#x2019;.</p>
+<p class="Pp">Input is matched a byte at a time as it arrives, and a pattern is
+    decided once no way of matching it can go on: either it has matched, or it
+    has failed. So &#x2018;<code class="Li">.*? [0d 0a]</code>&#x2019; is
+    decided at the first CR LF. A greedy
+    &#x2018;<code class="Li">.*</code>&#x2019; can always take one more byte, so
+    a pattern containing it is only decided when the command is cut short, and
+    it then matches as far as the last place it could;
+    <code class="Nm">expectb</code> warns about such patterns when it parses the
+    script.</p>
+<p class="Pp">A <code class="Ic">match</code> is decided when every
+    <code class="Ic">try</code>'s pattern is decided, and the
+    <code class="Ic">try</code> with the longest match wins, the first if two
+    are the same length.</p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="What_is_consumed"><a class="permalink" href="#What_is_consumed">What
+  is consumed</a></h2>
+<p class="Pp">When an <code class="Ic">expect</code> or
+    <code class="Ic">match</code> is decided, it consumes every byte that some
+    pattern was still matching when it looked at it, including bytes after the
+    winning match that another <code class="Ic">try</code>, or a longer way of
+    matching, went on to look at. The byte on which every pattern failed is not
+    consumed, and is the first byte the next command sees. For example,
+  given</p>
+<div class="Bd Pp Bd-indent Li">
+<pre>match {
+    try [01] { ... }
+    try [01 02 03] { ... }
+}</pre>
+</div>
+<p class="Pp">and the input &#x2018;<code class="Li">01 02 05</code>&#x2019;,
+    the first <code class="Ic">try</code> wins, but both
+    &#x2018;<code class="Li">01</code>&#x2019; and
+    &#x2018;<code class="Li">02</code>&#x2019; are consumed, and
+    &#x2018;<code class="Li">05</code>&#x2019; is left for the next command.</p>
+<p class="Pp">Because of this, unmatched input never builds up: the input buffer
+    only holds the rest of the latest read.</p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="Cut_short"><a class="permalink" href="#Cut_short">Cut
+  short</a></h2>
+<p class="Pp">While waiting for input, an <code class="Ic">expect</code> or
+    <code class="Ic">match</code> command is cut short when its timeout
+    (<code class="Fl">-t</code>) expires, when it has issued its maximum number
+    of reads (<code class="Fl">-r</code>), or when the input ends. A pattern
+    that has matched by then counts as matched; the bytes looked at are
+    consumed.</p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="Memory"><a class="permalink" href="#Memory">Memory</a></h2>
+<p class="Pp">The memory matching needs is fixed when the script is parsed, and
+    is allocated before it runs. It comes to about 12 bytes for each byte
+    position, operator and <code class="Ic">try</code> in the script's patterns,
+    plus 24 bytes for each of those in the largest single
+    <code class="Ic">expect</code> or <code class="Ic">match</code>, plus a few
+    hundred bytes. A counted repetition costs one copy of what it repeats for
+    each count, so &#x2018;<code class="Li">.{1000}</code>&#x2019; is 1000
+    positions.</p>
+<p class="Pp">A script that needs more than
+    <code class="Fl">--max-match-memory</code> is rejected before it runs, with
+    an error giving the amount the whole script needs and its largest command,
+    so the limit can be raised to fit. With <code class="Fl">-v</code>,
+    <code class="Nm">expectb</code> reports how much a script uses, so the limit
+    can be lowered; <code class="Fl">-nv</code> does this without running the
+    script.</p>
 </section>
 </section>
 <section class="Sh">
@@ -346,6 +509,13 @@ expect &quot;HELLO\r\n&quot;;</pre>
     anywhere from a0 to af:</p>
 <div class="Bd Pp Bd-indent Li">
 <pre>expect [80:80 a0:f0];</pre>
+</div>
+<p class="Pp">Skip a banner line, then expect &#x201C;OK&#x201D; or
+    &#x201C;ok&#x201D;, a space and a three-digit status, and the rest of the
+    line:</p>
+<div class="Bd Pp Bd-indent Li">
+<pre>expect .*? [0d 0a];
+expect ( &quot;OK&quot; | &quot;ok&quot; ) &quot; &quot; [30-39]{3} .*? [0d 0a];</pre>
 </div>
 <p class="Pp">The <span class="Pa">examples</span> directory of the source tree
     has scripts that run complete examples against a local responder.</p>
@@ -415,13 +585,13 @@ expect &quot;HELLO\r\n&quot;;</pre>
       [&lt;marker-variable&gt;..&lt;marker-variable&gt;] interpolates the
       checksum of the given type computed between the two
       &lt;byte-positions&gt;s.</li>
-  <li>Egrep-like matching
+  <li>Captures in patterns
     <br/>
-    &lt;ExpectExpr&gt; gets an egrep-like syntax. \(...\) may look more like
-      &lt;marker-variable&gt;(..) where &lt;marker-variable&gt; is then used
-      instead of \1, \2, etc. A length or a range of lengths is required which
-      matching a variable number of bytes, such as x{2,3} in egrep. This is
-      acceptable because protocols have to specify maximum sizes anyway.</li>
+    A group such as &lt;marker-variable&gt;(..) saves what it matched, to be
+      printed or sent later. Its longest possible match must be known when the
+      script is parsed, as with x{2,3}, so that its storage can be allocated
+      before the script runs. This is acceptable because protocols have to
+      specify maximum sizes anyway.</li>
   <li>Support of if &lt;expect-expr&gt; { &lt;cmds&gt; } [ else { cmds } ]
     <br/>
     It might be desirable to support this as for simple matches it is shorter
@@ -431,7 +601,7 @@ expect &quot;HELLO\r\n&quot;;</pre>
 </div>
 <table class="foot">
   <tr>
-    <td class="foot-date">October 17, 2026</td>
+    <td class="foot-date">November 25, 2026</td>
     <td class="foot-os">Linux</td>
   </tr>
 </table>
