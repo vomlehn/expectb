@@ -1,0 +1,9 @@
+# From the "send" command in expect(1):
+#
+#     send "hello world\r"
+#
+# Send the characters h e l l o <blank> w o r l d <return>. This is the
+# same in expectb, apart from the semicolon that ends every simple
+# command. The responder prints what it receives.
+
+send "hello world\r";

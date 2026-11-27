@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>expectb: XTCE types design</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+</head>
+<body>
+<h1 id="design-xtce-types">Design: XTCE types</h1>
+<p>Status: proposed, for review. Nothing here is implemented yet.</p>
+<p>This builds on the XTCE notes of the <a
+href="matching.md#looking-ahead-xtce-and-captures">matching design</a>,
+on <a href="captures.md">captures and names</a>, on <a
+href="conditions.md">conditions and functions</a> and on <a
+href="allocation.md">no allocation while running</a>. Everything expectb
+knows about XTCE comes from <a
+href="https://github.com/vomlehn/tcs-xtce">tcs-xtce</a>: the run-time
+codec this design needs is proposed in tcs-xtce's
+<code>docs/runtime-codec-design.rst</code>, and the names this document
+uses from it, such as <code>Mission</code>, are the ones proposed
+there.</p>
+<h2 id="goals">Goals</h2>
+<ol type="1">
+<li>Let a script send and check packets that an XTCE document describes,
+naming containers, commands and parameters by their XTCE paths instead
+of writing their bytes out by hand.</li>
+<li>Keep simple things simple. XTCE is optional: a script that uses none
+looks and runs exactly as it does now, and needs no XTCE document.</li>
+<li>Keep the two levels apart, as the matching design proposes:
+<code>send</code> and <code>expect</code> deal in bytes, and
+<code>pack</code>, <code>unpack</code> and <code>match</code> over a
+value deal in structure.</li>
+<li>Check everything that can be checked when the script is parsed:
+every path, every type and every literal. The XTCE document is read
+before the script is parsed, so the parser can look everything up.</li>
+<li>Keep the memory a script needs known before it runs. Every value's
+storage comes from its type's encoding, which XTCE bounds.</li>
+<li>Put none of XTCE's rules in expectb. Resolving names, inheritance,
+encodings, calibrations, CRCs and length fields are all tcs-xtce's.</li>
+</ol>
+<h2 id="reading-the-xtce">Reading the XTCE</h2>
+<p>The XTCE is read before the script is parsed:</p>
+<ol type="1">
+<li>Read the XTCE document, or the several documents a mission is split
+across, into a tcs-xtce <code>Mission</code>, which resolves them.</li>
+<li>Parse the script, looking names up in the <code>Mission</code>. A
+path that isn't there, or a value of the wrong type, is a parse
+error.</li>
+<li>Make the <code>Expectb</code>, which takes the <code>Mission</code>
+and keeps it while the script runs.</li>
+</ol>
+<h3 id="the-command-line">The command line</h3>
+<pre><code>expectb -x mission.xml script.expectb socket:inet,dgram,udp host:port
+expectb -x core.xml -x payload.xml script.expectb ...</code></pre>
+<ul>
+<li><code>-x file</code>, or <code>--xtce=file</code>, reads an XTCE
+document. It may be given more than once, for a mission split across
+documents, which are resolved together, as Yamcs loads them.</li>
+<li>Without <code>-x</code>, there is no <code>Mission</code>, and a
+script that uses an XTCE path gets a parse error saying that no XTCE
+document was given.</li>
+<li><code>-x -</code> reads the document from standard input. The script
+and the XTCE can't both come from standard input.</li>
+</ul>
+<h3 id="the-library">The library</h3>
+<p>The XTCE reaches libexpectb as an <code>Option</code>, so a program
+that has no XTCE passes <code>None</code>:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode rust"><code class="sourceCode rust"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> mission <span class="op">=</span> <span class="cf">match</span> xtce_file <span class="op">{</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="cn">Some</span>(path) <span class="op">=&gt;</span> <span class="cn">Some</span>(<span class="pp">Mission::</span>read_from([<span class="pp">File::</span>open(path)<span class="op">?</span>])<span class="op">?</span>)<span class="op">,</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="cn">None</span> <span class="op">=&gt;</span> <span class="cn">None</span><span class="op">,</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> functions <span class="op">=</span> <span class="pp">Functions::</span>builtin()<span class="op">;</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> cmds <span class="op">=</span> compile(<span class="op">&amp;</span>script<span class="op">,</span> mission<span class="op">.</span>as_ref()<span class="op">,</span> <span class="op">&amp;</span>functions)<span class="op">?;</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> <span class="kw">mut</span> eb <span class="op">=</span> <span class="pp">Expectb::</span>new(read_size<span class="op">,</span> max_retries<span class="op">,</span> timeout<span class="op">,</span> verbose<span class="op">,</span> io<span class="op">,</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>                          cmds<span class="op">,</span> mission<span class="op">,</span> functions)<span class="op">;</span></span></code></pre></div>
+<ul>
+<li><code>Mission::read_from</code> takes anything that implements
+<code>std::io::Read</code>, so the XTCE can be a file, a string
+(<code>text.as_bytes()</code>) or a buffer in memory. It takes several
+readers for a mission split across documents.</li>
+<li><code>compile</code> borrows the <code>Mission</code> to look names
+up and to work out sizes. <code>Expectb::new</code> then owns it.</li>
+<li>The table of functions is given the same way: see <a
+href="conditions.md#where-functions-come-from">conditions.md</a>.</li>
+<li><code>Expectb::new</code> checks that its <code>Mission</code> is
+the one the script was compiled with, by comparing their digests, so
+commands can't run against a different document from the one they were
+checked against.</li>
+</ul>
+<h2 id="names">Names</h2>
+<p>XTCE names are paths in <code>${...}</code>, which <a
+href="captures.md#names">captures.md</a> gives to XTCE: every
+<code>${...}</code> is an XTCE name, and a script's own names are bare,
+such as <code>$reply</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Names</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>${/SC/Tlm/HK}</code></td>
+<td>a container</td>
+</tr>
+<tr>
+<td><code>${/SC/Cmd/SetMode}</code></td>
+<td>a meta-command</td>
+</tr>
+<tr>
+<td><code>${/SC/Tlm/Temp}</code></td>
+<td>a parameter</td>
+</tr>
+<tr>
+<td><code>${/SC/Tlm/Attitude.q[2]}</code></td>
+<td>a member of an aggregate, an element of an array</td>
+</tr>
+<tr>
+<td><code>${Temp}</code>, <code>${Tlm/Temp}</code>,
+<code>${../Cmd/SetMode}</code></td>
+<td>relative paths: see below</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Paths are XTCE's own,</strong> with <code>/</code> between
+SpaceSystems, and are resolved by tcs-xtce, with the rules XTCE
+documents use for their own references.</li>
+<li><strong>A script name can't be mistaken for an XTCE name,</strong>
+since one is bare and the other is in <code>${...}</code>, so a script
+name can never hide a parameter.</li>
+<li><strong>With no XTCE,</strong> any <code>${...}</code> is a parse
+error, saying that no XTCE document was given.</li>
+</ul>
+<h3 id="relative-paths">Relative paths</h3>
+<p>A path that doesn't start with <code>/</code> is relative to the
+<em>current SpaceSystem</em>, which <code>space_system</code> sets for a
+block:</p>
+<pre><code>space_system ${/SC/Tlm} {
+    unpack ${HK} $raw;                    # /SC/Tlm/HK
+    println &quot;temperature &quot; ${Temp};       # /SC/Tlm/Temp
+    $frame = pack ${../Cmd/SetMode} {     # /SC/Cmd/SetMode
+        mode = &quot;SAFE&quot;;
+    };
+}</code></pre>
+<ul>
+<li><p><strong>The rules are the ones XTCE documents use for their own
+references,</strong> as tcs-xtce resolves them, so a path means in a
+script what it would mean written in the document at that
+SpaceSystem:</p>
+<ul>
+<li>an unqualified name, <code>${Temp}</code>, is looked for in the
+current SpaceSystem, then in each one that encloses it;</li>
+<li>a path starting with <code>.</code> or <code>..</code>,
+<code>${../Cmd/SetMode}</code>, is taken from the current SpaceSystem
+only;</li>
+<li>any other relative path, <code>${Tlm/Temp}</code>, is looked for
+from the current SpaceSystem, then from each one that encloses it.</li>
+</ul></li>
+<li><p><strong>Outside any <code>space_system</code> block,</strong> the
+current SpaceSystem is the top, above every document's root, so
+<code>${SC/Tlm/Temp}</code> names the same thing as
+<code>${/SC/Tlm/Temp}</code>.</p></li>
+<li><p><strong>Blocks nest,</strong> and a relative path in
+<code>space_system</code> is taken from the enclosing one:
+<code>space_system ${Tlm} { ... }</code> inside
+<code>space_system ${/SC} { ... }</code> is
+<code>/SC/Tlm</code>.</p></li>
+<li><p><strong>Resolved when the script is parsed.</strong> Every
+relative path is turned into an absolute one when the script is parsed,
+and an error message or a <code>-v</code> trace shows the absolute path,
+so it is always clear which parameter a name found. A relative path that
+finds nothing is a parse error, naming the SpaceSystems it was looked
+for in.</p></li>
+<li><p><strong>Inside a <code>pack</code> block,</strong> the names on
+the left are relative to the container or meta-command being packed, as
+the CRC declaration's names are to the declaration.</p></li>
+<li><p><strong>Parameters aren't block-scoped.</strong> An XTCE
+parameter holds its current value for the whole run, the way a ground
+system's table of current values does. <code>unpack</code> sets it,
+assignment sets it, and it keeps its value until one of them sets it
+again.</p></li>
+</ul>
+<h2 id="typed-values">Typed values</h2>
+<p>A value so far is bytes, or <code>nomatch</code>,
+<code>timeout</code> or <code>eof</code> (<a
+href="captures.md#the-value-of-an-expect-or-a-match">captures.md</a>). A
+parameter's value has its XTCE type instead: an integer, a float, an
+enumeration, a boolean, a string, binary, a time, an aggregate or an
+array.</p>
+<ul>
+<li><strong>Types are known when the script is parsed.</strong> Every
+parameter's type is in the XTCE, so the parser knows the type of every
+value, and type mistakes are parse errors, not run-time errors.</li>
+<li><strong>Script names can hold typed values.</strong>
+<code>$t = ${/SC/Tlm/Temp};</code> copies the value, and <code>$t</code>
+then has <code>Temp</code>'s type until it is bound again.</li>
+<li><strong>Typed values aren't bytes.</strong>
+<code>send ${/SC/Tlm/Temp};</code> is a parse error: the bytes of a
+parameter depend on its container, so they come from <code>pack</code>.
+A parameter of a binary type is the exception, and can be used as
+bytes.</li>
+<li><strong>Engineering and raw values.</strong> A parameter has a
+<em>raw</em> value, what is in the packet, such as a 12-bit sensor
+reading of 0 to 4095, and an <em>engineering</em> value, the raw value
+after the parameter's calibrator, such as 21.5 degrees C. A parameter's
+value is its engineering value. <code>raw ${/SC/Tlm/Temp}</code> is its
+raw value, as in <code>$r = raw ${Temp};</code>. Writing a raw value is
+described under <a href="#packing-structure-to-bytes">Packing</a>.</li>
+<li><strong>A parameter with no value.</strong> Reading a parameter that
+nothing has set, and that has no initial value in the XTCE, is an error
+when it happens, giving the line and the path.</li>
+</ul>
+<h3 id="literals">Literals</h3>
+<p>A literal written where a typed value is wanted is read as that
+type:</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Literals</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>integer</td>
+<td><code>42</code>, <code>-7</code>, <code>0x2a</code></td>
+</tr>
+<tr>
+<td>float</td>
+<td><code>21.5</code>, <code>-1e-3</code>, or an integer</td>
+</tr>
+<tr>
+<td>enumeration</td>
+<td>its label, as a text string: <code>"SCIENCE"</code></td>
+</tr>
+<tr>
+<td>boolean</td>
+<td><code>true</code>, <code>false</code></td>
+</tr>
+<tr>
+<td>string</td>
+<td>a text string: <code>"hello"</code></td>
+</tr>
+<tr>
+<td>binary</td>
+<td>a hex string: <code>[de ad be ef]</code></td>
+</tr>
+<tr>
+<td>time</td>
+<td>a text string in XTCE's form:
+<code>"2026-11-26T12:00:00Z"</code></td>
+</tr>
+</tbody>
+</table>
+<p>A literal that isn't a value of its type is a parse error: an
+enumeration label that isn't one of its labels, an integer outside its
+valid range, or a string longer than its encoding allows. Reading an
+enumeration's label from a text string means a label can be anything
+XTCE allows, even a word that is a keyword in expectb, such as
+<code>"send"</code>.</p>
+<p>Numbers and the <code>-</code> sign before them become values here.
+Until now, numbers appeared only in <code>sleep</code> and in CRC
+declarations.</p>
+<h3 id="comparing">Comparing</h3>
+<p><code>==</code> and <code>!=</code> compare typed values by their
+type, and <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code> and
+<code>&gt;=</code> now compare the types that have an order: integers,
+floats and times. The ordering <a
+href="conditions.md#conditions">conditions.md</a> kept back was waiting
+for exactly these types.</p>
+<pre><code>unpack ${/SC/Tlm/HK} $raw;
+if ${/SC/Tlm/Mode} != &quot;SAFE&quot; {
+    eprintln &quot;mode is &quot; ${/SC/Tlm/Mode};
+    exit failure;
+}
+if ${/SC/Tlm/Temp} &gt; 40.0 {
+    eprintln &quot;too hot: &quot; ${/SC/Tlm/Temp};
+}</code></pre>
+<ul>
+<li>Comparing values of two different types, or ordering an enumeration,
+is a parse error.</li>
+<li>Floats compare as IEEE 754 does, so a NaN is not equal to itself.
+XTCE comparisons with a tolerance are left for later.</li>
+</ul>
+<h3 id="printing">Printing</h3>
+<p><code>print</code> and the others print a typed value in XTCE's XML
+form, the one tcs-xtce writes in every language: an integer in decimal,
+a float in its shortest form that reads back the same, an enumeration as
+its label, a boolean as <code>true</code> or <code>false</code>, a time
+in ISO 8601, a string as <code>text()</code> prints it, and binary as
+hex bytes, as bytes print now.</p>
+<h2 id="packing-structure-to-bytes">Packing: structure to bytes</h2>
+<p><code>pack</code> encodes a container or a meta-command into bytes,
+with no I/O:</p>
+<pre><code>$frame = pack ${/SC/Cmd/SetMode} {
+    mode = &quot;SCIENCE&quot;;
+    duration = 30;
+};
+send [7e] $frame [7e];</code></pre>
+<ul>
+<li><strong>Its value is bytes,</strong> the packed container, so it can
+be sent, matched or kept like any other.</li>
+<li><strong>The block gives values.</strong> Each entry is a name,
+<code>=</code>, and a value: for a meta-command, the name of one of its
+arguments; for a container, the name of one of its parameters as its
+entry list gives it. Names are written as they are in the XTCE, without
+<code>$</code>, as the parameters of a CRC declaration are. They are
+checked when the script is parsed.</li>
+<li><strong>Values not given in the block</strong> come from the
+parameter's current value, then from its initial value in the XTCE. For
+a meta-command, an argument with neither is a parse error. For a
+container, a parameter with neither is an error when the
+<code>pack</code> runs.</li>
+<li><strong>The block is optional.</strong>
+<code>pack ${/SC/Tlm/HK};</code> packs from current values alone, as a
+simulator sending telemetry would.</li>
+<li><strong>What XTCE fixes, tcs-xtce writes.</strong> Restriction
+criteria, argument assignments, fixed values, length fields and CRCs are
+filled in by the codec, not by the script.</li>
+<li><strong>A container that can't be packed,</strong> such as an
+abstract one, is a parse error.</li>
+</ul>
+<p>Parameters can also be set outside a <code>pack</code>, with the same
+assignment as a name: <code>${/SC/Tlm/Temp} = 21.5;</code>.</p>
+<h3 id="raw-values">Raw values</h3>
+<p>Values given in a block or by assignment are engineering values, and
+the codec runs the calibrator backwards to get the raw value it packs. A
+test sometimes needs a raw value that no engineering value gives: one
+outside the valid range, to see that the other end rejects it, or one
+where the calibrator can't be run backwards, such as a spline that isn't
+monotonic. <code>raw</code> before the name gives the raw value
+instead:</p>
+<pre><code>$frame = pack ${HK} {
+    temp = 21.5;           # engineering: packs the raw value for 21.5
+    raw pressure = 4095;   # raw: packs 4095 as it is
+};
+raw ${Temp} = 0;</code></pre>
+<ul>
+<li><strong>A raw value is checked against its encoding only:</strong>
+it must fit the encoding's bits, so <code>4095</code> fits 12 bits and
+<code>4096</code> doesn't, but it needn't be in the parameter's valid
+range. That is the point of it.</li>
+<li><strong>Its literal is the raw type's,</strong> usually an integer,
+whatever the engineering type is.</li>
+<li><strong><code>raw</code> reads the same way:</strong>
+<code>raw ${Temp}</code>, written where a value goes, is the raw value,
+after a <code>raw ${Temp} = ...</code> or an <code>unpack</code>.
+<code>raw</code> is a keyword that goes before an XTCE name, on either
+side of <code>=</code>, not a function.</li>
+</ul>
+<p>The block isn't a function call, so the rule in conditions.md that
+calls never take named arguments still holds: names in a block, as in a
+CRC declaration, and positions in a call.</p>
+<h2 id="unpacking-bytes-to-structure">Unpacking: bytes to structure</h2>
+<p><code>unpack</code> decodes bytes as a container and sets its
+parameters, with no I/O:</p>
+<pre><code>$raw = expect [7e] .{0,512}? [7e];
+unpack ${/SC/Tlm/HK} $raw;
+println &quot;temperature &quot; ${/SC/Tlm/Temp};
+
+$r = unpack ${/SC/Tlm/HK} $raw;      # assigned: carries on if it fails
+if $r == nomatch {
+    eprintln &quot;not a housekeeping packet&quot;;
+}</code></pre>
+<ul>
+<li><p><strong>The bytes must be exactly one container.</strong> Too few
+or too many bytes, a restriction criterion that isn't met, a length
+field that disagrees or a CRC that fails all make the
+<code>unpack</code> fail.</p></li>
+<li><p><strong>Failing gives <code>nomatch</code>,</strong> as nothing
+matching does for <code>expect</code> and <code>match</code>, and an
+assigned <code>unpack</code> gives the same set of values they do (see
+<a
+href="captures.md#the-value-of-an-expect-or-a-match">captures.md</a>):</p>
+<ul>
+<li>when the bytes decode, the bytes, of kind bytes;</li>
+<li>when they don't, <code>nomatch</code>, with the bytes, which
+<code>call received($r)</code> gives.</li>
+</ul>
+<p><code>timeout</code> and <code>eof</code> can't happen, since
+<code>unpack</code> reads no input.</p></li>
+<li><p><strong>A bare <code>unpack</code> that fails</strong> exits with
+a failure status, giving tcs-xtce's reason and the field, as a bare
+<code>expect</code> does when nothing matches.</p></li>
+<li><p><strong>Only a decode that succeeds sets parameters.</strong>
+Every parameter the container holds is set, including those of the
+containers it inherits from and includes. One that fails sets none, so
+<code>nomatch</code> never leaves parameters half decoded.</p></li>
+<li><p><strong>To choose among containers, use <code>match</code> over
+the value.</strong></p></li>
+</ul>
+<h2 id="matching-a-value-against-containers">Matching a value against
+containers</h2>
+<p><code>match</code> over a value chooses which container some bytes
+are, and decodes them:</p>
+<pre><code>$raw = expect [7e] .{0,512}? [7e];
+match $raw {
+    try ${/SC/Tlm/HK}  { println &quot;temperature &quot; ${/SC/Tlm/Temp}; }
+    try ${/SC/Tlm/Evt} { println &quot;event &quot; ${/SC/Tlm/EventId}; }
+    try [00 00]        { println &quot;keep-alive&quot;; }
+    otherwise          { eprintln &quot;unknown packet &quot; $raw; }
+}</code></pre>
+<ul>
+<li><strong>A try can be a container or a pattern.</strong> A pattern
+try works as in any <code>match</code>. A container try matches if the
+value decodes as that container, with every check XTCE gives, including
+CRCs and entries included under a condition.</li>
+<li><strong>The whole value must match,</strong> as the matching
+design's XTCE notes require, for patterns and containers alike.</li>
+<li><strong>The first try that matches wins.</strong> All the bytes are
+already there, so there is no waiting and no longest match: tries are
+tested in order. This differs from a <code>match</code> on input, and
+the difference follows from having the whole value.</li>
+<li><strong>Only the winner's parameters are set.</strong> A container
+try that fails sets nothing, so a failed try can't leave parameters half
+decoded.</li>
+<li><strong>An abstract container</strong> matches any container that
+inherits from it, using tcs-xtce's decision tree, as a ground system
+does to classify packets. <code>container_of($raw)</code> is not
+proposed now, but would fit as a function.</li>
+<li><strong>Nothing is consumed,</strong> since the value isn't
+input.</li>
+<li><strong>An assigned <code>match</code> over a value</strong> gives
+the same set of values as any <code>match</code>: the value if a try
+matched, or <code>nomatch</code> and the value. <code>timeout</code> and
+<code>eof</code> can't happen.</li>
+</ul>
+<h2 id="functions">Functions</h2>
+<p>One built-in function, in the table of functions that <a
+href="conditions.md#where-functions-come-from">conditions.md</a>
+describes, and called with <code>call</code> like any other:</p>
+<ul>
+<li><p><strong><code>xtce_digest()</code></strong> gives the 16-byte
+digest of the mission, as tcs-xtce computes it in every language.
+tcs-xtce's programs send their digest first, so the other end can check
+that both were built from the same XTCE. A script can do the same:</p>
+<pre><code>$digest = call xtce_digest();
+send $digest;</code></pre></li>
+</ul>
+<h2 id="memory">Memory</h2>
+<ul>
+<li><strong>Parameters.</strong> Storage for every parameter's current
+value is allocated by <code>Expectb::new</code>, sized from its type's
+encoding. A string, binary value or array whose encoding has no maximum
+size can't be sized, so a script that uses one is refused under
+<code>--mem-alloc=parsing-only</code>, as allocation.md already proposes
+for XTCE sizes with no maximum.</li>
+<li><strong>Packing.</strong> <code>pack</code> writes into a buffer the
+size of the largest container the script packs, from tcs-xtce's size
+bounds.</li>
+<li><strong>Unpacking and matching.</strong> Decoding writes into the
+parameters' storage, and tcs-xtce's run-time codec allocates nothing
+while it decodes or encodes. A try that fails sets nothing, so decoding
+is done into scratch storage the size of the largest container tried,
+and copied when the try wins.</li>
+<li><strong>A limit, if wanted.</strong>
+<code>--max-xtce-memory=size</code> limits this memory, with
+<code>K</code> and <code>M</code> suffixes as for
+<code>--max-match-memory</code>. Its default is no limit: XTCE memory is
+mostly set by the mission, not the script, so a default limit would
+refuse whole missions. When a limit is given and the script needs more,
+it is refused when it is parsed, with an error giving the size needed,
+as <code>--max-match-memory</code> does. In the library, the limit is an
+<code>Option</code>, with <code>None</code> for no limit.</li>
+<li><strong>Finding out what is needed.</strong>
+<code>--max-xtce-memory=report</code> runs with no limit and reports the
+XTCE memory the script uses, once it is parsed, as
+<code>--max-match-memory=report</code> does for matching. The amount is
+known exactly then, since every size comes from the mission.</li>
+<li><strong>Reporting.</strong> <code>-v</code> reports this memory with
+the rest. It isn't matching memory, so it doesn't count against
+<code>--max-match-memory</code>.</li>
+</ul>
+<h2 id="phases">Phases</h2>
+<ol type="1">
+<li><strong>Framed packets.</strong> <code>-x</code>,
+<code>Mission</code>, names, typed values and literals,
+<code>pack</code>, <code>unpack</code>, <code>match</code> over a value,
+comparing, printing, <code>raw</code> and <code>xtce_digest()</code>.
+Packets are found by framing, with <code>expect</code>, which covers
+datagrams and framed streams.</li>
+<li><strong>Unframed streams.</strong>
+<code>expect ${/SC/Tlm/HK};</code>, which matches a container as it
+arrives, as shorthand for <code>expect</code> then <code>unpack</code>.
+A container of fixed size compiles into a pattern, as the matching
+design describes for masks and restriction criteria. A container sized
+by a length field needs the counted repetition the matching design
+leaves room for.</li>
+<li><strong>The rest,</strong> as scripts need it: XTCE streams and
+frame synchronization, alarms, comparisons with tolerances, and
+<code>container_of()</code>.</li>
+</ol>
+<p>These are expectb's phases. What XTCE a script can use also depends
+on the run-time codec's phases: its first phase has packets of fixed
+shape, and its second adds length fields, CRCs, arrays and aggregates. A
+mission using a construct the codec doesn't support yet is refused when
+it is read, before the script is parsed, with the construct and its
+line.</p>
+<h2 id="lexing-and-parsing">Lexing and parsing</h2>
+<ul>
+<li><code>pack</code>, <code>unpack</code>, <code>space_system</code>
+and <code>raw</code> become keywords, and <code>xtce_digest</code> a
+built-in function.</li>
+<li><code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code> and
+<code>&gt;=</code> become tokens. <code>&lt;</code> and
+<code>&gt;</code> were reserved for this.</li>
+<li><code>${</code> starts an XTCE path, absolute or relative, which
+runs to the matching <code>}</code>.</li>
+<li>A number with an optional <code>-</code> is a literal wherever a
+typed value can go. Floats are lexed as they are for <code>sleep</code>,
+and <code>0x</code> hex as for CRC declarations.</li>
+<li>A try in a <code>match</code> over a value can start with
+<code>${</code>, for a container, or with a pattern, as now.</li>
+</ul>
+<h2 id="settled-in-review">Settled in review</h2>
+<ul>
+<li>Values a script gives are engineering values, and <code>raw</code>
+before a name gives a raw value, which is checked only against its
+encoding.</li>
+<li>XTCE memory has an optional limit, <code>--max-xtce-memory</code>,
+whose default is no limit. <code>report</code> gives no limit and a
+report of what is used.</li>
+<li>Relative XTCE paths are allowed, resolved by XTCE's own rules
+against the SpaceSystem <code>space_system</code> sets. Every
+<code>${...}</code> is an XTCE name, and a script's own names are
+bare.</li>
+<li>A failed <code>unpack</code> gives <code>nomatch</code> when it is
+assigned, as <code>expect</code> and <code>match</code> do, and exits
+when it is bare.</li>
+<li><code>raw</code> goes before an XTCE name, to read or to write a raw
+value. It is a keyword, not a function, since functions are called with
+<code>call</code>.</li>
+</ul>
+</body>
+</html>

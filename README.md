@@ -1,7 +1,22 @@
 # expectb
-A send/expect utility for testing communication protocols, conceptually like
-UNIX/Linux expect(1): the `expectb` command, in `expectb-cmd`, and the library
-it is built on, `libexpectb`.
+expectb runs scripts that hold a conversation over an I/O object, such as a
+network socket, a serial line, a FIFO or a file. It follows expect(1): a
+script sends bytes, expects a reply that matches a pattern, and acts on
+what came back. Unlike expect(1), it works in bytes rather than terminal
+text, and the memory a script needs for its input and matching is worked
+out when the script is parsed and allocated before it runs, so it doesn't
+grow while the script runs. It is the `expectb` command, in `expectb-cmd`,
+and the library it is built on, `libexpectb`.
+
+It has two uses:
+
+- **As a test tool,** a script plays the other end of a protocol, and
+  expectb exits with a failure status as soon as the software under test
+  says something unexpected, which suits it to CI.
+- **As a communications tool,** the same scripts carry out canned
+  exchanges, such as logging in, configuring a device or polling for a
+  status. Through libexpectb, a Rust, C, C++ or Python program can run them
+  as part of its own work, giving the scripts functions of its own to call.
 
 ## Documentation
 
@@ -22,6 +37,21 @@ grammar by `make grammar`.
 This README is also made into [README.html](README.html). To
 have the generated HTML pages rebuilt and committed whenever this README or
 a submodule is committed, run `make -C docs install-hooks` once.
+
+## Using libexpectb from C, C++ and Python
+
+libexpectb runs scripts for other programs, as the `expectb` command does.
+libexpectb(3) describes it for each language:
+
+- **C and C++** include one header, `libexpectb/capi/include/expectb.h`,
+  whose declarations compile as C11 and as C++, with C++ classes in the
+  same file, and link with `-lexpectb`. `cargo build -p libexpectb-capi`
+  builds `libexpectb.so` and `libexpectb.a` in `target/debug`.
+- **Python** imports the `expectb` package, built from
+  `libexpectb/python` with maturin.
+- **Rust** uses the `libexpectb` crate itself.
+
+`make test-bindings` builds them and tests each language.
 
 ## Installation packages
 
@@ -75,12 +105,15 @@ Keep this list up to date when a build step needs something new.
 | Rust, stable channel, with `cargo` and `rustfmt` | building, testing and formatting | <https://rustup.rs>; `rustup component add rustfmt`. For just building the packages, the distribution's `cargo` also works (Ubuntu: `apt install cargo`; Fedora: `dnf install cargo`) |
 | git | submodules and the pre-commit hook | your distribution, or <https://git-scm.com> |
 | GNU make | all the build targets | your distribution (Debian/Ubuntu: `apt install make`) |
-| Python 3 | `make test`, whose `tools/rust-current` checks the Rust is the newest stable; `make grammar`, which runs `docs/lalrpop2bnf.py` | your distribution, or <https://www.python.org> |
+| Python 3 | `make test`, whose `tools/rust-current` checks the Rust is the newest stable, and which builds and tests the Python module; `make grammar`, which runs `docs/lalrpop2bnf.py` | your distribution, or <https://www.python.org> |
+| A C and a C++ compiler (`cc`, `c++`) | `make test`, which tests libexpectb from C and C++ | Debian/Ubuntu: `apt install build-essential`; Fedora: `dnf install gcc gcc-c++` |
+| maturin | building a wheel of the Python package, with `maturin build` in `libexpectb/python` | `pip install maturin`, or <https://www.maturin.rs> |
 | mandoc | `make html`, the HTML man pages | Debian/Ubuntu: `apt install mandoc`; Fedora: `dnf install mandoc`; elsewhere <https://mandoc.bsd.lv> |
 | pandoc | `make html`, `README.html` from this README | Debian/Ubuntu: `apt install pandoc`; Fedora: `dnf install pandoc`; elsewhere <https://pandoc.org> |
 | gzip and man | `make doc`, the man pages; gzip also for the packages | your distribution (Debian/Ubuntu: `apt install gzip man-db`) |
 | dpkg-deb and dpkg-shlibdeps | `make deb` | Ubuntu: `apt install dpkg-dev`; Fedora: `dnf install dpkg` (without `dpkg-shlibdeps`, the `.deb` depends only on `libc6`) |
 | rpmbuild | `make rpm` | Fedora: `dnf install rpm-build`; Ubuntu: `apt install rpm` |
+| socat | `examples/expect-man/expect-man rlogin`, which runs a shell on a pseudo-terminal for the script to log in to | Debian/Ubuntu: `apt install socat`; Fedora: `dnf install socat` |
 | podman (or Docker) | `make rpm-fedora` and `make deb-ubuntu`, which fetch the Fedora and Ubuntu images the first time | Ubuntu: `apt install podman`; Fedora: `dnf install podman`; or <https://podman.io> |
 
 LALRPOP, which generates the parser, is a Cargo build dependency and is

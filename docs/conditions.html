@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>expectb: conditions and functions design</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+</head>
+<body>
+<h1 id="design-conditions-and-functions">Design: conditions and
+functions</h1>
+<p>Status: implemented, as expectb(1) describes, apart from the details
+expectb(1) notes where the implementation differs.</p>
+<p>This builds on the designs for <a href="matching.md">matching</a> and
+for <a href="captures.md">captures and names</a>. How conditions and
+functions work, as a script writer needs to know it, will be described
+in the expectb(1) man page once they are implemented.</p>
+<h2 id="goals">Goals</h2>
+<ol type="1">
+<li>Let a script act on what it received after an <code>expect</code> or
+a <code>match</code>: whether anything matched, why not if nothing did,
+and whether a value is the one expected.</li>
+<li>Compute values a protocol needs, starting with CRCs, without
+building each algorithm into a command of its own.</li>
+<li>Let a program give a script functions of its own, which it calls the
+same way as the built-in ones.</li>
+<li>Print a value as text when it is text, such as a user name or a
+header, without deciding yet how printing will be formatted.</li>
+<li>Keep simple things simple: one form of <code>if</code>, one way to
+compare, and presets for the CRCs people actually use.</li>
+<li>Preclude nothing XTCE needs. The CRC model is the one XTCE uses, so
+that <code>pack</code> and <code>unpack</code> can share it later.</li>
+</ol>
+<h2 id="conditions">Conditions</h2>
+<pre><code>if $reply == timeout {
+    println &quot;no reply&quot;;
+} else if $reply == nomatch {
+    println &quot;unexpected reply&quot;;
+} else if $reply == &quot;OK&quot; [0d 0a] {
+    println &quot;ok&quot;;
+} else {
+    send $reply;
+}</code></pre>
+<ul>
+<li><strong>The form is Rust's.</strong>
+<code>if condition { commands }</code>, then any number of
+<code>else if condition { commands }</code>, then an optional
+<code>else { commands }</code>. As in Rust, the braces are always
+needed, and there are no parentheses around the condition.</li>
+<li><strong>A condition is one comparison.</strong> It is
+<code>value == value</code> or <code>value != value</code>, nothing
+else. Nested <code>if</code>s cover "and" and "or" for now.
+<code>&amp;&amp;</code>, <code>||</code> and <code>!</code> are reserved
+for later and aren't valid today.</li>
+<li><strong>A value is one or more pieces, joined,</strong> exactly as
+in <code>send</code>. A piece is a hex string, a text string, a name or
+a function call. So <code>$reply == "OK" [0d 0a]</code> compares
+<code>$reply</code> with the four bytes <code>4f 4b 0d 0a</code>.</li>
+<li><strong>Comparison is exact.</strong> Two values are equal if they
+have the same length and the same bytes. There are no masks, ranges or
+other pattern operators in a comparison: testing a value against
+patterns is what <code>match $value { ... }</code> is for. Keeping the
+two apart means "equal" always means equal.</li>
+<li><strong>The kind of a value is tested with its word.</strong> An
+assigned <code>expect</code> or <code>match</code> gives a value of kind
+<code>nomatch</code>, <code>timeout</code> or <code>eof</code> when
+nothing matched (see <a
+href="captures.md#the-value-of-an-expect-or-a-match">captures.md</a>),
+so <code>if $reply == nomatch { ... }</code> asks whether nothing
+matched, and <code>== timeout</code> and <code>== eof</code> ask why the
+input stopped. Such a value equals only its own word, whatever its
+bytes, and is never equal to bytes, so each test is unambiguous. The
+bytes that came with it are given by <code>call received($reply)</code>,
+described below.</li>
+<li><strong>Emptiness is <code>== []</code>.</strong> <code>[]</code> is
+the empty hex string, so <code>if $x == [] { ... }</code> asks whether
+<code>$x</code> is empty. No <code>empty</code> or <code>notempty</code>
+word is needed.</li>
+<li><strong>Scope.</strong> Each block of an <code>if</code> is a block
+like any other: a name bound inside it lives until the block ends.</li>
+<li><strong>Ordering is not defined.</strong> There is no
+<code>&lt;</code> or <code>&gt;</code> on values: on bytes it could only
+mean comparing them in lexical order, which is rarely what a protocol
+means. Ordering waits for XTCE, whose parameters have types with numeric
+values. The characters stay reserved.</li>
+</ul>
+<h3 id="lexing">Lexing</h3>
+<ul>
+<li><code>==</code> and <code>!=</code> are new tokens. A lone
+<code>=</code> is the assignment of the captures design, and a lone
+<code>!</code> is reserved.</li>
+<li><code>if</code> and <code>else</code> are new keywords.
+<code>nomatch</code>, <code>timeout</code> and <code>eof</code>, which
+can be compared with, are keywords from the captures design.</li>
+<li>A condition is followed by <code>{</code>, which already can't be
+confused with a repetition count. Values contain no pattern operators,
+so nothing in a condition clashes with pattern syntax.</li>
+</ul>
+<h2 id="functions">Functions</h2>
+<p>A function computes a value from its arguments. It is called with the
+<code>call</code> statement:</p>
+<pre><code>$check = call crc16_ibm_3740([02] $body [03], be);
+send [02] $body [03] $check;
+
+$crc = expect .{2};
+$want = call crc32_iso_hdlc($frame, le);
+if $crc != $want {
+    eprintln &quot;bad CRC&quot;;
+    exit failure;
+}
+
+call log_event(&quot;login&quot;);       # a call whose result isn&#39;t needed</code></pre>
+<ul>
+<li><strong>A call is a statement.</strong>
+<code>call name(argument, ...);</code> calls a function, and
+<code>$x = call name(argument, ...);</code> keeps its result, the way
+<code>$x = expect ...;</code> keeps a match. A call can't go in the
+middle of a value, a condition or a pattern; its result is used through
+the name it is bound to. So every value in a script is a name or a
+literal, and everything that computes or does something is a statement:
+<code>expect</code>, <code>match</code>, <code>expect_user</code>,
+<code>env</code>, <code>config</code>, <code>pack</code>,
+<code>unpack</code> and <code>call</code>.</li>
+<li><strong>The function's name</strong> is a bare word after
+<code>call</code>, followed by its arguments in parentheses. Names
+always start with <code>$</code>, and the word always follows
+<code>call</code>, so a function's name can't be confused with a name or
+a keyword.</li>
+<li><strong>Arguments are always by position,</strong> separated by
+commas. A value argument is one or more pieces, joined: hex strings,
+text strings and names. The CRC functions also take a word,
+<code>be</code> or <code>le</code>, for the byte order. There are no
+named arguments anywhere, so every call looks the same.</li>
+<li><strong>Built in, the program's or declared, and checked when
+parsed.</strong> The functions are the ones in the table the program
+gives (see <a href="#where-functions-come-from">Where functions come
+from</a>), which holds the built-in functions and any the program adds,
+and CRCs a script declares, described below. An unknown function, the
+wrong number of arguments, or an argument of the wrong kind is a parse
+error.</li>
+<li><strong>A function that fails</strong> makes the <code>call</code>
+fail, and the script exit with a failure status, with the function's
+message and the line.</li>
+<li><strong>Memory.</strong> A function's result has a size known when
+the script is parsed, so its storage is allocated with everything else,
+and computing it allocates nothing. That fits <a
+href="allocation.md">allocation.md</a>.</li>
+</ul>
+<p>The cost is a line: a CRC can't be written in the middle of the
+<code>send</code> that sends it, but is computed into a name first. In
+return, a value is always something already computed, and the order
+things happen in is the order of the statements.</p>
+<p>This also covers the checksum idea on the FUTURE ENHANCEMENTS list in
+expectb(1). There is no need for markers around a span: the span is
+simply the function's argument.</p>
+<h3 id="where-functions-come-from">Where functions come from</h3>
+<p>Every function a script calls is found in a table of functions, which
+the program running the script gives to libexpectb. The table is how
+functions are resolved: a name that isn't in it is an unknown
+function.</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode rust"><code class="sourceCode rust"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> <span class="kw">mut</span> signer <span class="op">=</span> <span class="pp">Signer::</span>new(<span class="op">&amp;</span>key)<span class="op">;</span>            <span class="co">// the program&#39;s own state</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> <span class="kw">mut</span> functions <span class="op">=</span> <span class="pp">Functions::</span>builtin()<span class="op">;</span>      <span class="co">// crc presets, ...</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>functions<span class="op">.</span>add(Function <span class="op">{</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    name<span class="op">:</span> <span class="st">&quot;sign&quot;</span><span class="op">,</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    args<span class="op">:</span> <span class="op">&amp;</span>[<span class="pp">Arg::</span>Value]<span class="op">,</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    max_len<span class="op">:</span> <span class="dv">32</span><span class="op">,</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    call<span class="op">:</span> <span class="dt">Box</span><span class="pp">::</span>new(<span class="kw">move</span> <span class="op">|</span>_ctx<span class="op">,</span> args<span class="op">,</span> out<span class="op">|</span> signer<span class="op">.</span>sign(args[<span class="dv">0</span>]<span class="op">.</span>bytes()<span class="op">,</span> out))<span class="op">,</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span>)<span class="op">?;</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> cmds <span class="op">=</span> compile(<span class="op">&amp;</span>script<span class="op">,</span> mission<span class="op">.</span>as_ref()<span class="op">,</span> <span class="op">&amp;</span>functions)<span class="op">?;</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> <span class="kw">mut</span> eb <span class="op">=</span> <span class="pp">Expectb::</span>new(read_size<span class="op">,</span> max_retries<span class="op">,</span> timeout<span class="op">,</span> verbose<span class="op">,</span> io<span class="op">,</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>                          cmds<span class="op">,</span> mission<span class="op">,</span> functions)<span class="op">;</span></span></code></pre></div>
+<ul>
+<li><strong>An entry</strong> gives the function's name, the kinds of
+its arguments (a value, or a word such as <code>be</code> and
+<code>le</code>), the longest result it can give, and the function.</li>
+<li><strong>The function is a closure,</strong> so it can keep state of
+its own, such as a key, a counter or a connection to something else in
+the program: a
+<code>Box&lt;dyn FnMut(&amp;Context, &amp;[Arg], &amp;mut [u8]) -&gt; Result&lt;usize, FunctionError&gt; + 'a&gt;</code>.
+<code>'a</code> is the lifetime of what it borrows, as for callbacks in
+<a href="bindings.md">bindings.md</a>; a closure that owns its state is
+<code>'static</code>. A script runs on one thread, so the closure
+needn't be <code>Send</code>.</li>
+<li><strong>It writes its result into the buffer it is given,</strong>
+which is as long as the entry's longest result, and returns how many
+bytes it wrote. So a call allocates nothing, as allocation.md requires,
+unless the closure itself allocates. The <code>Context</code> gives it
+what built-in functions need from the running script, such as the
+mission, for <code>xtce_digest()</code>.</li>
+<li><strong>The table is given twice:</strong> to the parser, which
+checks every call against its entry -- an unknown name, the wrong number
+of arguments, an argument of the wrong kind -- and sizes the storage for
+its result; and to <code>Expectb::new</code>, which calls the functions
+while the script runs. <code>Expectb::new</code> checks that it was
+given the table the script was compiled with, as it does for the
+mission.</li>
+<li><strong>The built-in functions are entries too.</strong>
+<code>Functions::builtin()</code> gives a table with every built-in
+function: the CRC presets, <code>received</code> and, with XTCE,
+<code>xtce_digest</code>. A program adds its own to it.</li>
+<li><strong>Functions can't be replaced.</strong> Adding a function
+whose name is already in the table, built in or added, or is a keyword,
+is an error from <code>add</code>, and there is no way to remove an
+entry. So a built-in function always does what the documentation says,
+whatever program runs the script. A CRC a script declares can't take a
+name in the table either, as before.</li>
+<li><strong><code>text()</code> isn't in the table.</strong> It says how
+to print a value rather than computing one, so it is part of the
+<code>print</code> statements, not a function, and isn't called with
+<code>call</code>.</li>
+<li><strong>expectb's command line</strong> uses
+<code>Functions::builtin()</code>. A program that embeds libexpectb is
+how functions of its own get in.</li>
+<li><strong>Other languages.</strong> The C interface takes the same
+table, as an array of entries, each a C function pointer and a
+<code>void *</code> for its state, which is C's form of a closure, with
+a function to free the state when the table is dropped. C++ takes any
+callable, and Python any callable object, both of which can hold
+state.</li>
+</ul>
+<p>XTCE missions can need functions too: transform and custom algorithms
+are supplied by the program, and the run-time codec takes them as
+functions registered with the mission. Those are the codec's, with
+signatures XTCE defines, so they are given to tcs-xtce, not put in this
+table.</p>
+<h3 id="printing-a-value-as-text">Printing a value as text</h3>
+<p>For now a value prints as hex bytes, as
+<code>[61 6c 69 63 65]</code>, as <a
+href="captures.md#printing">captures.md</a> describes. That is right for
+binary data, but a user name, a host name or an HTTP header is text, and
+should print as text. <code>text()</code> says to print a value that
+way:</p>
+<pre><code>println &quot;logged in as &quot; text($user);  # logged in as alice
+$status = expect &quot;HTTP/1.1 &quot; .{3} .{0,64}? [0d 0a];
+eprintln &quot;got: &quot; text($status);       # got: HTTP/1.1 404 Not Found</code></pre>
+<ul>
+<li><strong>It only says how to print.</strong> <code>text($x)</code> is
+allowed only among the things printed by <code>print</code>,
+<code>println</code>, <code>eprint</code> and <code>eprintln</code>, and
+in the prompts of <code>expect_user</code> and
+<code>expect_user_secret</code> (see <a
+href="script-options.md#asking-the-user">script-options.md</a>).
+Anywhere else, such as in <code>send</code>, a pattern, a condition or
+an assignment, it is a parse error. Those places already use a value's
+bytes exactly as they are, so <code>text()</code> would mean nothing
+there. It isn't a function: it isn't in the table, and isn't called with
+<code>call</code>.</li>
+<li><strong>Its argument is a value,</strong> one or more pieces joined:
+<code>text($user "@" $host)</code>.</li>
+<li><strong>The bytes are printed as they are,</strong> as expect(1)
+prints with <code>send_user</code> and <code>puts</code>: every byte is
+written unchanged, carriage returns and line feeds included, so a reply
+of several lines prints as several lines, and bytes that aren't UTF-8
+are written as they are. Nothing is escaped. So, as in expect(1), bytes
+received from the other end can include control characters that the
+terminal acts on; to see every byte, print the value without
+<code>text()</code>, in hex.</li>
+<li><strong>Memory.</strong> Printing writes the bytes straight out, so
+it needs no buffer and allocates nothing.</li>
+</ul>
+<p><code>text()</code> decides nothing about the richer formatting
+planned for later, in the style of Rust's <code>print!()</code> or C's
+<code>printf()</code>. Either can take it in: with Rust's style,
+<code>text()</code> would sit beside a <code>{}</code> that formats a
+value, and with C's, it would be a <code>%s</code>. Until then, it is
+the one way to print a value as anything but hex.</p>
+<h3 id="the-bytes-that-came">The bytes that came</h3>
+<p>When nothing matched, the bytes that came still matter: they are what
+to print in an error message, or what to look at to find out why. A
+value of kind <code>nomatch</code>, <code>timeout</code> or
+<code>eof</code> keeps them, and the built-in function
+<code>received</code> gives them:</p>
+<pre><code>$reply = expect &quot;OK&quot; [0d 0a];
+if $reply == eof {
+    $got = call received($reply);
+    eprintln &quot;connection to host failed: &quot; text($got);
+    exit failure;
+}</code></pre>
+<p>This is expect(1)'s <code>$expect_out(buffer)</code> in its
+<code>eof</code> pattern.</p>
+<ul>
+<li><strong>The value</strong> is the bytes that go with its argument,
+as a value of kind bytes, so it can be sent, compared or printed like
+any other. For <code>nomatch</code>, <code>timeout</code> and
+<code>eof</code>, those are the bytes looked at before the command
+ended. For a value that is already of kind bytes, it is that value.</li>
+<li><strong>Its argument</strong> is a value: usually one name, but
+pieces can be joined as for any function.</li>
+<li><strong>It is an ordinary function,</strong> called with
+<code>call</code> like any other.</li>
+<li><strong>Memory.</strong> Its result is no longer than its argument's
+bytes, whose storage is already allocated, so it needs nothing
+more.</li>
+</ul>
+<h3 id="the-host-at-the-other-end">The host at the other end</h3>
+<p>The host the script is talking to, which expect(1) scripts keep in a
+variable such as <code>$host</code>, is one of the values
+<code>config</code> gives, as <code>$host = config peer_host;</code>:
+see <a href="script-options.md#config">script-options.md</a>.</p>
+<h3 id="numbers">Numbers</h3>
+<p>CRC declarations are the only place numbers appear outside
+<code>sleep</code>:</p>
+<ul>
+<li>decimal, such as <code>16</code>, or hexadecimal with
+<code>0x</code>, such as <code>0x1021</code>;</li>
+<li>whole numbers only, with no sign;</li>
+<li>a number too big for its parameter is a parse error;</li>
+<li><code>0x1021</code> is lexed as one token. Today the lexer would
+read it as the number <code>0</code> followed by an unknown word, so
+this is a small lexer change.</li>
+</ul>
+<p>A hex string such as <code>[10 21]</code> is bytes, not a number, and
+stays so. Numbers aren't values: they can't be sent or compared.</p>
+<h2 id="crcs">CRCs</h2>
+<h3 id="the-model">The model</h3>
+<p>CRCs are described with the parameters XTCE uses: those of the
+Rocksoft model, which most CRC catalogues also use. One extra parameter,
+<code>order</code>, gives the byte order of the result, as you
+asked.</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Rocksoft name</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>width</code></td>
+<td>width</td>
+<td>the CRC's size in bits, from 1 to 128</td>
+</tr>
+<tr>
+<td><code>polynomial</code></td>
+<td>poly</td>
+<td>the generator polynomial, without its top bit</td>
+</tr>
+<tr>
+<td><code>init</code></td>
+<td>init</td>
+<td>the register's starting value</td>
+</tr>
+<tr>
+<td><code>reflect_data</code></td>
+<td>refin</td>
+<td>true if each input byte is taken low bit first</td>
+</tr>
+<tr>
+<td><code>reflect_remainder</code></td>
+<td>refout</td>
+<td>true if the result is bit-reversed before the final XOR</td>
+</tr>
+<tr>
+<td><code>final_xor</code></td>
+<td>xorout</td>
+<td>XORed with the result</td>
+</tr>
+<tr>
+<td><code>order</code></td>
+<td>(none)</td>
+<td><code>be</code> or <code>le</code>: the order of the result's bytes,
+given at each call</td>
+</tr>
+</tbody>
+</table>
+<p>The parameter names follow XTCE's CRC description. They will be
+checked against the XTCE schema when the XTCE work starts, so that a CRC
+in a script and a CRC in an XTCE file are the same thing, and
+<code>pack</code> and <code>unpack</code> can share the code.</p>
+<p><strong>The result</strong> is a value of
+<code>(width + 7) / 8</code> bytes, in the given order. A width that
+isn't a multiple of 8, such as a CRC-5 or a CRC-15, is right-aligned:
+the CRC is in the low bits and the spare high bits are zero. Placing
+such a CRC at a bit position within a field is <code>pack</code>'s job,
+when XTCE comes.</p>
+<p><strong><code>order</code> has no default.</strong> <code>be</code>
+puts the most significant byte first, and <code>le</code> the least. A
+script must always say which. This is the one byte-order decision made
+before the XTCE work, and only for CRC results.</p>
+<h3 id="declaring-a-crc">Declaring a CRC</h3>
+<p>When no preset fits, a script declares the CRC once, with every
+parameter named, and then calls it exactly as it would a preset:</p>
+<pre><code>crc my_crc {
+    width 16;
+    polynomial 0x1021;
+    init 0xffff;
+    reflect_data false;
+    reflect_remainder false;
+    final_xor 0;
+}
+
+$check = call my_crc([02] $body, be);
+send [02] $body $check;</code></pre>
+<ul>
+<li><strong>Every call is positional.</strong> A declared CRC takes the
+value and then the byte order, like a preset, so nothing marks it out at
+the place it is used.</li>
+<li><strong>The parameters are named in the declaration.</strong> Each
+is written once, by name, in any order, ending in <code>;</code>. So
+<code>init</code> and <code>final_xor</code> can't be swapped by
+mistake, and a missing or repeated parameter is reported by name.</li>
+<li><strong>Every parameter must be given.</strong> There are no
+defaults, because a CRC with one parameter quietly wrong is the hardest
+kind of bug to find. <code>true</code> and <code>false</code> are words
+that only mean something here.</li>
+<li><strong>The byte order isn't part of the declaration.</strong> It
+says where the result's bytes go, not how the CRC is computed, so it is
+given at each call. XTCE separates the two the same way: the CRC
+algorithm in one place, the field's encoding in another.</li>
+<li><strong>The declaration matches XTCE's,</strong> where a CRC is
+described once, in the encoding description, not at each use. The table
+for it is also made once.</li>
+<li><strong>Scope.</strong> A declaration can go wherever a command can.
+Its name can be used from there to the end of the block it is in, like a
+name bound by <code>$name =</code>.</li>
+<li><strong>No clashes with built-ins.</strong> Declaring a CRC with the
+name of a preset, or of any other built-in function, is a parse error.
+So built-ins need no marking, and a name such as
+<code>crc32_iso_hdlc</code> always means the same thing.</li>
+<li><strong>The pattern for later.</strong> If scripts are ever able to
+define other functions, a declaration like this is the form they would
+take.</li>
+<li><strong>Lexing.</strong> <code>crc</code>, <code>true</code> and
+<code>false</code> become keywords. A declared CRC's name is a bare
+word, like the name of any other function.</li>
+</ul>
+<h3 id="presets">Presets</h3>
+<p>Most protocols use a well-known CRC, so the common case is a preset
+that takes the value and the byte order:</p>
+<pre><code>$check = call crc16_ibm_3740($frame, be);</code></pre>
+<p><strong>The whole catalogue is provided.</strong> The presets are the
+113 entries of the CRC catalogue kept by Greg Cook's reveng project,
+from 3 to 82 bits wide. Each is named after its catalogue entry:
+<code>CRC-16/IBM-3740</code> becomes <code>crc16_ibm_3740</code>,
+lowercased, with <code>/</code> and <code>-</code> turned into
+<code>_</code>. The catalogue gives each CRC one unambiguous name, and
+names such as "CRC-16/CCITT", which several different CRCs go by, are
+avoided on purpose.</p>
+<p>The data comes from the <code>crc-catalog</code> crate, which is
+generated from the reveng catalogue and is licensed, like expectb, under
+MIT or Apache-2.0. So the presets can't drift from the catalogue, and
+updating the crate updates them.</p>
+<p><strong>The commonly used presets are listed first.</strong> The man
+page has them in a table of their own, in a CRC PRESETS section, with
+the protocols and formats that use each, because a script writer usually
+knows the protocol and not the CRC's catalogue name. The whole catalogue
+follows, sorted by width and then by name, with every parameter and
+check value. That listing is made from the crate at build time, as the
+syntax summary is made from the grammar, so it can't go out of date.</p>
+<p>The commonly used presets proposed are these. They are chosen by
+judgment, from where each CRC appears in widely used protocols, buses,
+storage and file formats, not from any measure of use. They should cover
+nearly all the CRCs people go looking for:</p>
+<table>
+<thead>
+<tr>
+<th>Preset</th>
+<th>Bits</th>
+<th>Used by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crc5_usb</code></td>
+<td>5</td>
+<td>USB token packets</td>
+</tr>
+<tr>
+<td><code>crc7_mmc</code></td>
+<td>7</td>
+<td>SD and MMC card commands</td>
+</tr>
+<tr>
+<td><code>crc8_smbus</code></td>
+<td>8</td>
+<td>SMBus packet error checking; the plain "CRC-8"</td>
+</tr>
+<tr>
+<td><code>crc8_maxim_dow</code></td>
+<td>8</td>
+<td>Dallas/Maxim 1-Wire</td>
+</tr>
+<tr>
+<td><code>crc8_sae_j1850</code></td>
+<td>8</td>
+<td>SAE J1850 vehicle buses</td>
+</tr>
+<tr>
+<td><code>crc8_autosar</code></td>
+<td>8</td>
+<td>AUTOSAR</td>
+</tr>
+<tr>
+<td><code>crc15_can</code></td>
+<td>15</td>
+<td>CAN</td>
+</tr>
+<tr>
+<td><code>crc16_arc</code></td>
+<td>16</td>
+<td>the plain "CRC-16"; ARC and LHA archives</td>
+</tr>
+<tr>
+<td><code>crc16_ibm_3740</code></td>
+<td>16</td>
+<td>many embedded protocols; often called CRC-16/CCITT-FALSE</td>
+</tr>
+<tr>
+<td><code>crc16_ibm_sdlc</code></td>
+<td>16</td>
+<td>HDLC, X.25, PPP and IrDA frame checks; also called CRC-16/X-25</td>
+</tr>
+<tr>
+<td><code>crc16_kermit</code></td>
+<td>16</td>
+<td>Kermit; often called CRC-16/CCITT</td>
+</tr>
+<tr>
+<td><code>crc16_xmodem</code></td>
+<td>16</td>
+<td>XMODEM and ZMODEM</td>
+</tr>
+<tr>
+<td><code>crc16_modbus</code></td>
+<td>16</td>
+<td>Modbus RTU</td>
+</tr>
+<tr>
+<td><code>crc16_usb</code></td>
+<td>16</td>
+<td>USB data packets</td>
+</tr>
+<tr>
+<td><code>crc16_dnp</code></td>
+<td>16</td>
+<td>DNP3</td>
+</tr>
+<tr>
+<td><code>crc16_mcrf4xx</code></td>
+<td>16</td>
+<td>Microchip RFID tags</td>
+</tr>
+<tr>
+<td><code>crc16_t10_dif</code></td>
+<td>16</td>
+<td>SCSI T10 data integrity field</td>
+</tr>
+<tr>
+<td><code>crc17_can_fd</code></td>
+<td>17</td>
+<td>CAN FD, short frames</td>
+</tr>
+<tr>
+<td><code>crc21_can_fd</code></td>
+<td>21</td>
+<td>CAN FD, long frames</td>
+</tr>
+<tr>
+<td><code>crc24_ble</code></td>
+<td>24</td>
+<td>Bluetooth Low Energy</td>
+</tr>
+<tr>
+<td><code>crc24_openpgp</code></td>
+<td>24</td>
+<td>OpenPGP ASCII armour</td>
+</tr>
+<tr>
+<td><code>crc32_iso_hdlc</code></td>
+<td>32</td>
+<td>Ethernet, PPP, zip, gzip and PNG; the plain "CRC-32"</td>
+</tr>
+<tr>
+<td><code>crc32_iscsi</code></td>
+<td>32</td>
+<td>CRC-32C: iSCSI, SCTP, ext4 and Btrfs</td>
+</tr>
+<tr>
+<td><code>crc32_bzip2</code></td>
+<td>32</td>
+<td>bzip2 and ATM AAL5</td>
+</tr>
+<tr>
+<td><code>crc32_mpeg_2</code></td>
+<td>32</td>
+<td>MPEG-2 transport streams</td>
+</tr>
+<tr>
+<td><code>crc32_cksum</code></td>
+<td>32</td>
+<td>POSIX <code>cksum</code></td>
+</tr>
+<tr>
+<td><code>crc32_autosar</code></td>
+<td>32</td>
+<td>AUTOSAR</td>
+</tr>
+<tr>
+<td><code>crc32_jamcrc</code></td>
+<td>32</td>
+<td>CRC-32 without its final XOR</td>
+</tr>
+<tr>
+<td><code>crc64_ecma_182</code></td>
+<td>64</td>
+<td>ECMA-182</td>
+</tr>
+<tr>
+<td><code>crc64_go_iso</code></td>
+<td>64</td>
+<td>ISO 3309 64-bit CRC</td>
+</tr>
+<tr>
+<td><code>crc64_nvme</code></td>
+<td>64</td>
+<td>NVMe</td>
+</tr>
+<tr>
+<td><code>crc64_xz</code></td>
+<td>64</td>
+<td>xz</td>
+</tr>
+</tbody>
+</table>
+<p>Every preset is tested against the catalogue's check value: its CRC
+of the nine ASCII bytes <code>123456789</code>.</p>
+<h3 id="computing">Computing</h3>
+<p>Each distinct set of parameters gets a 256-entry table, made when the
+script is parsed. A CRC is then a table lookup per byte, with no
+allocation while the script runs. A table is 256 entries of up to 16
+bytes, 4K at most, and is counted against
+<code>--max-match-memory</code>, or its successor once <a
+href="allocation.md">allocation.md</a> settles how memory is
+reported.</p>
+<h2 id="xtce">XTCE</h2>
+<ul>
+<li><strong>CRCs.</strong> The model and its parameter names are XTCE's,
+so an XTCE CRC field can be computed by the same code when
+<code>pack</code> fills it in and when <code>unpack</code> checks it.
+<code>match $value { ... }</code> would apply that check before a try
+wins, as the <a
+href="matching.md#two-levels-recognising-bytes-then-decoding-them">XTCE
+notes</a> propose.</li>
+<li><strong>Comparisons.</strong> <code>==</code> and <code>!=</code>
+compare raw bytes, which is what XTCE treats as primary. Comparing
+decoded or calibrated values, and ordering them with <code>&lt;</code>
+and <code>&gt;</code>, comes with XTCE's typed parameters, in <a
+href="xtce.md#comparing">xtce.md</a>.</li>
+<li><strong>Strings.</strong> <code>text()</code> takes bytes as UTF-8,
+which is what expectb's text strings already are. XTCE string parameters
+carry their own encoding, such as UTF-16, so printing a decoded XTCE
+string will belong to XTCE's typed parameters, not to
+<code>text()</code>. Nothing here gets in its way.</li>
+<li><strong>Names.</strong> Functions are bare words after
+<code>call</code>, and names always start with <code>$</code>, so
+neither takes anything from the namespace XTCE paths need.</li>
+</ul>
+<h2 id="settled-in-review">Settled in review</h2>
+<ul>
+<li>Emptiness is tested with <code>== []</code>; there is no
+<code>empty</code> or <code>notempty</code>.</li>
+<li>CRCs follow XTCE's model, with an extra parameter for the result's
+byte order.</li>
+<li><code>if</code> takes Rust's form, with <code>else if</code> and
+<code>else</code>.</li>
+<li>The whole reveng catalogue is provided as presets, with the commonly
+used ones listed first, with what uses them.</li>
+<li>A CRC with no preset is declared once, with named parameters, and
+called by position like a preset. Function calls never take named
+arguments.</li>
+<li>Functions are called only with the <code>call</code> statement,
+<code>call f(...);</code> or <code>$x = call f(...);</code>, never in
+the middle of a value. So a call can't be an atom in a pattern.</li>
+<li>Functions are resolved through a table the program gives, whose
+entries are closures that can keep state. A function in the table can't
+be replaced, built in or not.</li>
+<li><code>text()</code> prints a value's bytes as they are, with nothing
+escaped, as expect(1) prints.</li>
+</ul>
+</body>
+</html>

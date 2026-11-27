@@ -1,0 +1,349 @@
+# Design: no memory allocation while a script runs
+
+Status: implemented, as expectb(1) and libexpectb(3) describe. This
+document gives the design and the reasons for it; the differences from
+the proposal reviewed are noted under [Settled in review](#settled-in-review).
+
+This is a way to say that expectb must not allocate memory while a
+script runs, how expectb keeps to it, and how it reports the memory it
+uses.
+
+## Goals
+
+1. Let the person running expectb say that memory may only be allocated
+   while the script is being parsed and made ready, and none once it
+   starts running: `--mem-alloc=parsing-only`.
+2. In libexpectb, have every buffer a script needs allocated by the time
+   `Expectb::new` returns. Where that can't be done, `Expectb::new`
+   returns an error saying what would still allocate, before any command
+   runs.
+3. Check the run, and fail the command that allocates, with an error
+   naming its line, when an allocation happens anyway, from a bug in
+   expectb or in an I/O object.
+4. Report how much memory was allocated, with `-v` at the end of a run,
+   and anywhere in a script with a new command.
+5. Keep simple things simple: without the option, expectb behaves as it
+   did before, and a script needs no change to run under it, as long as
+   it uses only the commands that run without allocating.
+
+Being free of allocation while running matters for tests that must not
+pause unpredictably, for testing on systems where the allocator is slow
+or shared, and as a step towards running where there is no allocator at
+all.
+
+## The option
+
+```
+--mem-alloc=any            memory may be allocated at any time (the default)
+--mem-alloc=parsing-only   memory may be allocated until the script starts
+                           running, and not after
+```
+
+**What "parsing" covers.** Here, parsing means everything before the
+first command runs, not only reading the script. An expectb run goes
+through these steps:
+
+| Phase | Allocates under `parsing-only`? |
+|---|---|
+| Reading the command line | yes |
+| Parsing and compiling the script, within `--max-match-memory` | yes |
+| Opening the I/O object, including DNS lookups | yes |
+| `Expectb::new`: the input buffer, the matcher, standard input and output's buffers | yes, and this is the last |
+| Running the script, from its first command to its last | **no** |
+| Reporting the result: the final error message, the `-v` report | yes; see [Errors](#errors) |
+
+With `-n`, the commands are checked without running them; the I/O
+object isn't made, so it isn't checked.
+
+**Room for later values.** A later policy could forbid more, for example
+allocation while the I/O object is opened, which would need DNS lookups
+done while the script is read. None is proposed now.
+
+## What runs without allocating
+
+The matching design, in `matching.md`, already fixed the largest part,
+the matcher's memory and the input buffer, at parse time. What the run
+used to allocate besides, and what was done about it:
+
+| Where | Change |
+|---|---|
+| `Expectb::execute` copied the command list, to borrow it while running | the list is kept in an `Rc`, which is cloned |
+| `send` joined its pieces into a `Vec` | bytes written in the script are joined when it is parsed; a single name's bytes are written where they are |
+| `print` and the others joined their text | text written in the script is written a piece at a time |
+| `if` copied both sides to compare them | single pieces are compared where they are |
+| `match` collected its tries, and their patterns, into `Vec`s | without `expect_before` and `expect_after`, its own tries are used as they are, and the patterns only gathered for a program compiled while running |
+| standard output's and input's buffers are made the first time they are used | they are used in `Expectb::new` |
+| The `-v` and `-d` traces format each command | not counted: the trace is expectb's output, not the script's |
+
+These run without allocating, as expectb(1) lists them:
+
+- every I/O object: `file`, `fifo`, `pipe`, `fd`, `stdio`, `tty` and
+  `socket`;
+- `send` of bytes written in the script, or of a single name;
+- `print`, `println`, `eprint` and `eprintln` of text written in the
+  script;
+- `expect` and `match` with patterns that use no names, with no capture
+  and no `peek`, and, for `match`, no clause that calls `received()`;
+- `if` comparing single pieces; `loop` and `break` with no value;
+- `config` of any setting but `log_file`;
+- `sleep`, `exit`, `expect continue`, `control io`, `crc` and `memory`.
+
+These still allocate, so a script using them is refused under
+`parsing-only`:
+
+| Command | Why |
+|---|---|
+| assignments, captures, `break` with a value, `loop` with a value | a value is a `Vec` |
+| `peek`, and a `match` whose clause calls `received()` | they keep what came |
+| `expect` and `match` with names in their patterns | the program is compiled when they run |
+| `call` | functions return a `Vec` |
+| `send` and `print` of several pieces with names, or of values | the pieces are joined or formatted |
+| `send_tty`, `expect_tty`, `expect_tty_secret` | they open `/dev/tty`, and a line read is a `Vec` |
+| `expect_before`, `expect_after` | their tries are collected, and what came is kept |
+| `config log_file` | it opens a file |
+
+Making these run without allocating needs storage for each value whose
+size is known when the script is parsed, as a capture's length already
+is; see [Looking ahead](#looking-ahead-xtce-and-captures).
+
+Only allocations by Rust code are seen. Memory the C library allocates
+for itself, as `getaddrinfo` does, isn't, but the C calls made while
+running (`recv`, `send`, `poll`, `setsockopt`) don't allocate.
+
+## Commands carry their line
+
+Every command records where it is in the script, so that errors and
+reports can say "the send at line 12", as the `--max-match-memory` error
+already does.
+
+- `Cmds::push_at` takes the command's line along with the command. The
+  parser has it, from the token that starts the command. `Cmds::push`
+  gives a line of 0, for a program that builds commands itself.
+- What the command is, such as `send` or `assignment to $x`, is worked
+  out from its text when it is added, so that naming it later allocates
+  nothing.
+
+## The library interface
+
+**The policy.** `Expectb::new` takes it, and returns a `Result`:
+
+```rust
+/// When libexpectb may allocate memory.
+pub enum MemAlloc {
+    /// At any time
+    Any,
+    /// Only until the script starts running: everything a run needs is
+    /// allocated before its first command
+    ParsingOnly,
+}
+```
+
+**What can't promise.** Commands and I/O objects can be supplied from
+outside libexpectb, and the library can't know whether those allocate.
+So the `Cmd` and `Io` traits each have a method saying so:
+
+```rust
+/// Whether this runs without allocating memory, once made.
+fn runs_without_allocating(&self) -> bool {
+    false
+}
+```
+
+The default is `false`, so a command or I/O object nobody has checked is
+refused under `ParsingOnly` rather than trusted. A command answers for
+itself alone; `Cmd::blocks` gives the blocks of commands inside it, such
+as a `loop`'s or a `match`'s clauses, which answer for themselves.
+
+**The error from `Expectb::new`.** Under `ParsingOnly`, it asks the I/O
+object and every command, and fails with all those that answer `false`:
+
+```
+expectb: --mem-alloc=parsing-only can't be kept: these would allocate
+while the script runs: the assignment to $x at line 3; the call at line 7
+```
+
+**Checking is for the run, not for `new`.** `Expectb::new` itself never
+checks allocation: it is the last step of making the script ready, and
+allocating is what it is there for. Whether the run is checked is
+decided by which constructor made the `Expectb`:
+
+| Constructor | Under `ParsingOnly`, the run is |
+|---|---|
+| `Expectb::new` | checked: every command's allocations are counted, and one that allocates fails |
+| `Expectb::new_nocheck` | not checked: kept free of allocation by design, as promised by `runs_without_allocating`, but nothing is counted |
+
+Both refuse what can't promise. `new_nocheck` is for programs that use
+libexpectb without installing its allocator, described next, as the C,
+C++ and Python interfaces do. Under `Any` there is nothing to check, and
+the two constructors behave alike.
+
+**The other languages.** C and C++ give the policy in `eb_options`'s
+`mem_alloc`, `EB_MEM_ALLOC_ANY` or `EB_MEM_ALLOC_PARSING_ONLY`, and
+Python as `run(mem_alloc="any")` or `"parsing-only"`. Their runs are made
+with `new_nocheck`.
+
+## Checking the run
+
+`runs_without_allocating` is a promise, and promises can be broken by a
+bug, or by a change inside Rust's standard library. So a run made by
+`Expectb::new` under `ParsingOnly` is also checked.
+
+**The counting allocator.** libexpectb provides a global allocator,
+`libexpectb::alloc::Counting`, which passes every request to the system
+allocator and counts what it does. expectb installs it:
+
+```rust
+#[global_allocator]
+static ALLOCATOR: libexpectb::alloc::Counting = libexpectb::alloc::Counting;
+```
+
+- **What it counts:** the allocations and frees made, their bytes, the
+  bytes in use, and the most ever in use. These serve the check and the
+  [reports](#reporting-memory).
+- **Only the running thread is counted.** The counts are thread-local,
+  with constant initialisers and no destructor, so keeping them doesn't
+  allocate either. expectb runs a script on one thread. Other threads,
+  such as the test harness's, aren't counted.
+- **The cost** is a few thread-local additions for each allocation and
+  free.
+- **Knowing it is installed.** The allocator sets a flag the first time
+  it is used, which in any real program is long before a script runs.
+  `execute` reads the flag, so finding out allocates nothing.
+
+**If the allocator isn't installed,** a checked run can't be checked, so
+`execute` fails before the first command, and says what to do:
+
+```
+expectb: the run can't be checked: install libexpectb::alloc::Counting
+as the global allocator, or make the Expectb with new_nocheck
+```
+
+**Checked after every command.** `Cmds::execute` reads the count of
+allocations after each command. If it has gone up, the run stops with an
+error naming the command and its line. A command inside a `loop` or a
+`match` is named, not the `loop` or `match` around it:
+
+```
+expectb: under --mem-alloc=parsing-only, the send at line 12 allocated
+48 bytes in 2 allocations while the script ran
+```
+
+The count is read after the `-v` or `-d` trace of the command is
+written, so the trace isn't counted against it.
+
+The allocation itself does happen: an allocator can't fail one without
+Rust aborting the process. What a checked run guarantees is that an
+allocation never goes unnoticed, and that the script stops at the
+command that made it.
+
+**expectb always checks.** It installs the allocator, so it makes its
+`Expectb` with `new`, and has no option to turn the check off.
+
+## Reporting memory
+
+The counting allocator keeps counts under either policy, so memory can be
+reported whether or not allocation is limited.
+
+**With `-v`,** expectb reports at the end of the run, whether the script
+succeeds or fails:
+
+```
+expectb: memory: 177647 bytes in 1061 allocations before the run, none
+while it ran; 43534 bytes in use, at most 54760
+```
+
+Under `any`, the "while it ran" figure is whatever was allocated, for
+example "1043 bytes in 6 allocations while it ran". This goes with the
+`--max-match-memory` report that `-v` gives after the parse.
+
+**Anywhere in a script,** the `memory` command reports the same counts,
+at the point where it runs:
+
+```
+memory;
+```
+
+It writes one line on stderr, naming its own line, and reports the
+counts so far:
+
+```
+expectb: memory at line 12: 177647 bytes in 1061 allocations before the
+run, none since; 43534 bytes in use, at most 54760
+```
+
+- It takes no arguments, so it is as simple to use as `break`.
+- It allocates nothing, so it can be used under `parsing-only`.
+- Put inside a `loop`, it shows whether memory use grows from one
+  iteration to the next.
+- Without the counting allocator, as in a program using `new_nocheck`,
+  it says that memory isn't being counted.
+
+## Errors
+
+A run can end with an error, and its message is formatted after the
+command fails. A command that fails isn't checked: its error, such as an
+`expect` that timed out, holds the pattern as text and the bytes looked
+at, and building it allocates. Since the run stops there, that
+allocation can't upset a later command. The error and the `-v` report
+are written to stderr, which isn't buffered.
+
+Making the error path allocation-free too, by holding the pattern by
+`Rc` and the tail of the input in a fixed array, was proposed and left
+for later.
+
+A panic allocates its message. A panic during the run is a bug in
+expectb, and ends the run anyway, so it isn't checked.
+
+## Looking ahead: XTCE and captures
+
+This fits the decisions already made for captures and for XTCE:
+
+- A captured match is kept whole, and its storage can be sized at parse
+  time, from the pattern's maximum length. Allocating it in
+  `Expectb::new`, and keeping values in storage of their own sized the
+  same way, is what would let assignments, captures and `peek` run
+  without allocating.
+- XTCE sizes that come from other fields, such as length fields, need a
+  maximum known at parse time for the same reason. A size with no
+  maximum makes `runs_without_allocating` answer `false` for that
+  command, so the script still runs under `any`, and is refused, with
+  the reason and the line, under `parsing-only`.
+- `memory;` is a plain keyword, and names keep their `$` sigil, so it
+  doesn't take a name XTCE might want.
+
+## Implementation
+
+| File | What it has |
+|---|---|
+| `libexpectb/src/alloc.rs` | `MemAlloc`; the `Counting` allocator, its thread-local counts and its installed flag; reading the counts and writing a report |
+| `libexpectb/src/lib.rs` | `Expectb::new` and `new_nocheck`, which take a `MemAlloc` and return a `Result`; `execute`, which keeps the commands in an `Rc` and fails a checked run without the allocator; the check after each command; the memory report; the new error variants |
+| `libexpectb/src/cmd.rs` | `Cmd::runs_without_allocating` and `Cmd::blocks`; each command's line and what it is, kept by `Cmds`; `Cmds::execute` checking each command; the `Memory` command; the paths of `send`, `print`, `if` and `match` that don't allocate |
+| `libexpectb/src/value.rs` | comparing single pieces, and a value's bytes when it is written in the script |
+| `libexpectb/src/io.rs`, `socket.rs`, `fdio.rs` | `Io::runs_without_allocating`, `true` for every I/O object |
+| `libexpectb/src/lexer.rs`, `parser.lalrpop` | the `memory` keyword and command; each command's line passed to `Cmds::push_at` |
+| `libexpectb/capi`, `libexpectb/python` | `mem_alloc` in `eb_options` and in `run()` |
+| `expectb-cmd/src/main.rs` | `--mem-alloc`, the global allocator, the `-n` check, and the `-v` report |
+| Tests | a command that promises not to allocate and does, caught with its line; refusal by `new`, by `-n` and in C and Python; a checked run on a file; `memory;` |
+
+## Settled in review
+
+- The option is `--mem-alloc`, with the values `any`, the default, and
+  `parsing-only`. "Parsing" means everything before the first command
+  runs.
+- An allocation while a checked run is running fails the command that
+  made it, with an error; the process isn't aborted.
+- `Expectb::new` takes the policy and returns a `Result`. It doesn't
+  check allocation itself. A run is checked unless the `Expectb` was
+  made with `new_nocheck`.
+- Every command carries its line in the script. A column, which the
+  proposal had in a `Location`, isn't kept.
+- `-v` reports the memory allocated, and the `memory` command reports it
+  anywhere in a script.
+- The default stays `any`, even though every I/O object and the most
+  used commands now run without allocating, since assignments and
+  captures don't yet.
+- The command is `memory;`.
+- expectb has no option to run unchecked; `new_nocheck` is for programs
+  without the counting allocator.
+- The traces of `-v` and `-d`, and the error of a command that fails,
+  aren't counted.

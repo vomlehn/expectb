@@ -1,0 +1,32 @@
+# From the "expect" command in expect(1), the same fragment as
+# login-glob.expectb rewritten with a regular expression, so that the two
+# patterns with the same action need it only once:
+#
+#     expect {
+#         busy       {puts busy\n ; exp_continue}
+#         -re "failed|invalid password" abort
+#         timeout    abort
+#         connected
+#     }
+#
+# expectb patterns are always regular expressions, so no -re is needed:
+# "|" between the two strings gives the alternation. See
+# login-glob.expectb for the other differences.
+
+match {
+    try .*? "busy" {
+        println "busy";
+        expect continue;
+    }
+    try .*? ( "failed" | "invalid password" ) {
+        eprintln "abort";
+        exit failure;
+    }
+    try .*? "connected" {
+    }
+    timeout {
+        eprintln "abort: timeout";
+        exit failure;
+    }
+}
+println "connected";

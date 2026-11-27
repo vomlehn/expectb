@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>expectb: allocation design</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+</head>
+<body>
+<h1 id="design-no-memory-allocation-while-a-script-runs">Design: no
+memory allocation while a script runs</h1>
+<p>Status: implemented, as expectb(1) and libexpectb(3) describe. This
+document gives the design and the reasons for it; the differences from
+the proposal reviewed are noted under <a
+href="#settled-in-review">Settled in review</a>.</p>
+<p>This is a way to say that expectb must not allocate memory while a
+script runs, how expectb keeps to it, and how it reports the memory it
+uses.</p>
+<h2 id="goals">Goals</h2>
+<ol type="1">
+<li>Let the person running expectb say that memory may only be allocated
+while the script is being parsed and made ready, and none once it starts
+running: <code>--mem-alloc=parsing-only</code>.</li>
+<li>In libexpectb, have every buffer a script needs allocated by the
+time <code>Expectb::new</code> returns. Where that can't be done,
+<code>Expectb::new</code> returns an error saying what would still
+allocate, before any command runs.</li>
+<li>Check the run, and fail the command that allocates, with an error
+naming its line, when an allocation happens anyway, from a bug in
+expectb or in an I/O object.</li>
+<li>Report how much memory was allocated, with <code>-v</code> at the
+end of a run, and anywhere in a script with a new command.</li>
+<li>Keep simple things simple: without the option, expectb behaves as it
+did before, and a script needs no change to run under it, as long as it
+uses only the commands that run without allocating.</li>
+</ol>
+<p>Being free of allocation while running matters for tests that must
+not pause unpredictably, for testing on systems where the allocator is
+slow or shared, and as a step towards running where there is no
+allocator at all.</p>
+<h2 id="the-option">The option</h2>
+<pre><code>--mem-alloc=any            memory may be allocated at any time (the default)
+--mem-alloc=parsing-only   memory may be allocated until the script starts
+                           running, and not after</code></pre>
+<p><strong>What "parsing" covers.</strong> Here, parsing means
+everything before the first command runs, not only reading the script.
+An expectb run goes through these steps:</p>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Allocates under <code>parsing-only</code>?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reading the command line</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Parsing and compiling the script, within
+<code>--max-match-memory</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Opening the I/O object, including DNS lookups</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Expectb::new</code>: the input buffer, the matcher, standard
+input and output's buffers</td>
+<td>yes, and this is the last</td>
+</tr>
+<tr>
+<td>Running the script, from its first command to its last</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td>Reporting the result: the final error message, the <code>-v</code>
+report</td>
+<td>yes; see <a href="#errors">Errors</a></td>
+</tr>
+</tbody>
+</table>
+<p>With <code>-n</code>, the commands are checked without running them;
+the I/O object isn't made, so it isn't checked.</p>
+<p><strong>Room for later values.</strong> A later policy could forbid
+more, for example allocation while the I/O object is opened, which would
+need DNS lookups done while the script is read. None is proposed
+now.</p>
+<h2 id="what-runs-without-allocating">What runs without allocating</h2>
+<p>The matching design, in <code>matching.md</code>, already fixed the
+largest part, the matcher's memory and the input buffer, at parse time.
+What the run used to allocate besides, and what was done about it:</p>
+<table>
+<thead>
+<tr>
+<th>Where</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Expectb::execute</code> copied the command list, to borrow it
+while running</td>
+<td>the list is kept in an <code>Rc</code>, which is cloned</td>
+</tr>
+<tr>
+<td><code>send</code> joined its pieces into a <code>Vec</code></td>
+<td>bytes written in the script are joined when it is parsed; a single
+name's bytes are written where they are</td>
+</tr>
+<tr>
+<td><code>print</code> and the others joined their text</td>
+<td>text written in the script is written a piece at a time</td>
+</tr>
+<tr>
+<td><code>if</code> copied both sides to compare them</td>
+<td>single pieces are compared where they are</td>
+</tr>
+<tr>
+<td><code>match</code> collected its tries, and their patterns, into
+<code>Vec</code>s</td>
+<td>without <code>expect_before</code> and <code>expect_after</code>,
+its own tries are used as they are, and the patterns only gathered for a
+program compiled while running</td>
+</tr>
+<tr>
+<td>standard output's and input's buffers are made the first time they
+are used</td>
+<td>they are used in <code>Expectb::new</code></td>
+</tr>
+<tr>
+<td>The <code>-v</code> and <code>-d</code> traces format each
+command</td>
+<td>not counted: the trace is expectb's output, not the script's</td>
+</tr>
+</tbody>
+</table>
+<p>These run without allocating, as expectb(1) lists them:</p>
+<ul>
+<li>every I/O object: <code>file</code>, <code>fifo</code>,
+<code>pipe</code>, <code>fd</code>, <code>stdio</code>, <code>tty</code>
+and <code>socket</code>;</li>
+<li><code>send</code> of bytes written in the script, or of a single
+name;</li>
+<li><code>print</code>, <code>println</code>, <code>eprint</code> and
+<code>eprintln</code> of text written in the script;</li>
+<li><code>expect</code> and <code>match</code> with patterns that use no
+names, with no capture and no <code>peek</code>, and, for
+<code>match</code>, no clause that calls <code>received()</code>;</li>
+<li><code>if</code> comparing single pieces; <code>loop</code> and
+<code>break</code> with no value;</li>
+<li><code>config</code> of any setting but <code>log_file</code>;</li>
+<li><code>sleep</code>, <code>exit</code>, <code>expect continue</code>,
+<code>control io</code>, <code>crc</code> and <code>memory</code>.</li>
+</ul>
+<p>These still allocate, so a script using them is refused under
+<code>parsing-only</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>assignments, captures, <code>break</code> with a value,
+<code>loop</code> with a value</td>
+<td>a value is a <code>Vec</code></td>
+</tr>
+<tr>
+<td><code>peek</code>, and a <code>match</code> whose clause calls
+<code>received()</code></td>
+<td>they keep what came</td>
+</tr>
+<tr>
+<td><code>expect</code> and <code>match</code> with names in their
+patterns</td>
+<td>the program is compiled when they run</td>
+</tr>
+<tr>
+<td><code>call</code></td>
+<td>functions return a <code>Vec</code></td>
+</tr>
+<tr>
+<td><code>send</code> and <code>print</code> of several pieces with
+names, or of values</td>
+<td>the pieces are joined or formatted</td>
+</tr>
+<tr>
+<td><code>send_tty</code>, <code>expect_tty</code>,
+<code>expect_tty_secret</code></td>
+<td>they open <code>/dev/tty</code>, and a line read is a
+<code>Vec</code></td>
+</tr>
+<tr>
+<td><code>expect_before</code>, <code>expect_after</code></td>
+<td>their tries are collected, and what came is kept</td>
+</tr>
+<tr>
+<td><code>config log_file</code></td>
+<td>it opens a file</td>
+</tr>
+</tbody>
+</table>
+<p>Making these run without allocating needs storage for each value
+whose size is known when the script is parsed, as a capture's length
+already is; see <a href="#looking-ahead-xtce-and-captures">Looking
+ahead</a>.</p>
+<p>Only allocations by Rust code are seen. Memory the C library
+allocates for itself, as <code>getaddrinfo</code> does, isn't, but the C
+calls made while running (<code>recv</code>, <code>send</code>,
+<code>poll</code>, <code>setsockopt</code>) don't allocate.</p>
+<h2 id="commands-carry-their-line">Commands carry their line</h2>
+<p>Every command records where it is in the script, so that errors and
+reports can say "the send at line 12", as the
+<code>--max-match-memory</code> error already does.</p>
+<ul>
+<li><code>Cmds::push_at</code> takes the command's line along with the
+command. The parser has it, from the token that starts the command.
+<code>Cmds::push</code> gives a line of 0, for a program that builds
+commands itself.</li>
+<li>What the command is, such as <code>send</code> or
+<code>assignment to $x</code>, is worked out from its text when it is
+added, so that naming it later allocates nothing.</li>
+</ul>
+<h2 id="the-library-interface">The library interface</h2>
+<p><strong>The policy.</strong> <code>Expectb::new</code> takes it, and
+returns a <code>Result</code>:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode rust"><code class="sourceCode rust"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">/// When libexpectb may allocate memory.</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">pub</span> <span class="kw">enum</span> MemAlloc <span class="op">{</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="co">/// At any time</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="bu">Any</span><span class="op">,</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="co">/// Only until the script starts running: everything a run needs is</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">/// allocated before its first command</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    ParsingOnly<span class="op">,</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p><strong>What can't promise.</strong> Commands and I/O objects can be
+supplied from outside libexpectb, and the library can't know whether
+those allocate. So the <code>Cmd</code> and <code>Io</code> traits each
+have a method saying so:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode rust"><code class="sourceCode rust"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co">/// Whether this runs without allocating memory, once made.</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> runs_without_allocating(<span class="op">&amp;</span><span class="kw">self</span>) <span class="op">-&gt;</span> <span class="dt">bool</span> <span class="op">{</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="cn">false</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>The default is <code>false</code>, so a command or I/O object nobody
+has checked is refused under <code>ParsingOnly</code> rather than
+trusted. A command answers for itself alone; <code>Cmd::blocks</code>
+gives the blocks of commands inside it, such as a <code>loop</code>'s or
+a <code>match</code>'s clauses, which answer for themselves.</p>
+<p><strong>The error from <code>Expectb::new</code>.</strong> Under
+<code>ParsingOnly</code>, it asks the I/O object and every command, and
+fails with all those that answer <code>false</code>:</p>
+<pre><code>expectb: --mem-alloc=parsing-only can&#39;t be kept: these would allocate
+while the script runs: the assignment to $x at line 3; the call at line 7</code></pre>
+<p><strong>Checking is for the run, not for <code>new</code>.</strong>
+<code>Expectb::new</code> itself never checks allocation: it is the last
+step of making the script ready, and allocating is what it is there for.
+Whether the run is checked is decided by which constructor made the
+<code>Expectb</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Constructor</th>
+<th>Under <code>ParsingOnly</code>, the run is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Expectb::new</code></td>
+<td>checked: every command's allocations are counted, and one that
+allocates fails</td>
+</tr>
+<tr>
+<td><code>Expectb::new_nocheck</code></td>
+<td>not checked: kept free of allocation by design, as promised by
+<code>runs_without_allocating</code>, but nothing is counted</td>
+</tr>
+</tbody>
+</table>
+<p>Both refuse what can't promise. <code>new_nocheck</code> is for
+programs that use libexpectb without installing its allocator, described
+next, as the C, C++ and Python interfaces do. Under <code>Any</code>
+there is nothing to check, and the two constructors behave alike.</p>
+<p><strong>The other languages.</strong> C and C++ give the policy in
+<code>eb_options</code>'s <code>mem_alloc</code>,
+<code>EB_MEM_ALLOC_ANY</code> or <code>EB_MEM_ALLOC_PARSING_ONLY</code>,
+and Python as <code>run(mem_alloc="any")</code> or
+<code>"parsing-only"</code>. Their runs are made with
+<code>new_nocheck</code>.</p>
+<h2 id="checking-the-run">Checking the run</h2>
+<p><code>runs_without_allocating</code> is a promise, and promises can
+be broken by a bug, or by a change inside Rust's standard library. So a
+run made by <code>Expectb::new</code> under <code>ParsingOnly</code> is
+also checked.</p>
+<p><strong>The counting allocator.</strong> libexpectb provides a global
+allocator, <code>libexpectb::alloc::Counting</code>, which passes every
+request to the system allocator and counts what it does. expectb
+installs it:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode rust"><code class="sourceCode rust"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="at">#[</span>global_allocator<span class="at">]</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">static</span> ALLOCATOR<span class="op">:</span> <span class="pp">libexpectb::alloc::</span>Counting <span class="op">=</span> <span class="pp">libexpectb::alloc::</span>Counting<span class="op">;</span></span></code></pre></div>
+<ul>
+<li><strong>What it counts:</strong> the allocations and frees made,
+their bytes, the bytes in use, and the most ever in use. These serve the
+check and the <a href="#reporting-memory">reports</a>.</li>
+<li><strong>Only the running thread is counted.</strong> The counts are
+thread-local, with constant initialisers and no destructor, so keeping
+them doesn't allocate either. expectb runs a script on one thread. Other
+threads, such as the test harness's, aren't counted.</li>
+<li><strong>The cost</strong> is a few thread-local additions for each
+allocation and free.</li>
+<li><strong>Knowing it is installed.</strong> The allocator sets a flag
+the first time it is used, which in any real program is long before a
+script runs. <code>execute</code> reads the flag, so finding out
+allocates nothing.</li>
+</ul>
+<p><strong>If the allocator isn't installed,</strong> a checked run
+can't be checked, so <code>execute</code> fails before the first
+command, and says what to do:</p>
+<pre><code>expectb: the run can&#39;t be checked: install libexpectb::alloc::Counting
+as the global allocator, or make the Expectb with new_nocheck</code></pre>
+<p><strong>Checked after every command.</strong>
+<code>Cmds::execute</code> reads the count of allocations after each
+command. If it has gone up, the run stops with an error naming the
+command and its line. A command inside a <code>loop</code> or a
+<code>match</code> is named, not the <code>loop</code> or
+<code>match</code> around it:</p>
+<pre><code>expectb: under --mem-alloc=parsing-only, the send at line 12 allocated
+48 bytes in 2 allocations while the script ran</code></pre>
+<p>The count is read after the <code>-v</code> or <code>-d</code> trace
+of the command is written, so the trace isn't counted against it.</p>
+<p>The allocation itself does happen: an allocator can't fail one
+without Rust aborting the process. What a checked run guarantees is that
+an allocation never goes unnoticed, and that the script stops at the
+command that made it.</p>
+<p><strong>expectb always checks.</strong> It installs the allocator, so
+it makes its <code>Expectb</code> with <code>new</code>, and has no
+option to turn the check off.</p>
+<h2 id="reporting-memory">Reporting memory</h2>
+<p>The counting allocator keeps counts under either policy, so memory
+can be reported whether or not allocation is limited.</p>
+<p><strong>With <code>-v</code>,</strong> expectb reports at the end of
+the run, whether the script succeeds or fails:</p>
+<pre><code>expectb: memory: 177647 bytes in 1061 allocations before the run, none
+while it ran; 43534 bytes in use, at most 54760</code></pre>
+<p>Under <code>any</code>, the "while it ran" figure is whatever was
+allocated, for example "1043 bytes in 6 allocations while it ran". This
+goes with the <code>--max-match-memory</code> report that
+<code>-v</code> gives after the parse.</p>
+<p><strong>Anywhere in a script,</strong> the <code>memory</code>
+command reports the same counts, at the point where it runs:</p>
+<pre><code>memory;</code></pre>
+<p>It writes one line on stderr, naming its own line, and reports the
+counts so far:</p>
+<pre><code>expectb: memory at line 12: 177647 bytes in 1061 allocations before the
+run, none since; 43534 bytes in use, at most 54760</code></pre>
+<ul>
+<li>It takes no arguments, so it is as simple to use as
+<code>break</code>.</li>
+<li>It allocates nothing, so it can be used under
+<code>parsing-only</code>.</li>
+<li>Put inside a <code>loop</code>, it shows whether memory use grows
+from one iteration to the next.</li>
+<li>Without the counting allocator, as in a program using
+<code>new_nocheck</code>, it says that memory isn't being counted.</li>
+</ul>
+<h2 id="errors">Errors</h2>
+<p>A run can end with an error, and its message is formatted after the
+command fails. A command that fails isn't checked: its error, such as an
+<code>expect</code> that timed out, holds the pattern as text and the
+bytes looked at, and building it allocates. Since the run stops there,
+that allocation can't upset a later command. The error and the
+<code>-v</code> report are written to stderr, which isn't buffered.</p>
+<p>Making the error path allocation-free too, by holding the pattern by
+<code>Rc</code> and the tail of the input in a fixed array, was proposed
+and left for later.</p>
+<p>A panic allocates its message. A panic during the run is a bug in
+expectb, and ends the run anyway, so it isn't checked.</p>
+<h2 id="looking-ahead-xtce-and-captures">Looking ahead: XTCE and
+captures</h2>
+<p>This fits the decisions already made for captures and for XTCE:</p>
+<ul>
+<li>A captured match is kept whole, and its storage can be sized at
+parse time, from the pattern's maximum length. Allocating it in
+<code>Expectb::new</code>, and keeping values in storage of their own
+sized the same way, is what would let assignments, captures and
+<code>peek</code> run without allocating.</li>
+<li>XTCE sizes that come from other fields, such as length fields, need
+a maximum known at parse time for the same reason. A size with no
+maximum makes <code>runs_without_allocating</code> answer
+<code>false</code> for that command, so the script still runs under
+<code>any</code>, and is refused, with the reason and the line, under
+<code>parsing-only</code>.</li>
+<li><code>memory;</code> is a plain keyword, and names keep their
+<code>$</code> sigil, so it doesn't take a name XTCE might want.</li>
+</ul>
+<h2 id="implementation">Implementation</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it has</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>libexpectb/src/alloc.rs</code></td>
+<td><code>MemAlloc</code>; the <code>Counting</code> allocator, its
+thread-local counts and its installed flag; reading the counts and
+writing a report</td>
+</tr>
+<tr>
+<td><code>libexpectb/src/lib.rs</code></td>
+<td><code>Expectb::new</code> and <code>new_nocheck</code>, which take a
+<code>MemAlloc</code> and return a <code>Result</code>;
+<code>execute</code>, which keeps the commands in an <code>Rc</code> and
+fails a checked run without the allocator; the check after each command;
+the memory report; the new error variants</td>
+</tr>
+<tr>
+<td><code>libexpectb/src/cmd.rs</code></td>
+<td><code>Cmd::runs_without_allocating</code> and
+<code>Cmd::blocks</code>; each command's line and what it is, kept by
+<code>Cmds</code>; <code>Cmds::execute</code> checking each command; the
+<code>Memory</code> command; the paths of <code>send</code>,
+<code>print</code>, <code>if</code> and <code>match</code> that don't
+allocate</td>
+</tr>
+<tr>
+<td><code>libexpectb/src/value.rs</code></td>
+<td>comparing single pieces, and a value's bytes when it is written in
+the script</td>
+</tr>
+<tr>
+<td><code>libexpectb/src/io.rs</code>, <code>socket.rs</code>,
+<code>fdio.rs</code></td>
+<td><code>Io::runs_without_allocating</code>, <code>true</code> for
+every I/O object</td>
+</tr>
+<tr>
+<td><code>libexpectb/src/lexer.rs</code>,
+<code>parser.lalrpop</code></td>
+<td>the <code>memory</code> keyword and command; each command's line
+passed to <code>Cmds::push_at</code></td>
+</tr>
+<tr>
+<td><code>libexpectb/capi</code>, <code>libexpectb/python</code></td>
+<td><code>mem_alloc</code> in <code>eb_options</code> and in
+<code>run()</code></td>
+</tr>
+<tr>
+<td><code>expectb-cmd/src/main.rs</code></td>
+<td><code>--mem-alloc</code>, the global allocator, the <code>-n</code>
+check, and the <code>-v</code> report</td>
+</tr>
+<tr>
+<td>Tests</td>
+<td>a command that promises not to allocate and does, caught with its
+line; refusal by <code>new</code>, by <code>-n</code> and in C and
+Python; a checked run on a file; <code>memory;</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="settled-in-review">Settled in review</h2>
+<ul>
+<li>The option is <code>--mem-alloc</code>, with the values
+<code>any</code>, the default, and <code>parsing-only</code>. "Parsing"
+means everything before the first command runs.</li>
+<li>An allocation while a checked run is running fails the command that
+made it, with an error; the process isn't aborted.</li>
+<li><code>Expectb::new</code> takes the policy and returns a
+<code>Result</code>. It doesn't check allocation itself. A run is
+checked unless the <code>Expectb</code> was made with
+<code>new_nocheck</code>.</li>
+<li>Every command carries its line in the script. A column, which the
+proposal had in a <code>Location</code>, isn't kept.</li>
+<li><code>-v</code> reports the memory allocated, and the
+<code>memory</code> command reports it anywhere in a script.</li>
+<li>The default stays <code>any</code>, even though every I/O object and
+the most used commands now run without allocating, since assignments and
+captures don't yet.</li>
+<li>The command is <code>memory;</code>.</li>
+<li>expectb has no option to run unchecked; <code>new_nocheck</code> is
+for programs without the counting allocator.</li>
+<li>The traces of <code>-v</code> and <code>-d</code>, and the error of
+a command that fails, aren't counted.</li>
+</ul>
+</body>
+</html>

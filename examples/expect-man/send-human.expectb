@@ -1,0 +1,37 @@
+# From the "send" command in expect(1). send -h sends like a person
+# typing, with random delays set by send_human: an average delay between
+# characters, a longer one at word boundaries, a variability, and a
+# minimum and a maximum. A fast and consistent typist:
+#
+#     set send_human {.1 .3 1 .05 2}
+#     send -h "I'm hungry.  Let's do lunch."
+#
+# and one after a hangover:
+#
+#     set send_human {.4 .4 .2 .5 100}
+#     send -h "Goodd party lash night!"
+#
+# expectb has no send -h yet: send human is to come, taking a value of
+# several elements once XTCE values give them. Until then the nearest it
+# comes is sending a piece at a time with a sleep between, with fixed
+# delays rather than random ones. Here each word is a piece.
+
+send "I'm ";
+sleep 0.3;
+send "hungry.  ";
+sleep 0.3;
+send "Let's ";
+sleep 0.3;
+send "do ";
+sleep 0.3;
+send "lunch.\r";
+
+sleep 1;
+
+send "Goodd ";
+sleep 0.9;
+send "party ";
+sleep 0.9;
+send "lash ";
+sleep 0.9;
+send "night!\r";

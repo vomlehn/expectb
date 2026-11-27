@@ -21,8 +21,13 @@ import sys
 PUNCTUATION = {
 	"Bar":			"|",
 	"Colon":		":",
+	"Comma":		",",
 	"Dash":			"-",
+	"Dollar":		"$",
 	"Dot":			".",
+	"EqEq":			"==",
+	"Equals":		"=",
+	"NotEq":		"!=",
 	"HexStringStart":	"[",
 	"LBrace":		"{",
 	"LParen":		"(",
@@ -47,8 +52,10 @@ LEXICAL = {
 	"Float":	("number", "decimal number, such as 2, 0.5 or 1e-3"),
 	"Repeat":	("repeat", '"{" n [ "," [ m ] ] "}", with no spaces'),
 	"RepeatLazy":	("lazy-repeat", 'repeat "?", with no space'),
-	"Integer":	("integer", "decimal digits"),
-	"Id":		("id", "letter followed by letters and digits"),
+	"Integer":	("hex-number", '"0x" followed by hex digits'),
+	"Id":		("word", "letter or _ followed by letters, digits and _"),
+	"Name":		("name", '"$" followed by a letter or _, then letters, '
+			 'digits and _'),
 }
 
 # White space or a // comment

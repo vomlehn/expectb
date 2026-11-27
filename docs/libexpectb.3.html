@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html>
 <!-- This is an automatically generated file.  Do not edit.
-   t
-   This is the man page for bexpectb crate.
+   This is the man page for libexpectb, the library expectb(1) is built
+   on, as used from Rust, C, C++ and Python.
    This document uses the mdoc macros
  -->
 <head>
@@ -32,50 +32,367 @@
 <div class="manual-text">
 <section class="Sh">
 <h1 class="Sh" id="NAME"><a class="permalink" href="#NAME">NAME</a></h1>
-<p class="Pp"><code class="Nm">libexpectb</code> &#x2014; <span class="Nd">Crate
-    implementing the commands used for the expectb(1) utility</span></p>
+<p class="Pp"><code class="Nm">libexpectb</code> &#x2014; <span class="Nd">run
+    expectb scripts from Rust, C, C++ and Python</span></p>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="SYNOPSIS"><a class="permalink" href="#SYNOPSIS">SYNOPSIS</a></h1>
+<section class="Ss">
+<h2 class="Ss" id="C_and_C++"><a class="permalink" href="#C_and_C++">C and
+  C++</a></h2>
+<p class="Pp"><code class="In">#include
+    &lt;<a class="In">expectb.h</a>&gt;</code></p>
+<p class="Pp">Link with
+  <code class="Fl">-l</code><var class="Ar">expectb</var>.</p>
+<p class="Pp">
+  <br/>
+  <var class="Ft">void</var>
+  <br/>
+  <code class="Fn">eb_options_init</code>(<var class="Fa" style="white-space: nowrap;">eb_options
+    *options</var>);</p>
+<p class="Pp"><var class="Ft">eb_script *</var>
+  <br/>
+  <code class="Fn">eb_script_parse</code>(<var class="Fa" style="white-space: nowrap;">const
+    char *text</var>, <var class="Fa" style="white-space: nowrap;">int64_t
+    max_match_memory</var>);</p>
+<p class="Pp"><var class="Ft">void</var>
+  <br/>
+  <code class="Fn">eb_parse_options_init</code>(<var class="Fa" style="white-space: nowrap;">eb_parse_options
+    *options</var>);</p>
+<p class="Pp"><var class="Ft">eb_script *</var>
+  <br/>
+  <code class="Fn">eb_script_parse_with</code>(<var class="Fa" style="white-space: nowrap;">const
+    char *text</var>, <var class="Fa" style="white-space: nowrap;">const
+    eb_parse_options *options</var>,
+    <var class="Fa" style="white-space: nowrap;">const eb_variable
+    *variables</var>, <var class="Fa" style="white-space: nowrap;">size_t
+    count</var>);</p>
+<p class="Pp"><var class="Ft">const char *</var>
+  <br/>
+  <code class="Fn">eb_script_warnings</code>(<var class="Fa" style="white-space: nowrap;">const
+    eb_script *script</var>);</p>
+<p class="Pp"><var class="Ft">uint64_t</var>
+  <br/>
+  <code class="Fn">eb_script_match_memory</code>(<var class="Fa" style="white-space: nowrap;">const
+    eb_script *script</var>);</p>
+<p class="Pp"><var class="Ft">void</var>
+  <br/>
+  <code class="Fn">eb_script_free</code>(<var class="Fa" style="white-space: nowrap;">eb_script
+    *script</var>);</p>
+<p class="Pp"><var class="Ft">int</var>
+  <br/>
+  <code class="Fn">eb_run</code>(<var class="Fa" style="white-space: nowrap;">const
+    eb_script *script</var>, <var class="Fa" style="white-space: nowrap;">const
+    char *io</var>, <var class="Fa" style="white-space: nowrap;">const char
+    *const *args</var>, <var class="Fa" style="white-space: nowrap;">size_t
+    nargs</var>, <var class="Fa" style="white-space: nowrap;">const eb_options
+    *options</var>);</p>
+<p class="Pp"><var class="Ft">const char *</var>
+  <br/>
+  <code class="Fn">eb_error</code>(<var class="Fa" style="white-space: nowrap;">void</var>);</p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="Python"><a class="permalink" href="#Python">Python</a></h2>
+<div class="Bd Li">
+<pre>import expectb
+script = expectb.Script(text, max_match_memory=65536, variables=None,
+                        overrides=&quot;allow&quot;)
+ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
+                log_user=True, verbose=False, interact=False,
+                mem_alloc=&quot;any&quot;)</pre>
+</div>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="Rust"><a class="permalink" href="#Rust">Rust</a></h2>
+<div class="Bd Li">
+<pre>use libexpectb::{io, parse, Ending, Expectb};</pre>
+</div>
+</section>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="DESCRIPTION"><a class="permalink" href="#DESCRIPTION">DESCRIPTION</a></h1>
-<p class="Pp">Libexpect is a Rust crate implementing actions required to
-    implement the expectb(1) utility. However, because it exposes the
-    definitions expectb uses, it can be extended beyond the specific user
-    implementation expectb provides.</p>
+<p class="Pp"><code class="Nm">libexpectb</code> is the library
+    <a class="Xr" href="expectb.1.html">expectb(1)</a> is built on. It runs
+    expectb scripts, which hold a conversation over an I/O object, following
+    <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>. A program parses a script
+    once and runs it as often as it likes, each time on an I/O object written as
+    on expectb's command line, such as
+    &#x2018;<code class="Li">socket:inet,stream,tcp</code>&#x2019; with the
+    argument &#x2018;<code class="Li">127.0.0.1:9999</code>&#x2019;, or
+    &#x2018;<code class="Li">tty:115200:8n1</code>&#x2019; with
+    &#x2018;<code class="Li">/dev/ttyUSB0</code>&#x2019;. Scripts and I/O
+    objects are described in
+  <a class="Xr" href="expectb.1.html">expectb(1)</a>.</p>
+<p class="Pp">The library is written in Rust. C and C++ use it through one
+    header, <code class="In">&lt;<a class="In">expectb.h</a>&gt;</code>, whose
+    declarations compile as both C11 and C++; for C++ the same header adds
+    classes over them. Python uses it through the
+    <code class="Li">expectb</code> package. Every language gets the same
+    operations, and the same results.</p>
+<section class="Ss">
+<h2 class="Ss" id="Running_a_script"><a class="permalink" href="#Running_a_script">Running
+  a script</a></h2>
+<dl class="Bl-tag">
+  <dt>Parsing</dt>
+  <dd>The whole script is parsed, and every error found, before anything runs.
+      The memory its expect and match commands need is worked out as it is
+      parsed; a script that needs more than
+      <var class="Fa">max_match_memory</var> bytes is an error giving the amount
+      needed.</dd>
+  <dt>Variables</dt>
+  <dd>A program gives a script what it needs to know, such as a host to log in
+      to, as variables: each a name, which the script writes with a
+      &#x2018;<code class="Li">$</code>&#x2019; in front, and a value of the
+      same kinds a variable the script sets itself holds. The script starts as
+      if it had set them, in a block around its own, so a script that sets one
+      overrides it. <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> gives a
+      script its command line as <var class="Va">$argv</var>; expectb scripts
+      have no built-in arguments, and get them this way instead.</dd>
+  <dt>Overriding</dt>
+  <dd>Binding a name in a block inside one where it is already bound, as a
+      variable given to the script is, overrides it until the inner block ends.
+      That is allowed; the parse options can instead make it a warning, given
+      with the parsed script, or an error.</dd>
+  <dt>Running</dt>
+  <dd>The I/O object is opened, the script is run on it, and the I/O object is
+      closed when the script ends. A script succeeds when it runs to its end, or
+      runs <code class="Ic">exit success</code>; <code class="Ic">exit
+      failure</code> gives a result of its own, not an error. An
+      <code class="Ic">exit</code> never ends the calling program.</dd>
+  <dt>Options</dt>
+  <dd>The settings are those of expectb's command line options: the read size
+      (<code class="Fl">-m</code>), the timeout (<code class="Fl">-t</code>),
+      the most reads one command may issue (<code class="Fl">-r</code>), whether
+      what is read is copied to standard output
+      (<code class="Ic">log_user</code>), whether each command is printed on
+      standard error (<code class="Fl">-v</code>), and whether the terminal is
+      connected to the I/O object once the script has run to its end
+      (<code class="Fl">--interact</code>). The defaults are expectb's, which
+      are <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s: a ten-second
+      timeout and no limit on reads.</dd>
+</dl>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="C"><a class="permalink" href="#C">C</a></h2>
+<p class="Pp"><a class="permalink" href="#eb_options_init"><code class="Fn" id="eb_options_init">eb_options_init</code></a>()
+    sets an <var class="Vt">eb_options</var> to the defaults; its fields are
+    <var class="Va">read_size</var> (0 for the I/O object's default),
+    <var class="Va">timeout</var> (seconds, negative for none),
+    <var class="Va">max_retries</var> (negative for none),
+    <var class="Va">log_user</var>, <var class="Va">verbose</var>,
+    <var class="Va">interact</var> and <var class="Va">mem_alloc</var>.</p>
+<p class="Pp" id="eb_script_parse"><a class="permalink" href="#eb_script_parse"><code class="Fn">eb_script_parse</code></a>()
+    parses a script; <var class="Fa">max_match_memory</var> is 0 for expectb's
+    default of 64K, or negative for no limit.
+    <a class="permalink" href="#eb_script_parse_with"><code class="Fn" id="eb_script_parse_with">eb_script_parse_with</code></a>()
+    parses one with <var class="Fa">options</var>, or the defaults if it is
+    <code class="Dv">NULL</code>, that starts with the
+    <var class="Fa">count</var> <var class="Fa">variables</var>.
+    <a class="permalink" href="#eb_parse_options_init"><code class="Fn" id="eb_parse_options_init">eb_parse_options_init</code></a>()
+    sets an <var class="Vt">eb_parse_options</var> to the defaults; its fields
+    are <var class="Va">max_match_memory</var>, as above, and
+    <var class="Va">overrides</var>: <code class="Dv">EB_OVERRIDES_ALLOW</code>,
+    the default, <code class="Dv">EB_OVERRIDES_WARN</code> or
+    <code class="Dv">EB_OVERRIDES_ERROR</code>. An
+    <var class="Vt">eb_variable</var> has a <var class="Va">name</var>, with or
+    without its &#x2018;<code class="Li">$</code>&#x2019;, and an
+    <var class="Vt">eb_value</var>, whose <var class="Va">kind</var> is
+    <code class="Dv">EB_VALUE_BYTES</code>, with <var class="Va">bytes</var> and
+    <var class="Va">len</var>; <code class="Dv">EB_VALUE_NUMBER</code>, with
+    <var class="Va">number</var>; <code class="Dv">EB_VALUE_NONE</code>; or
+    <code class="Dv">EB_VALUE_NOMATCH</code>,
+    <code class="Dv">EB_VALUE_TIMEOUT</code> or
+    <code class="Dv">EB_VALUE_EOF</code>, with the bytes received before. The
+    values are copied.
+    <a class="permalink" href="#eb_script_warnings"><code class="Fn" id="eb_script_warnings">eb_script_warnings</code></a>()
+    gives the warnings parsing gave, one to a line, or an empty string.
+    <a class="permalink" href="#eb_script_match_memory"><code class="Fn" id="eb_script_match_memory">eb_script_match_memory</code></a>()
+    gives the memory the script's matching needs, and
+    <a class="permalink" href="#eb_script_free"><code class="Fn" id="eb_script_free">eb_script_free</code></a>()
+    frees it.</p>
+<p class="Pp" id="eb_run"><a class="permalink" href="#eb_run"><code class="Fn">eb_run</code></a>()
+    runs a script on the I/O object <var class="Fa">io</var>, with its
+    <var class="Fa">nargs</var> arguments <var class="Fa">args</var>, and
+    <var class="Fa">options</var>, or the defaults if
+    <var class="Fa">options</var> is <code class="Dv">NULL</code>. A script may
+    be run any number of times, and is unchanged by running.</p>
+<p class="Pp" id="eb_error"><a class="permalink" href="#eb_error"><code class="Fn">eb_error</code></a>()
+    gives the message of the latest error on the calling thread, valid until the
+    next call on that thread that fails. No Rust panic unwinds into C: a panic
+    inside the library is reported as an error.</p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="C++"><a class="permalink" href="#C++">C++</a></h2>
+<p class="Pp">The same header gives, in the namespace
+    <code class="Li">expectb</code>, the class <var class="Vt">Script</var>,
+    which parses a script when it is made, optionally with a vector of
+    <var class="Vt">Variable</var> and an
+    <var class="Vt">eb_parse_options</var>, frees it when it is destroyed, and
+    has
+    <a class="permalink" href="#run"><code class="Fn" id="run">run</code></a>()
+    and
+    <a class="permalink" href="#warnings"><code class="Fn" id="warnings">warnings</code></a>();
+    <var class="Vt">Variable</var>, made with
+    <a class="permalink" href="#Variable::bytes"><code class="Fn" id="Variable::bytes">Variable::bytes</code></a>(),
+    <a class="permalink" href="#Variable::number"><code class="Fn" id="Variable::number">Variable::number</code></a>()
+    or
+    <a class="permalink" href="#Variable::none"><code class="Fn" id="Variable::none">Variable::none</code></a>();
+    <var class="Vt">Options</var>, an <var class="Vt">eb_options</var> with the
+    defaults; and <var class="Vt">Error</var>, derived from
+    <var class="Vt">std::runtime_error</var>, thrown with the message of any
+    error.</p>
+<div class="Bd Pp Bd-indent Li">
+<pre>expectb::Script script(&quot;expect \&quot;login: \&quot;; send \&quot;admin\r\&quot;;&quot;);
+bool ok = script.run(&quot;socket:inet,stream,tcp&quot;, {&quot;device:23&quot;});</pre>
+</div>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="Python~2"><a class="permalink" href="#Python~2">Python</a></h2>
+<p class="Pp"><var class="Vt">expectb.Script</var> parses a script, raising
+    <var class="Vt">expectb.Error</var> if it doesn't parse;
+    <var class="Fa">max_match_memory</var> is <code class="Dv">None</code> for
+    no limit. <var class="Fa">variables</var> is a dict from each variable's
+    name to its value: bytes or a str, as bytes; an int or a float, as a number;
+    or <code class="Dv">None</code>. <var class="Fa">overrides</var> is
+    &quot;allow&quot;, &quot;warn&quot; or &quot;error&quot;. Its
+    <var class="Va">match_memory</var> attribute is the memory its matching
+    needs, <var class="Va">warnings</var> the warnings parsing gave, and its
+    <code class="Fn">run</code>() method runs it, returning
+    <code class="Dv">True</code> or <code class="Dv">False</code> and raising
+    <var class="Vt">expectb.Error</var> for any other error.
+    <code class="Fn">run</code>() holds the global interpreter lock while the
+    script runs.</p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="Rust~2"><a class="permalink" href="#Rust~2">Rust</a></h2>
+<p class="Pp"><a class="permalink" href="#libexpectb::parse::compile_with_limit"><code class="Fn" id="libexpectb::parse::compile_with_limit">libexpectb::parse::compile_with_limit</code></a>()
+    parses a script into its commands, and
+    <a class="permalink" href="#libexpectb::parse::compile_with_options"><code class="Fn" id="libexpectb::parse::compile_with_options">libexpectb::parse::compile_with_options</code></a>()
+    parses one with a <var class="Vt">CompileOptions</var>, holding the memory
+    limit and an <var class="Vt">Overrides</var>, and variables, each a name and
+    a <var class="Vt">libexpectb::value::Value</var>, the type a script's own
+    variables hold, patterns included, giving a <var class="Vt">Compiled</var>
+    with the commands, the memory budget and the warnings;
+    <a class="permalink" href="#libexpectb::io::open"><code class="Fn" id="libexpectb::io::open">libexpectb::io::open</code></a>()
+    opens an I/O object, and <code class="Fn">Expectb::new</code>() then
+    <a class="permalink" href="#execute"><code class="Fn" id="execute">execute</code></a>()
+    runs them, returning an <var class="Vt">Ending</var>:
+    <code class="Dv">Completed</code>, or <code class="Dv">Exited</code> with
+    the status of an <code class="Ic">exit</code>.</p>
+<p class="Pp" id="Expectb::new"><a class="permalink" href="#Expectb::new"><code class="Fn">Expectb::new</code></a>()
+    takes a <var class="Vt">libexpectb::alloc::MemAlloc</var>, and returns a
+    <var class="Vt">Result</var>. With
+    <code class="Dv">MemAlloc::ParsingOnly</code>, nothing may be allocated once
+    the script starts running, as expectb's
+    <code class="Fl">--mem-alloc</code>=<code class="Cm">parsing-only</code>
+    says: it fails, naming them, if the I/O object or any command can't run
+    without allocating. The run is then checked against the counts of
+    <var class="Vt">libexpectb::alloc::Counting</var>, which a program installs
+    as its global allocator:</p>
+<div class="Bd Pp Bd-indent Li">
+<pre>#[global_allocator]
+static ALLOCATOR: libexpectb::alloc::Counting =
+    libexpectb::alloc::Counting;</pre>
+</div>
+<p class="Pp" id="Expectb::new_nocheck">A command that allocates stops the run
+    with <code class="Dv">ExpectbExecutorError::Allocated</code>, naming it and
+    its line, and a checked run without the allocator fails with
+    <code class="Dv">NotCounting</code> before its first command.
+    <a class="permalink" href="#Expectb::new_nocheck"><code class="Fn">Expectb::new_nocheck</code></a>()
+    makes an <var class="Vt">Expectb</var> whose run isn't checked, for a
+    program that doesn't install the allocator.
+    <a class="permalink" href="#Expectb::write_memory_report"><code class="Fn" id="Expectb::write_memory_report">Expectb::write_memory_report</code></a>()
+    writes the counts, as the <code class="Ic">memory</code> command does. In C,
+    C++ and Python the policy is <var class="Va">mem_alloc</var>:
+    <code class="Dv">EB_MEM_ALLOC_ANY</code> or
+    <code class="Dv">EB_MEM_ALLOC_PARSING_ONLY</code> in
+    <var class="Vt">eb_options</var>, and &quot;any&quot; or
+    &quot;parsing-only&quot; for <code class="Fn">run</code>(); those runs are
+    made with
+    <a class="permalink" href="#new_nocheck"><code class="Fn" id="new_nocheck">new_nocheck</code></a>(),
+    since such programs don't install the allocator.</p>
+</section>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="RETURN_VALUES"><a class="permalink" href="#RETURN_VALUES">RETURN
+  VALUES</a></h1>
+<p class="Pp"><code class="Fn">eb_script_parse</code>() returns
+    <code class="Dv">NULL</code> on an error. <code class="Fn">eb_run</code>()
+    returns <code class="Dv">EB_OK</code> if the script succeeded,
+    <code class="Dv">EB_FAILURE</code> if it ran <code class="Ic">exit
+    failure</code>, and <code class="Dv">EB_ERROR</code> if the I/O object
+    couldn't be opened or a command failed. After an error,
+    <code class="Fn">eb_error</code>() gives its message.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="EXAMPLES"><a class="permalink" href="#EXAMPLES">EXAMPLES</a></h1>
+<p class="Pp">In C:</p>
+<div class="Bd Pp Bd-indent Li">
+<pre>const char *args[] = { &quot;127.0.0.1:9999&quot; };
+eb_script *script =
+	eb_script_parse(&quot;send \&quot;hello\r\n\&quot;; expect \&quot;HELLO\&quot;;&quot;, 0);
+int status;
+
+if (!script) {
+	fprintf(stderr, &quot;%s\n&quot;, eb_error());
+	return -1;
+}
+status = eb_run(script, &quot;socket:inet,dgram,udp&quot;, args, 1, NULL);
+if (status == EB_ERROR)
+	fprintf(stderr, &quot;%s\n&quot;, eb_error());
+eb_script_free(script);</pre>
+</div>
+<p class="Pp">Giving a script a variable, in C:</p>
+<div class="Bd Pp Bd-indent Li">
+<pre>eb_variable host = { &quot;host&quot;, { EB_VALUE_BYTES, &quot;router1&quot;, 7, 0 } };
+eb_script *script = eb_script_parse_with(
+	&quot;expect \&quot;login: \&quot;; send $host \&quot;\r\&quot;;&quot;, NULL, &amp;host, 1);</pre>
+</div>
+<p class="Pp">In Python:</p>
+<div class="Bd Pp Bd-indent Li">
+<pre>import expectb
+
+login = expectb.Script('expect &quot;login: &quot;; send $user &quot;\r&quot;;',
+                       variables={&quot;user&quot;: &quot;admin&quot;})
+
+script = expectb.Script('send &quot;hello\r\n&quot;; expect &quot;HELLO&quot;;')
+try:
+    ok = script.run(&quot;socket:inet,dgram,udp&quot;, [&quot;127.0.0.1:9999&quot;])
+except expectb.Error as e:
+    print(e)</pre>
+</div>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="SEE_ALSO"><a class="permalink" href="#SEE_ALSO">SEE
   ALSO</a></h1>
-<p class="Pp"><a class="Xr" href="expectb.1.html">expectb(1)</a></p>
-</section>
-<section class="Sh">
-<h1 class="Sh" id="RETURN_VALUE"><a class="permalink" href="#RETURN_VALUE">RETURN
-  VALUE</a></h1>
-</section>
-<section class="Sh">
-<h1 class="Sh" id="FUTURE_ENHANCEMENTS"><a class="permalink" href="#FUTURE_ENHANCEMENTS">FUTURE
-  ENHANCEMENTS</a></h1>
-<p class="Pp">See expectb(1)</p>
-</section>
-<section class="Sh">
-<h1 class="Sh" id="AUTHOR"><a class="permalink" href="#AUTHOR">AUTHOR</a></h1>
-<p class="Pp"><span class="An">David VomLehn</span></p>
+<p class="Pp"><a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>,
+    <a class="Xr" href="expectb.1.html">expectb(1)</a></p>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="HISTORY"><a class="permalink" href="#HISTORY">HISTORY</a></h1>
-<p class="Pp">Libexpectb is based on concepts from the expect(1) command.</p>
+<p class="Pp"><code class="Nm">libexpectb</code> is based on concepts from the
+    <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> command.</p>
+</section>
+<section class="Sh">
+<h1 class="Sh" id="AUTHORS"><a class="permalink" href="#AUTHORS">AUTHORS</a></h1>
+<p class="Pp"><span class="An">David VomLehn</span></p>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="COPYRIGHT"><a class="permalink" href="#COPYRIGHT">COPYRIGHT</a></h1>
 <p class="Pp">Copyright 2024-2026 David VomLehn. Licensed under either of the
     Apache License, Version 2.0, or the MIT license, at your option.</p>
 </section>
+<section class="Sh">
+<h1 class="Sh" id="BUGS"><a class="permalink" href="#BUGS">BUGS</a></h1>
+<p class="Pp">Functions a program gives scripts to call, with the
+    <code class="Ic">call</code> statement, and statements built in the program
+    rather than parsed from text, are designed, in the expectb design documents,
+    but not yet implemented.</p>
+</section>
 </div>
 <table class="foot">
   <tr>
-    <td class="foot-date">July 4, 2022</td>
+    <td class="foot-date">November 27, 2026</td>
     <td class="foot-os">Linux</td>
   </tr>
 </table>

@@ -1,0 +1,73 @@
+# From the "expect" command in expect(1), part of a fragment that
+# automates rlogin. exp_continue saves writing a second expect to look
+# for the prompt again after rlogin asks for a password:
+#
+#     expect {
+#         Password: {
+#             stty -echo
+#             send_user "password (for $user) on $host: "
+#             expect_user -re "(.*)\n"
+#             send_user "\n"
+#             send "$expect_out(1,string)\r"
+#             stty echo
+#             exp_continue
+#         } incorrect {
+#             send_user "invalid password or account\n"
+#             exit
+#         } timeout {
+#             send_user "connection to $host timed out\n"
+#             exit
+#         } eof {
+#             send_user \
+#                 "connection to host failed: $expect_out(buffer)"
+#             exit
+#         } -re $prompt
+#     }
+#
+# Here the other end is a shell, which run-on-pty starts on a
+# pseudo-terminal, as expect(1) spawns rlogin, and gives expectb as
+# "fd 3", and the host and user are given as variables:
+#
+#     run-on-pty fake-login -- expectb --var host=HOST --var user=USER \
+#         rlogin.expectb fd 3
+#
+# fake-login's password is "secret". With
+# "expect-man --interact rlogin", the shell is handed to the terminal
+# once logged in, as with interact.
+#
+# How the expectb version differs:
+# - expectb's messages to the person, and what it reads from them, go
+#   through /dev/tty, as expect(1)'s send_tty and expect_tty do, not
+#   standard output and input, which can be anything; so send_user is
+#   send_tty here.
+# - Reading the password, with echo off, is the one statement
+#   expect_tty_secret.
+# - In the eof clause, call received() gives what the match took in,
+#   which expect(1) holds in $expect_out(buffer).
+
+$prompt = pattern ( "%" | "#" | "$" ) " " $;
+
+match {
+    try .*? "Password:" {
+        $password = expect_tty_secret "password (for " text($user) ") on "
+            text($host) ": ";
+        send $password "\r";
+        expect continue;
+    }
+    try .*? "incorrect" {
+        send_tty "invalid password or account\n";
+        exit success;
+    }
+    try .*? $prompt {
+    }
+    timeout {
+        send_tty "connection to " text($host) " timed out\n";
+        exit success;
+    }
+    eof {
+        $got = call received();
+        send_tty "connection to host failed: " text($got);
+        exit success;
+    }
+}
+println "logged in";

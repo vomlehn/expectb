@@ -1,0 +1,20 @@
+# From the "send" command in expect(1). It is best to expect something
+# before the first send, so that the process has started. When there is
+# no prompt, a delay will do:
+#
+#     # To avoid giving hackers hints on how to break in,
+#     # this system does not prompt for an external password.
+#     # Wait for 5 seconds for exec to complete
+#     spawn telnet very.secure.gov
+#     sleep 5
+#     send password\r
+#
+# expectb's connection is the I/O object given on the command line, such
+# as socket:inet,stream,tcp very.secure.gov:23. Rather than write the
+# password in the script, this asks for it on the terminal, with echo
+# off, as expect(1)'s scripts do with stty -echo and expect_user. The
+# sleep and the send are the same.
+
+$password = expect_tty_secret "Password for very.secure.gov: ";
+sleep 5;
+send $password "\r";

@@ -1,0 +1,46 @@
+# From the "expect" command in expect(1), with glob-style patterns:
+#
+#     expect {
+#         busy               {puts busy\n ; exp_continue}
+#         failed             abort
+#         "invalid password" abort
+#         timeout            abort
+#         connected
+#     }
+#
+# Look for a successful connection. "busy" is reported and waited past,
+# "failed", "invalid password" and a timeout give up ("abort is presumed
+# to be a procedure defined elsewhere"), and "connected" ends the expect.
+#
+# How the expectb version differs:
+# - exp_continue is written expect continue.
+# - expectb has no procedures, so abort is written out as an error
+#   message and exit failure.
+# - expect(1) patterns are unanchored: they can match anywhere in the
+#   buffer. expectb patterns start at the first unconsumed byte, so each
+#   try starts with ".*?" to search, as expect(1) does. As in expect(1),
+#   the first try listed that matches what has arrived wins, and the
+#   input is consumed up to the end of its match, so a line after it is
+#   seen when expect continue matches again.
+
+match {
+    try .*? "busy" {
+        println "busy";
+        expect continue;
+    }
+    try .*? "failed" {
+        eprintln "abort: failed";
+        exit failure;
+    }
+    try .*? "invalid password" {
+        eprintln "abort: invalid password";
+        exit failure;
+    }
+    try .*? "connected" {
+    }
+    timeout {
+        eprintln "abort: timeout";
+        exit failure;
+    }
+}
+println "connected";

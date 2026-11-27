@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>expectb: values from outside the script design</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<h1 id="design-values-from-outside-the-script">Design: values from
+outside the script</h1>
+<p>Status: implemented, as expectb(1) describes. <code>ask_user</code>
+and <code>ask_user_secret</code> were renamed <code>expect_user</code>
+and <code>expect_user_secret</code>, after expect(1)'s commands, and
+<code>--ask-user-max</code> <code>--expect-user-max</code>.</p>
+<p>This builds on the <a href="captures.md">captures design</a>, which
+introduces names and values, and the <a href="conditions.md">conditions
+design</a>, which introduces functions. How these statements work, as a
+script writer needs to know it, will be described in the expectb(1) man
+page once they are implemented.</p>
+<h2 id="goals">Goals</h2>
+<ol type="1">
+<li>Let a script take values that don't belong in it, such as a
+password, a user name or a device's serial number, without editing the
+script.</li>
+<li>Work unattended. expectb is a protocol tester, often run from CI or
+cron, where nobody is at a terminal to type a password. So values can
+come from the environment.</li>
+<li>When someone is at the terminal, let one statement ask them for a
+value, with echo off for a password. expectb handles the terminal
+itself, so a script never needs terminal control such as expect(1)'s
+<code>stty -echo</code>, and can't leave the terminal with echo
+off.</li>
+<li>Let a script read and change expectb's own settings, such as the
+timeout, and read what describes the run, such as the host at the other
+end.</li>
+<li>Keep simple things simple. A script that uses none of this looks
+exactly as it does now, and each value from outside takes one
+statement.</li>
+<li>Catch mistakes before anything runs. An unset environment variable,
+or an unknown setting, is reported when the script is parsed, like a
+syntax error, so the script sends nothing.</li>
+<li>Keep the memory a script needs known before it runs, as <a
+href="allocation.md">allocation.md</a> requires.</li>
+</ol>
+<p>Values come in through four statements, each giving a value that is
+bound to a name, as <code>$reply = expect ...;</code> binds a match:</p>
+<table>
+<thead>
+<tr>
+<th>Statement</th>
+<th>Gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>env "NAME"</code></td>
+<td>an environment variable</td>
+</tr>
+<tr>
+<td><code>expect_user ["prompt"]</code></td>
+<td>a line typed at the terminal, after a prompt, which may be left
+out</td>
+</tr>
+<tr>
+<td><code>expect_user_secret ["prompt"]</code></td>
+<td>the same, with echo off</td>
+</tr>
+<tr>
+<td><code>config name</code></td>
+<td>one of expectb's settings, or a value describing the run</td>
+</tr>
+</tbody>
+</table>
+<p>Values also come in as variables the script is started with, given on
+the command line with <code>--var name=value</code> or by a program
+through libexpectb's variable list. Each holds a value of the same kinds
+a name the script binds itself holds, and is bound in a block around the
+script's own, so the script may bind the name again, overriding it;
+<code>--overrides</code>, or the parse options, can make that a warning
+or an error. There are no positional script arguments like expect(1)'s
+<code>argv</code>: the arguments after the script name name the I/O
+object.</p>
+<h2 id="an-example">An example</h2>
+<p>The rlogin example from expect(1) reads the password from the user's
+keyboard, with echo turned off. In expectb, it can come from the
+environment instead, so the script runs unattended:</p>
+<pre><code>config timeout = 1;
+config max_retries = none;
+$password = env &quot;RLOGIN_PASSWORD&quot;;
+$host = config peer_host;
+$prompt = pattern ( &quot;%&quot; | &quot;#&quot; | &quot;$&quot; ) &quot; &quot; $;
+
+loop {
+    $r = match {
+        try .*? &quot;Password:&quot; { send $password &quot;\r&quot;; }
+        try .*? &quot;incorrect&quot; { exit failure; }
+        try .*? $prompt { break; }
+    }
+    if $r == timeout {
+        eprintln &quot;connection to &quot; text($host) &quot; timed out&quot;;
+        exit failure;
+    }
+}</code></pre>
+<pre><code>RLOGIN_PASSWORD=... expectb rlogin.expectb socket:inet,stream,tcp host:513</code></pre>
+<p>Or it can ask, with
+<code>$password = expect_user_secret "Password: ";</code>.</p>
+<h2 id="the-environment">The environment</h2>
+<p><code>env</code> gives the value of an environment variable:</p>
+<pre><code>$home = env &quot;HOME&quot;;
+$password = env &quot;RLOGIN_PASSWORD&quot;;</code></pre>
+<ul>
+<li><strong>The value</strong> is the bytes of the variable, as the
+process received them. It need not be UTF-8.</li>
+<li><strong>Its argument is a text string,</strong> written in the
+script, not a value computed while it runs, so every variable a script
+reads is known from its text.</li>
+<li><strong>It only reads.</strong> A script can't set or change an
+environment variable: there is nothing in expectb that would use
+one.</li>
+<li><strong>It is read when the script is parsed,</strong> not when the
+statement runs. A script runs with the environment it started with, so
+this gives the same value, and an unset variable is reported before
+anything is sent.</li>
+<li><strong>An unset variable is an error,</strong> reported when the
+script is parsed. A variable that is set but empty gives the empty
+value.</li>
+</ul>
+<p>For passwords, the environment is better than the command line, which
+other users on the system can see in ps(1).</p>
+<h2 id="config">Config</h2>
+<p>The <code>config</code> statement sets expectb's own settings, such
+as the timeout, and gives values that describe the run, such as the host
+at the other end:</p>
+<pre><code>config timeout = 30;                 # a slow step ahead
+config max_retries = none;
+$host = config peer_host;            # read only
+expect_user_secret &quot;password on &quot; text($host) &quot;: &quot;;</code></pre>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Can be set</th>
+<th>Value</th>
+<th>Starts as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>timeout</code></td>
+<td>yes</td>
+<td>seconds, such as <code>2.5</code>, or <code>none</code></td>
+<td><code>-t</code></td>
+</tr>
+<tr>
+<td><code>max_retries</code></td>
+<td>yes</td>
+<td>a whole number, or <code>none</code></td>
+<td><code>-r</code></td>
+</tr>
+<tr>
+<td><code>log_user</code></td>
+<td>yes</td>
+<td><code>1</code> to copy everything read from the I/O object to
+standard output as it arrives, as expect(1)'s <code>log_user</code>
+does, or <code>0</code></td>
+<td><code>1</code>, as in expect(1)</td>
+</tr>
+<tr>
+<td><code>read_size</code></td>
+<td>no</td>
+<td>bytes</td>
+<td><code>-m</code>, or the I/O object's default</td>
+</tr>
+<tr>
+<td><code>max_match_memory</code></td>
+<td>no</td>
+<td>bytes, or <code>none</code></td>
+<td><code>--max-match-memory</code></td>
+</tr>
+<tr>
+<td><code>expect_user_max</code></td>
+<td>no</td>
+<td>bytes, or <code>none</code></td>
+<td><code>--expect-user-max</code></td>
+</tr>
+<tr>
+<td><code>peer_host</code></td>
+<td>no</td>
+<td>text: the host as given on the command line, or, for a passive
+socket, the address the connection came from</td>
+<td>the I/O object</td>
+</tr>
+<tr>
+<td><code>peer_port</code></td>
+<td>no</td>
+<td>a whole number</td>
+<td>the I/O object</td>
+</tr>
+<tr>
+<td><code>local_host</code></td>
+<td>no</td>
+<td>text: the address of this end</td>
+<td>the I/O object</td>
+</tr>
+<tr>
+<td><code>local_port</code></td>
+<td>no</td>
+<td>a whole number</td>
+<td>the I/O object</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><p><strong>Setting.</strong> <code>config name = value;</code> sets
+a setting from that statement until the end of the run, or until another
+<code>config</code> sets it again. Blocks don't change that: a setting
+made inside a <code>loop</code>, a <code>try</code> or an
+<code>if</code> still holds after it. A script that wants a longer
+timeout for one step sets it back afterwards, reading the old value
+first:</p>
+<pre><code>$was = config timeout;
+config timeout = 120;
+expect .*? &quot;done&quot;;
+config timeout = $was;</code></pre></li>
+<li><p><strong>Only with <code>config</code>.</strong> Settings are
+changed only by the <code>config</code> statement. A command can't be
+given settings of its own.</p></li>
+<li><p><strong>Getting.</strong> <code>$x = config name;</code> gives a
+setting's value now. Its value is a whole number or a number with a
+fraction, the typed values of <a
+href="xtce.md#typed-values">xtce.md</a>, without needing any XTCE, or
+<code>none</code>, or, for the hosts, text as bytes.</p></li>
+<li><p><strong>Settings that can't change</strong> are the ones whose
+memory is allocated before the script runs, such as
+<code>read_size</code>, and the ones that describe the I/O object.
+Setting one is a parse error.</p></li>
+<li><p><strong>Checked when parsed.</strong> An unknown setting, setting
+one that can't be set, or a value of the wrong kind is a parse error. So
+is <code>peer_host</code> with an I/O object that has no host, such as a
+<code>unix</code> socket, since the I/O object is known when the script
+is checked.</p></li>
+<li><p><strong><code>-n</code>.</strong> A script checked with
+<code>-n</code> doesn't run, so <code>config</code> needs no I/O object
+then, even for <code>peer_host</code>.</p></li>
+<li><p><strong>Memory.</strong> The hosts' values are sized from the
+command line, or, for a passive socket, from the longest an address can
+be written, 45 bytes for IPv6, and allocated with everything
+else.</p></li>
+<li><p><strong>More settings</strong> can be added as scripts need them,
+each with its own line in the table.</p></li>
+</ul>
+<p>The command line gives every setting its starting value, so a script
+with no <code>config</code> runs as it does now.</p>
+<h2 id="asking-the-user">Asking the user</h2>
+<p>Two statements ask the person at the terminal for a value:</p>
+<pre><code>$user = expect_user &quot;User name: &quot;;
+$password = expect_user_secret &quot;Password: &quot;;</code></pre>
+<ul>
+<li><strong><code>expect_user</code></strong> prints its prompt, reads
+one line, and binds the name to that line without its newline. What the
+user types is echoed as usual.</li>
+<li><strong><code>expect_user_secret</code></strong> does the same with
+echo turned off, then prints a newline, since the user's Enter wasn't
+echoed. That is all it does differently: its value is an ordinary value,
+shown like any other in <code>-v</code> and <code>-d</code> traces and
+in error messages, as in expect(1), which turns echo off with
+<code>stty -echo</code> and hides nothing else.</li>
+<li><strong>They are statements,</strong> like <code>expect</code>:
+asking waits, happens at one point in the script, and can fail, and its
+value is kept by binding it to a name, as with
+<code>$reply = expect ...;</code>. They aren't functions, which are
+called with <code>call</code>; their names are keywords, so no function
+can be given either name.</li>
+<li><strong>The terminal.</strong> The prompt goes to
+<code>/dev/tty</code> and the line is read from it, so redirecting the
+script's standard input or output doesn't affect it. expectb puts the
+terminal back as it was on every way out: when the line is read, on an
+error, on <code>exit</code>, and on SIGINT, SIGTERM and SIGHUP. A script
+can't leave the terminal with echo off.</li>
+<li><strong>No terminal.</strong> If there is no <code>/dev/tty</code>,
+as under cron or in CI, the statement fails with an error that suggests
+the environment, with <code>env</code>, instead.</li>
+<li><strong>No timeout.</strong> <code>-t</code> doesn't apply, since
+the statement is waiting for a person, not for the I/O object.</li>
+<li><strong>The prompt</strong> follows the rules for <code>print</code>
+strings: a lone <code>{</code>, <code>}</code> or <code>%</code> isn't
+allowed. Names and text written next to each other are joined, and
+<code>text()</code> prints a value as text, as in
+<code>print</code>.</li>
+<li><strong>End of input.</strong> If the user ends the input, with
+Ctrl-D at the start of a line, the statement fails, as
+<code>expect</code> does at end of input.</li>
+</ul>
+<h2 id="memory">Memory</h2>
+<p>Every value from <code>env</code> is known before the script runs. So
+its size is known when the memory for the script is worked out, its
+storage is allocated with everything else, and running the script
+allocates nothing for it. Long values count against
+<code>--max-match-memory</code> when they are used in patterns, the same
+way literals do.</p>
+<p>A line read by <code>expect_user</code> or
+<code>expect_user_secret</code> isn't known until the statement runs. By
+default it may be any length, as <code>expect_user</code> reads a line
+of any length in expect(1):</p>
+<ul>
+<li><strong>With no maximum,</strong> the line's storage starts small
+and grows as the line is read, so it is memory allocated while the
+script runs, as for a capture marked <code>unbounded</code> in <a
+href="captures.md#captures-that-may-grow-without-limit">captures.md</a>.
+Under <code>--mem-alloc=parsing-only</code>, a script that asks is
+refused before it runs, giving the line of the first ask, and the error
+suggests <code>--expect-user-max</code>.</li>
+<li><strong><code>--expect-user-max=n</code></strong> sets the longest
+line <code>expect_user</code> and <code>expect_user_secret</code> take,
+in bytes, with <code>K</code> and <code>M</code> suffixes as for
+<code>--max-match-memory</code>. <code>--expect-user-max=none</code>
+gives no maximum, the same as leaving the option out, as
+<code>-t none</code> and <code>-r none</code> do for their limits. The
+storage is then allocated with everything else, so asking allocates
+nothing while the script runs, and the script can run under
+<code>parsing-only</code>. A longer line is an error, given when it is
+read, with the line of the ask and the maximum.</li>
+<li><strong>In the library,</strong> the maximum is an
+<code>Option</code>, with <code>None</code> for no maximum.</li>
+</ul>
+<h2 id="lexing-and-parsing">Lexing and parsing</h2>
+<p><code>expect_user</code>, <code>expect_user_secret</code>,
+<code>env</code>, <code>config</code> and <code>none</code> become
+keywords. Each of the first four starts a statement whose value is bound
+with <code>$name =</code>; <code>config</code> also starts a statement
+of its own, <code>config name = value;</code>.</p>
+<h2 id="xtce">XTCE</h2>
+<ul>
+<li><strong>No new namespace.</strong> These statements bind ordinary
+script names, which are bare. Every name in <code>${...}</code> is an
+XTCE name, so none of them can be an XTCE parameter.</li>
+<li><strong>Typed values.</strong> For now these values are bytes, apart
+from the numbers <code>config</code> gives. When XTCE's types arrive,
+<code>env</code> could take a type, so that a variable holding
+<code>16</code> can be read as a number. Nothing here rules that
+out.</li>
+</ul>
+<h2 id="settled-in-review">Settled in review</h2>
+<ul>
+<li>Values come from outside the script through statements:
+<code>env</code>, which only reads, <code>expect_user</code> and
+<code>expect_user_secret</code>, and <code>config</code>, which also
+sets expectb's own settings. A setting lasts until the end of the run,
+or until it is set again.</li>
+<li>There are no script options: no <code>option</code> declarations and
+no <code>--set</code> on the command line.</li>
+<li><code>env</code> of an unset variable is an error, reported when the
+script is parsed.</li>
+<li>A line read by <code>expect_user</code> or
+<code>expect_user_secret</code> may be any length, which allocates while
+the script runs. <code>--expect-user-max=n</code> sets a maximum, so the
+storage is allocated before the script runs, and
+<code>--expect-user-max=none</code> gives no maximum, the default.</li>
+<li><code>expect_user</code> and <code>expect_user_secret</code> read
+<code>/dev/tty</code>, not standard input. Neither takes a pattern: what
+was typed is checked, if at all, with <code>if</code> or
+<code>match</code> over the value.</li>
+<li>Settings are changed only by the <code>config</code> statement. A
+command can't be given settings of its own.</li>
+<li>Nothing is kept secret, as in expect(1):
+<code>expect_user_secret</code> only turns echo off while the line is
+typed, and its value, like one from <code>env</code>, is shown wherever
+expectb shows values. There is no <code>env_secret</code> and no
+<code>secret</code> marker.</li>
+</ul>
+</body>
+</html>

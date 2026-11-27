@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>expectb: captures and names design</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<h1 id="design-captures-and-names">Design: captures and names</h1>
+<p>Status: implemented, as expectb(1) describes, apart from the details
+expectb(1) notes where the implementation differs.</p>
+<p>This builds on the <a href="matching.md">matching design</a>. How
+names and captures work, as a script writer needs to know it, will be
+described in the expectb(1) man page once they are implemented.</p>
+<h2 id="goals">Goals</h2>
+<ol type="1">
+<li>Let a script keep the bytes it received and use them later: send
+them back, expect them again or print them. Examples are a sequence
+number to echo, a session ID or a cookie.</li>
+<li>Keep simple things simple. A script with no names looks exactly as
+it does now, and capturing a whole match takes one
+<code>$name =</code>.</li>
+<li>Preclude nothing that XTCE will need. That means hierarchical names
+above all, and structure that comes from XTCE rather than from
+patterns.</li>
+<li>Keep the memory a script needs known when it is parsed. The one
+exception is a capture the script explicitly allows to grow without
+limit.</li>
+</ol>
+<h2 id="names">Names</h2>
+<p>A name starts with <code>$</code>. There are two forms:</p>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Example</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>$</code> followed by letters, digits and <code>_</code></td>
+<td><code>$reply</code>, <code>$seq_2</code></td>
+<td>a name used by the script</td>
+</tr>
+<tr>
+<td><code>${</code> path <code>}</code></td>
+<td><code>${/Spacecraft/Tlm/Header.SeqCount[2]}</code>,
+<code>${Tlm/Temp}</code></td>
+<td>an XTCE name: a container, meta-command or parameter</td>
+</tr>
+</tbody>
+</table>
+<p>A bare name ends at the first character that isn't a letter, a digit
+or <code>_</code>. So <code>$buf[01]</code> is the name <code>buf</code>
+followed by the hex string <code>[01]</code>, and <code>$x.{2}</code> is
+<code>$x</code> followed by <code>.{2}</code>. Inside
+<code>${...}</code>, the characters <code>/</code>, <code>.</code>,
+<code>[</code> and <code>]</code> belong to the name, so a path can use
+XTCE's spelling: <code>/</code> between SpaceSystems, <code>.</code> for
+members of an aggregate and <code>[n]</code> for elements of an
+array.</p>
+<p>A <code>$</code> that isn't followed by a letter, a digit,
+<code>_</code> or <code>{</code> isn't a name. In a pattern it is the
+end anchor of the <a
+href="matching.md#the-end-of-what-has-arrived">matching design</a>, as
+in <code>"#" " " $</code>, and anywhere else it is a syntax error.</p>
+<p>The sigil means a name can never be confused with a keyword, so
+<code>$send</code> and <code>$loop</code> are ordinary names. It also
+means a name can never be confused with pattern syntax.</p>
+<p>Every name in <code>${...}</code> belongs to XTCE, whether its path
+is absolute, starting with <code>/</code>, or relative. A script's own
+names are always bare names, so the two can't be confused, and a script
+name can never hide an XTCE parameter. Hierarchy comes from XTCE, which
+is the only source of it, so script names don't need any. How XTCE names
+are resolved, relative ones included, is in the <a
+href="xtce.md#names">XTCE design</a>.</p>
+<p>Text strings never interpolate names: in <code>"$x"</code>, the
+<code>$</code> is just a character. There is no need to interpolate,
+because values and strings written next to each other are joined, as in
+<code>println "seq " $seq;</code> or
+<code>send "ID " $id [0d 0a];</code>.</p>
+<h2 id="capturing">Capturing</h2>
+<p>A capture is always the whole match: the raw bytes of what an
+<code>expect</code> or a <code>try</code> matched. There are no capture
+groups. Parentheses only group, as they do now. Structure inside a match
+will come from XTCE, which says what the fields are and what they are
+called, so patterns don't add a second, overlapping hierarchy.</p>
+<pre><code>$reply = expect &quot;OK&quot; .{0,64}? [0d 0a];
+
+match {
+    try $status = [10:f0] .{3} { println $status; }
+    try &quot;ERR&quot; { exit failure; }
+}</code></pre>
+<ul>
+<li><code>$name = expect pattern;</code> matches as <code>expect</code>
+does and binds <code>$name</code> to the bytes matched. If nothing
+matched, <code>$name</code> is <code>nomatch</code>,
+<code>timeout</code> or <code>eof</code> instead (see <a
+href="#the-value-of-an-expect-or-a-match">The value of an expect or a
+match</a>).</li>
+<li><code>try $name = pattern { ... }</code> binds <code>$name</code> to
+the bytes the try matched, if that try wins.</li>
+</ul>
+<p>A capture holds the bytes the pattern <em>matched</em>, not the bytes
+the command <em>consumed</em>. The command may consume more, under the
+rule in <a href="matching.md#what-is-consumed">What is consumed</a>.
+With <code>"ab" ( "cd" )?</code> given <code>abcx</code>, the capture is
+<code>ab</code>, even though the <code>c</code> is consumed too.</p>
+<h2 id="scope-and-lifetime">Scope and lifetime</h2>
+<p>Names are scoped to blocks, and every use of a name is checked when
+the script is parsed:</p>
+<ul>
+<li>A name bound by <code>$name = ...;</code> lives from that command to
+the end of the block it is in.</li>
+<li>A name bound by <code>try $name = ...</code> lives only in that
+try's block.</li>
+<li>Binding a name that already exists in the same block replaces it. In
+an inner block, the new binding hides the outer one until that block
+ends.</li>
+<li>Using a name that isn't bound at that point is a parse error.</li>
+</ul>
+<p>This follows from your rule that a try that doesn't win is discarded.
+Its name exists only inside a block that never runs, so no command can
+ever see a name that wasn't set. There is no "unset" value to handle at
+run time.</p>
+<h2 id="the-value-of-an-expect-or-a-match">The value of an expect or a
+match</h2>
+<p>A capture that lives only inside its try is often enough. Sometimes,
+though, the script needs the result after the <code>match</code>:
+"whichever reply came, keep it". So a <code>match</code> can be assigned
+too:</p>
+<pre><code>$reply = match {
+    try &quot;OK&quot; .{0,64}? [0d 0a] { }
+    try &quot;ERR &quot; [30-39]+ [0d 0a] { println &quot;error&quot;; }
+}
+if $reply == timeout {
+    eprintln &quot;no reply&quot;;
+    exit failure;
+} else if $reply == nomatch {
+    $got = call received($reply);
+    eprintln &quot;unexpected reply: &quot; text($got);
+    exit failure;
+}
+send $reply;</code></pre>
+<p>An assigned <code>expect</code> and an assigned <code>match</code>
+give the same set of values. Every value has a kind, and the bytes that
+go with it:</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>When</th>
+<th>Its bytes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>bytes</td>
+<td>a pattern matched</td>
+<td>what it matched; for a <code>match</code>, what the winning try
+matched</td>
+</tr>
+<tr>
+<td><code>nomatch</code></td>
+<td>every pattern failed on the bytes that came</td>
+<td>the bytes looked at, up to the one that made the last pattern
+fail</td>
+</tr>
+<tr>
+<td><code>timeout</code></td>
+<td>the time, or the <code>-r</code> retries, ran out before anything
+matched</td>
+<td>the bytes looked at before then</td>
+</tr>
+<tr>
+<td><code>eof</code></td>
+<td>the other end closed the connection before anything matched</td>
+<td>the bytes looked at before then</td>
+</tr>
+</tbody>
+</table>
+<p>The kinds are separate outcomes, so none of them has to be told apart
+by its bytes: a match is never confused with <code>nomatch</code>, and
+<code>nomatch</code> is never confused with <code>timeout</code> or
+<code>eof</code>. This is the same information expect(1) gives with its
+<code>timeout</code> and <code>eof</code> patterns and
+<code>expect_out(buffer)</code>. expect(1) has no <code>nomatch</code>,
+because its patterns are unanchored and it keeps waiting; expectb's
+patterns are anchored, so they can fail outright.</p>
+<ul>
+<li><strong>A match wins.</strong> If a pattern had matched by the time
+the command was cut short, the command gives what it matched.
+<code>timeout</code> and <code>eof</code> mean that nothing matched, and
+that the input stopped before every pattern had either matched or
+failed.</li>
+<li><strong><code>otherwise</code> is optional,</strong> and runs only
+for <code>nomatch</code>. In an assigned <code>match</code> it runs
+before the name is bound, so it can report the failure or
+<code>exit</code>. If it finishes normally, the name is bound to
+<code>nomatch</code>, as it is when there is no <code>otherwise</code>.
+A timeout or end of input gives <code>timeout</code> or
+<code>eof</code>, and doesn't run <code>otherwise</code>.</li>
+<li><strong>The bytes of <code>nomatch</code> are the bytes
+consumed.</strong> The byte that made the last pattern fail is not
+consumed, under the rule in <a href="matching.md#what-is-consumed">What
+is consumed</a>, so it is left for the next command and isn't part of
+the value. If the very first byte fails, the bytes are empty, but the
+kind is still <code>nomatch</code>.</li>
+<li><strong>A pattern that can match nothing is allowed.</strong> The
+kind says what happened, so an empty match, from <code>"a"?</code> for
+example, is a match of kind bytes, and isn't confused with anything
+else.</li>
+<li><strong>The value of a match is the bytes matched by the try that
+won.</strong> There is no way for a try to give some other value.</li>
+<li><strong>Commands that aren't assigned are unchanged.</strong> A bare
+<code>expect</code> exits with a failure status on any outcome but a
+match. A bare <code>match</code> runs <code>otherwise</code> when
+nothing matched, the time ran out or the input ended, or goes on to the
+next command if it has no <code>otherwise</code>. A script only gets
+<code>nomatch</code>, <code>timeout</code> and <code>eof</code> by
+assigning, so it is choosing to handle them.</li>
+</ul>
+<h3 id="nomatch-timeout-and-eof"><code>nomatch</code>,
+<code>timeout</code> and <code>eof</code></h3>
+<ul>
+<li><strong>They are words,</strong> like <code>[]</code>, written where
+a value can go, mostly in conditions:
+<code>if $x == timeout { ... }</code>. They become keywords. Names start
+with <code>$</code>, so none can clash with a name, and no function can
+be given any of these names.</li>
+<li><strong>Comparing tests the kind.</strong>
+<code>$x == timeout</code> is true when <code>$x</code> is of kind
+<code>timeout</code>, whatever its bytes. A value of one of these kinds
+equals only its own word: <code>nomatch</code> is never equal to
+<code>timeout</code>, to <code>[]</code> or to any bytes. Comparing
+bytes with bytes stays exact.</li>
+<li><strong><code>received</code> gives the bytes of any kind.</strong>
+<code>$b = call received($x);</code> binds <code>$b</code> to the bytes
+that go with <code>$x</code>, as a value of kind bytes, so they can be
+sent, printed or compared like any other. For a value that is already of
+kind bytes, it is the value itself. It is described with the other
+functions in <a
+href="conditions.md#the-bytes-that-came">conditions.md</a>.</li>
+<li><strong>They aren't bytes.</strong> Using a value of kind
+<code>nomatch</code>, <code>timeout</code> or <code>eof</code> where
+bytes are needed, as in <code>send $x;</code>, as an atom in a pattern,
+joined with other pieces or as a function's argument other than
+<code>received</code>'s, or in <code>text()</code>, is an error when it
+happens, giving the line and the value: "<code>$x</code> is timeout, not
+bytes". That keeps a script from sending half a reply by mistake: to use
+those bytes, it says so with <code>call received(...)</code>. Checking
+this when the script is parsed would need the parser to follow every
+path to see that the value had been tested first, which is a lot of
+complexity for little gain.</li>
+<li><strong>Copying and printing work.</strong> <code>$y = $x;</code>
+copies the kind and the bytes. <code>println $x;</code> and
+<code>text($x)</code> print the kind's word followed by the bytes, as in
+<code>timeout [4f 4b]</code>.</li>
+</ul>
+<p><code>-r</code> retries running out counts as <code>timeout</code>.
+Both mean that expectb gave up waiting, and a script almost always does
+the same for each: tries again or fails. A script that does need to tell
+them apart can make only one of them possible, with <code>-r none</code>
+or <code>-t none</code>. If a separate kind turns out to be needed, it
+can be added later as another word without changing what any script
+does.</p>
+<p><code>break</code> keeps its meaning of leaving the innermost loop,
+even from inside a <code>try</code>. A <code>match</code> inside a
+<code>loop</code> is the usual shape of a protocol script, so making
+<code>break</code> give a <code>match</code> its value would make
+<code>break $x</code> in a try ambiguous.</p>
+<h3 id="the-value-of-a-loop">The value of a loop</h3>
+<p>A <code>loop</code> can be assigned too. Its value is the one its
+<code>break</code> gives:</p>
+<pre><code>$reply = loop {
+    send &quot;status\r\n&quot;;
+    match {
+        try &quot;READY&quot; [0d 0a] { break &quot;ready&quot;; }
+        try &quot;BUSY&quot; [0d 0a] { sleep 1; }
+        try $e = &quot;ERR &quot; .{0,64}? [0d 0a] { break $e; }
+    }
+}</code></pre>
+<ul>
+<li><strong><code>break value;</code></strong> leaves the innermost
+loop, as <code>break;</code> does, and gives that loop the value. The
+value is anything a value can be: hex and text strings and names,
+joined.</li>
+<li><strong>In an assigned loop, every <code>break</code> that leaves it
+gives a value.</strong> A plain <code>break;</code> there is a parse
+error, so the loop's value is always defined. A <code>loop</code> only
+ends by a <code>break</code> or by <code>exit</code>, so there is no
+other way out to give a value for.</li>
+<li><strong>In a loop that isn't assigned, <code>break value;</code> is
+a parse error,</strong> since the value would go nowhere.</li>
+<li><strong>Kinds and types carry over.</strong> A
+<code>break $r;</code> where <code>$r</code> is <code>timeout</code>
+gives the loop the value <code>timeout</code>, with its bytes. When
+values have XTCE types, every <code>break</code> of one loop must give
+the same type, which is checked when the script is parsed.</li>
+<li><strong>Memory.</strong> The loop's value is stored like any name's:
+its storage is as long as the longest value any of its
+<code>break</code>s can give, allocated with everything else.</li>
+<li><strong><code>break</code> in a <code>try</code></strong> gives the
+loop its value, not the <code>match</code>, as above: a
+<code>match</code>'s value is always the winning try's match.</li>
+</ul>
+<h2 id="using-values">Using values</h2>
+<p>For now every value is a byte string. Nothing about endianness,
+signedness or multi-byte numbers is decided until the XTCE work.</p>
+<table>
+<thead>
+<tr>
+<th>Where</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>send $x;</code></td>
+<td>send the bytes. A name can be mixed with literals:
+<code>send [02] $x [03];</code></td>
+</tr>
+<tr>
+<td><code>expect $x;</code>, or <code>$x</code> anywhere in a
+pattern</td>
+<td>an atom matching exactly those bytes, like a literal</td>
+</tr>
+<tr>
+<td><code>println $x;</code></td>
+<td>print the bytes in hex, as described below</td>
+</tr>
+<tr>
+<td><code>$y = $x;</code></td>
+<td>copy a value</td>
+</tr>
+</tbody>
+</table>
+<h3 id="patterns-held-in-names">Patterns held in names</h3>
+<p>A pattern can be bound to a name, and used wherever a pattern goes,
+as expect(1) scripts keep a pattern in a variable and match with
+<code>-re $prompt</code>:</p>
+<pre><code>$prompt = pattern ( &quot;%&quot; | &quot;#&quot; | &quot;$&quot; ) &quot; &quot; $;  # at the end, as in expect(1)
+
+expect .*? $prompt;
+match {
+    try .*? $prompt { break; }
+    try .*? &quot;incorrect&quot; { exit failure; }
+}
+
+$prompt = pattern &quot;&gt; &quot;;              # from here on, this one is used
+expect .*? $prompt;</code></pre>
+<ul>
+<li><strong><code>pattern</code> binds a pattern,</strong> written in
+the pattern syntax of <code>expect</code> and <code>try</code>. In a
+pattern, a name bound this way matches its pattern, where a name bound
+to bytes matches exactly those bytes.</li>
+<li><strong>It is reused until the name is bound again,</strong> as
+expect(1) reuses the regular expression it compiled from a variable
+until the variable's value changes. Names are scoped to blocks and every
+use is checked when the script is parsed, so at each use the parser
+knows which <code>pattern</code> binding is current. Each pattern is
+compiled once, with the rest of the script, and every command that uses
+the name until it is bound again runs that compiled pattern.</li>
+<li><strong>Patterns are only written in the script.</strong> expect(1)
+can compile a regular expression from a string it read while running.
+expectb can't, since compiling while running would allocate; a pattern
+is written in the script, and compiled when the script is parsed.</li>
+<li><strong>A pattern isn't bytes.</strong> Sending one, comparing one
+or using it as a function's argument is a parse error, since the parser
+knows which names hold patterns. Printing one prints the pattern as it
+is written, as expect(1) prints the string a pattern is held in.</li>
+<li><strong>Memory.</strong> A command that uses a pattern name includes
+that pattern in its program, so the pattern counts against
+<code>--max-match-memory</code> in each command that uses it, as if it
+were written there.</li>
+<li><strong>Lexing.</strong> <code>pattern</code> becomes a
+keyword.</li>
+</ul>
+<h3 id="printing">Printing</h3>
+<p><code>print</code>, <code>println</code>, <code>eprint</code> and
+<code>eprintln</code> take names as well as text strings, and print a
+value as its bytes in hex:</p>
+<ul>
+<li>each byte is two lowercase digits, <code>0a</code> and not
+<code>a</code> or <code>0A</code>;</li>
+<li>the bytes are separated by spaces and written inside brackets, as in
+script syntax and in expectb's error messages;</li>
+<li>an empty value prints as <code>[]</code>.</li>
+</ul>
+<p>To print a value that is text as text, use <code>text()</code>,
+described in <a
+href="conditions.md#printing-a-value-as-text">conditions.md</a>.</p>
+<pre><code>println &quot;status &quot; $status;    # prints: status [12 34 56]</code></pre>
+<p>Much richer formatting is planned, probably in the style of either
+Rust's <code>print!()</code> or C's <code>printf()</code>, but not both.
+To keep that open without changing what existing scripts do:</p>
+<ul>
+<li><strong>Text strings stay literal.</strong> Names are never
+interpolated, since putting a value next to a string joins them, so
+<code>"$x"</code> prints exactly those characters.</li>
+<li><strong>A lone <code>{</code>, <code>}</code> or <code>%</code> is
+not allowed in print strings.</strong> That is, strings given to
+<code>print</code>, <code>println</code>, <code>eprint</code> and
+<code>eprintln</code>; it is already enforced by the parser.
+<code>{{</code> prints <code>{</code> and <code>}}</code> prints
+<code>}</code>, each on its own, with no balancing of <code>{</code>
+against <code>}</code>: <code>"{{{{"</code> prints <code>{{</code> and
+<code>"}}{{"</code> prints <code>}{</code>. <code>\%</code> prints
+<code>%</code>. So no existing script can contain a bare Rust-style
+<code>{}</code> or C-style <code>%</code>, and the formatting syntax,
+whichever it is, can go into these same strings later without changing
+what any script prints.</li>
+<li><strong><code>\%</code> is temporary.</strong> It will be withdrawn
+once the formatting is decided; with C-style formatting, <code>%%</code>
+would take its place. It is an escape only in print strings, so
+withdrawing it can't break any data.</li>
+<li><strong>Data strings are unaffected.</strong> In <code>send</code>
+and <code>expect</code> strings the three characters are ordinary bytes,
+<code>{{</code> is two bytes, and <code>\%</code> is an invalid escape,
+since protocol data such as JSON needs braces.</li>
+</ul>
+<h2 id="memory">Memory</h2>
+<h3 id="captures-with-a-known-maximum-length">Captures with a known
+maximum length</h3>
+<p>Most captured patterns have a longest possible match that can be
+worked out when the script is parsed, the same way program sizes are.
+Then:</p>
+<ul>
+<li><strong>While matching:</strong> each command that captures copies
+the bytes it looks at into a capture buffer. It stops copying once it
+reaches the longest match any of its capturing horns can have. When the
+command is decided, the capture is the first <code>len</code> bytes of
+the buffer, where <code>len</code> is the winner's match length. Because
+every pattern is anchored at the start of the unconsumed input, a match
+always starts at the first byte.</li>
+<li><strong>Storage for names:</strong> each name gets storage as big as
+the longest value that can be bound to it. That is the longest match of
+its pattern, the longest match of any try in an assigned
+<code>match</code>, or the longest value copied into it. The bytes of
+<code>nomatch</code>, <code>timeout</code> or <code>eof</code> are never
+longer than that longest match, because a byte is only consumed while
+some pattern could still match it, so they need no more storage.</li>
+<li><strong>Counted against the limit:</strong> both of these are added
+to <code>--max-match-memory</code>, and are reported by <code>-v</code>
+along with the rest.</li>
+</ul>
+<p>So <code>$reply = expect "OK" .{0,64}? [0d 0a];</code> costs a
+68-byte capture buffer and 68 bytes for <code>$reply</code>. A script
+with no captures costs nothing more than it does today.</p>
+<h3 id="captures-that-may-grow-without-limit">Captures that may grow
+without limit</h3>
+<p><code>$line = expect .*? [0d 0a];</code> has no maximum length. It
+shouldn't silently get one, and it shouldn't be forced to name one. But
+it is the one thing that breaks the rule that memory is fixed before the
+script runs, so the script has to say that this is intended. The
+proposal is a keyword at the capture:</p>
+<pre><code>$line = unbounded expect .*? [0d 0a];
+try $body = unbounded .*? [0d 0a 0d 0a] { ... }
+$reply = unbounded match { ... }</code></pre>
+<ul>
+<li>Without <code>unbounded</code>, capturing a pattern with no maximum
+length is a parse error. The error says to write <code>unbounded</code>
+or to bound the pattern.</li>
+<li>With <code>unbounded</code>, that capture's buffer and its name's
+storage start small and grow as needed while the script runs. That is
+the only memory allocated after parsing.</li>
+<li><code>-v</code> lists the unbounded captures, with the line each is
+on, so it is clear where a script's memory isn't fixed.</li>
+<li>Unbounded captures don't count against
+<code>--max-match-memory</code>, because their size can't be known. If a
+cap at run time turns out to be wanted, it can be added later as its own
+option.</li>
+</ul>
+<p>Under <code>--mem-alloc=parsing-only</code>, proposed in <a
+href="allocation.md">allocation.md</a>, a command with an
+<code>unbounded</code> capture answers <code>false</code> to
+<code>runs_without_allocating</code>. So the script still runs under
+<code>--mem-alloc=any</code>, and under <code>parsing-only</code> it is
+refused before it runs, with the line of the capture. That is how
+allocation.md already treats an XTCE size with no maximum.</p>
+<p>Marking the capture itself, rather than giving a command-line option,
+keeps the decision next to the pattern it is about. A reader of the
+script sees where memory can grow, and the rest of the script keeps its
+guarantee.</p>
+<h2 id="xtce">XTCE</h2>
+<p>How captured bytes are decoded into XTCE parameters, with
+<code>pack</code>, <code>unpack</code> and <code>match</code> over a
+value, is in the <a
+href="matching.md#two-levels-recognising-bytes-then-decoding-them">XTCE
+notes of the matching design</a>.</p>
+<ul>
+<li><strong>Names.</strong> XTCE parameters are named by their own paths
+in <code>${...}</code>, absolute or relative. A script's own names are
+bare and block-scoped. Fields of a captured container won't be named
+under the capture, as in <code>$pkt/SeqCount</code>: that would make the
+capture name a second root of the hierarchy.</li>
+<li><strong>Structure.</strong> A capture is raw bytes, which is what
+XTCE treats as primary. Decoding a container into parameters, with their
+sizes, orders and calibrations, belongs to the XTCE work, not to
+patterns.</li>
+<li><strong>Lengths.</strong> A capture of a container whose length
+comes from a length field will be bounded by that field's size. That
+fits the first kind of capture above without needing
+<code>unbounded</code>.</li>
+</ul>
+<h2 id="settled-in-review">Settled in review</h2>
+<ul>
+<li>There is no <code>yield</code>. The value of an assigned
+<code>match</code> is the bytes the winning try matched.</li>
+<li><code>unbounded</code> marks a capture that may grow without
+limit.</li>
+<li>Values print as lowercase two-digit hex bytes, for now. Richer
+formatting will come later, in the style of either Rust's
+<code>print!()</code> or C's <code>printf()</code>.</li>
+<li>Text strings never interpolate names; values next to strings are
+joined instead.</li>
+<li>An assigned <code>expect</code> and an assigned <code>match</code>
+give the same set of values. A value has a kind, bytes for a match or
+<code>nomatch</code>, <code>timeout</code> or <code>eof</code>, and the
+bytes that go with it. The kinds are separate outcomes, and
+<code>call received(...)</code> gives the bytes of any kind. This
+replaces two earlier rules: that an assigned <code>match</code> must
+have an <code>otherwise</code>, and that only <code>otherwise</code> can
+produce the empty value.</li>
+<li>A lone <code>{</code>, <code>}</code> or <code>%</code> is forbidden
+in print strings, reserving them for formatting. <code>{{</code> and
+<code>}}</code> print braces, and <code>\%</code> prints <code>%</code>
+until the formatting is decided.</li>
+<li>A pattern can be held in a name, bound with <code>pattern</code>,
+and is reused until the name is bound again, as expect(1) does with
+<code>-re $prompt</code>.</li>
+<li>An assigned <code>loop</code> takes its value from
+<code>break value;</code>, and every <code>break</code> that leaves it
+must give one.</li>
+<li>Following expect(1), where it has an answer:
+<ul>
+<li>a <code>match</code> that isn't assigned runs <code>otherwise</code>
+when it times out or reaches the end of the input, as expect(1) runs its
+<code>timeout</code> or <code>eof</code> body, or carries on when it has
+none;</li>
+<li>there is no word for "it matched"; a script tests for
+<code>nomatch</code>, <code>timeout</code> and <code>eof</code>, or
+compares the bytes it wants.</li>
+</ul></li>
+</ul>
+</body>
+</html>

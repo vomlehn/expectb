@@ -76,6 +76,14 @@ writes the result between the <code>GENERATED SYNTAX</code> comments in
 <dd>grep-style patterns for <code>expect</code> and <code>try</code>,
 matched by a streaming automaton whose memory is fixed when the script
 is parsed.</dd>
+<dt><a href="allocation.html">Allocation</a> (proposed)</dt>
+<dd><code>--mem-alloc=parsing-only</code>: everything a script needs is
+allocated before it runs, and an allocation while it runs fails the
+command that made it; reporting the memory used.</dd>
+<dt><a href="bindings.html">Language bindings</a> (proposed)</dt>
+<dd>Building scripts from Rust, C, C++ and Python: a builder for each
+statement, callbacks as statements, and how errors and memory work in
+each language.</dd>
 </dl>
 
 </body>

@@ -8,17 +8,17 @@
 #
 # ../README.html is the root README.md as HTML, made with pandoc.
 #
-# matching.html is the matching design document, matching.md, made
-# with pandoc.
+# matching.html, allocation.html and bindings.html are the design
+# documents, matching.md, allocation.md and bindings.md, made with pandoc.
 #
-# expectb.1.html, libexpectb.3.html, matching.html and ../README.html
-# are checked in so the README and index.html can link to them. The
-# pre-commit hook in ../.githooks rebuilds them whenever a submodule,
-# matching.md or these tools are committed; "make install-hooks" turns
-# it on. index.html itself is written by hand.
+# expectb.1.html, libexpectb.3.html, the design documents' HTML and
+# ../README.html are checked in so the README and index.html can link to
+# them. The pre-commit hook in ../.githooks rebuilds them whenever a
+# submodule, a design document or these tools are committed; "make
+# install-hooks" turns it on. index.html itself is written by hand.
 
-GRAMMAR_SRC = ../expectb-cmd/src/parser.lalrpop
-LEXER_SRC = ../expectb-cmd/src/lexer.rs
+GRAMMAR_SRC = ../libexpectb/src/parser.lalrpop
+LEXER_SRC = ../libexpectb/src/lexer.rs
 EXPECTB_MAN = ../expectb-cmd/docs/expectb.1
 LIBEXPECTB_MAN = ../libexpectb/docs/libexpectb.3
 
@@ -46,7 +46,8 @@ $(EXPECTB_MAN): lalrpop2bnf.py $(GRAMMAR_SRC) $(LEXER_SRC)
 
 # The HTML pages
 .PHONY: html
-html: expectb.1.html libexpectb.3.html matching.html ../README.html
+html: expectb.1.html libexpectb.3.html matching.html allocation.html \
+	bindings.html ../README.html
 
 # Beside README.md, so the README's relative links work unchanged
 ../README.html: ../README.md Makefile
@@ -57,6 +58,15 @@ html: expectb.1.html libexpectb.3.html matching.html ../README.html
 matching.html: matching.md Makefile
 	pandoc --from gfm --to html5 --standalone \
 		--metadata pagetitle="expectb: matching design" --output $@ $<
+
+allocation.html: allocation.md Makefile
+	pandoc --from gfm --to html5 --standalone \
+		--metadata pagetitle="expectb: allocation design" --output $@ $<
+
+bindings.html: bindings.md Makefile
+	pandoc --from gfm --to html5 --standalone \
+		--metadata pagetitle="expectb: language bindings design" \
+		--output $@ $<
 
 expectb.1.html: $(EXPECTB_MAN) Makefile
 	$(MANDOC) $(MANDOC_OPTS) $< >$@.tmp
@@ -83,5 +93,6 @@ install-hooks:
 
 .PHONY: clean
 clean:
-	rm -f expectb.1.html libexpectb.3.html matching.html \
+	rm -f expectb.1.html libexpectb.3.html matching.html allocation.html \
+		bindings.html \
 		../README.html *.tmp

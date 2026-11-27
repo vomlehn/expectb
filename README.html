@@ -170,10 +170,27 @@
 </head>
 <body>
 <h1 id="expectb">expectb</h1>
-<p>A send/expect utility for testing communication protocols,
-conceptually like UNIX/Linux expect(1): the <code>expectb</code>
-command, in <code>expectb-cmd</code>, and the library it is built on,
-<code>libexpectb</code>.</p>
+<p>expectb runs scripts that hold a conversation over an I/O object,
+such as a network socket, a serial line, a FIFO or a file. It follows
+expect(1): a script sends bytes, expects a reply that matches a pattern,
+and acts on what came back. Unlike expect(1), it works in bytes rather
+than terminal text, and the memory a script needs for its input and
+matching is worked out when the script is parsed and allocated before it
+runs, so it doesn't grow while the script runs. It is the
+<code>expectb</code> command, in <code>expectb-cmd</code>, and the
+library it is built on, <code>libexpectb</code>.</p>
+<p>It has two uses:</p>
+<ul>
+<li><strong>As a test tool,</strong> a script plays the other end of a
+protocol, and expectb exits with a failure status as soon as the
+software under test says something unexpected, which suits it to
+CI.</li>
+<li><strong>As a communications tool,</strong> the same scripts carry
+out canned exchanges, such as logging in, configuring a device or
+polling for a status. Through libexpectb, a Rust, C, C++ or Python
+program can run them as part of its own work, giving the scripts
+functions of its own to call.</li>
+</ul>
 <h2 id="documentation">Documentation</h2>
 <p><a href="docs/index.html">The documentation index</a> links to the
 manual pages and holds the implementation notes and design documents.
@@ -196,6 +213,25 @@ which are the source to edit. The script syntax in
 To have the generated HTML pages rebuilt and committed whenever this
 README or a submodule is committed, run
 <code>make -C docs install-hooks</code> once.</p>
+<h2 id="using-libexpectb-from-c-c-and-python">Using libexpectb from C,
+C++ and Python</h2>
+<p>libexpectb runs scripts for other programs, as the
+<code>expectb</code> command does. libexpectb(3) describes it for each
+language:</p>
+<ul>
+<li><strong>C and C++</strong> include one header,
+<code>libexpectb/capi/include/expectb.h</code>, whose declarations
+compile as C11 and as C++, with C++ classes in the same file, and link
+with <code>-lexpectb</code>. <code>cargo build -p libexpectb-capi</code>
+builds <code>libexpectb.so</code> and <code>libexpectb.a</code> in
+<code>target/debug</code>.</li>
+<li><strong>Python</strong> imports the <code>expectb</code> package,
+built from <code>libexpectb/python</code> with maturin.</li>
+<li><strong>Rust</strong> uses the <code>libexpectb</code> crate
+itself.</li>
+</ul>
+<p><code>make test-bindings</code> builds them and tests each
+language.</p>
 <h2 id="installation-packages">Installation packages</h2>
 <p><code>make deb</code> builds a <code>.deb</code> for Ubuntu (and
 Debian), <code>make rpm</code> an <code>.rpm</code> for Fedora, and
@@ -294,10 +330,24 @@ href="https://git-scm.com">https://git-scm.com</a></td>
 <tr>
 <td>Python 3</td>
 <td><code>make test</code>, whose <code>tools/rust-current</code> checks
-the Rust is the newest stable; <code>make grammar</code>, which runs
+the Rust is the newest stable, and which builds and tests the Python
+module; <code>make grammar</code>, which runs
 <code>docs/lalrpop2bnf.py</code></td>
 <td>your distribution, or <a
 href="https://www.python.org">https://www.python.org</a></td>
+</tr>
+<tr>
+<td>A C and a C++ compiler (<code>cc</code>, <code>c++</code>)</td>
+<td><code>make test</code>, which tests libexpectb from C and C++</td>
+<td>Debian/Ubuntu: <code>apt install build-essential</code>; Fedora:
+<code>dnf install gcc gcc-c++</code></td>
+</tr>
+<tr>
+<td>maturin</td>
+<td>building a wheel of the Python package, with
+<code>maturin build</code> in <code>libexpectb/python</code></td>
+<td><code>pip install maturin</code>, or <a
+href="https://www.maturin.rs">https://www.maturin.rs</a></td>
 </tr>
 <tr>
 <td>mandoc</td>
@@ -333,6 +383,13 @@ packages</td>
 <td><code>make rpm</code></td>
 <td>Fedora: <code>dnf install rpm-build</code>; Ubuntu:
 <code>apt install rpm</code></td>
+</tr>
+<tr>
+<td>socat</td>
+<td><code>examples/expect-man/expect-man rlogin</code>, which runs a
+shell on a pseudo-terminal for the script to log in to</td>
+<td>Debian/Ubuntu: <code>apt install socat</code>; Fedora:
+<code>dnf install socat</code></td>
 </tr>
 <tr>
 <td>podman (or Docker)</td>

@@ -1,0 +1,26 @@
+# From the BUGS section of expect(1). Sometimes a delay is needed between
+# a prompt and a response, such as while a serial interface changes its
+# speed. A sleep may be enough; it is more robust to retry until the
+# hardware is ready. This uses both:
+#
+#     send "speed 9600\r";
+#     sleep 1
+#     expect {
+#         timeout {send "\r"; exp_continue}
+#         $prompt
+#     }
+#
+# How the expectb version differs:
+# - The prompt, which the expect(1) script sets elsewhere, is "> ".
+
+send "speed 9600\r";
+sleep 1;
+match {
+    try .*? "> " {
+    }
+    timeout {
+        send "\r";
+        expect continue;
+    }
+}
+println "got the prompt";

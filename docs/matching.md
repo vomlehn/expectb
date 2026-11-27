@@ -17,8 +17,10 @@ section is written along with the code.
    allocated while it runs.
 3. Keep existing scripts working. Today a pattern is a sequence of hex
    bytes, which may have masks, and text strings. That stays valid
-   syntax and means the same thing. The one change in behaviour is
-   described under [What is consumed](#what-is-consumed).
+   syntax and means the same thing.
+4. Where a choice has to be made, do what expect(1) does, as closely as
+   matching bytes as they arrive allows. The way it is done can differ;
+   what a script sees should not.
 
 The second goal shapes the rest of this design. With unbounded `*` and
 `+`, nobody can know at parse time how long a match might be, so
@@ -41,6 +43,7 @@ quantified := atom quantifier?
 atom       := "[" hexbyte* "]"
             | text-string
             | "."
+            | "$"
             | "(" pattern ")"
 quantifier := ( "*" | "+" | "?" | "{n}" | "{n,}" | "{n,m}" ) "?"?
 hexbyte    := hh            exactly the byte hh
@@ -54,6 +57,7 @@ hexbyte    := hh            exactly the byte hh
 | `a \| b` | `a` or `b` |
 | `( a )` | grouping |
 | `.` | any one byte |
+| `$` | the end of the input that has arrived so far, as in expect(1) |
 | `a*` | `a` zero or more times |
 | `a+` | `a` one or more times |
 | `a?` | `a` zero times or once |
@@ -86,9 +90,11 @@ match {
 - **There are no bracket expressions.** `[` already starts a hex
   string. A set of bytes is a range (`[30-39]`), a mask (`[a0:f0]`), or
   an alternation of those (`( [30-39] | [41-46] )`).
-- **There are no anchors.** Every pattern is anchored at the start of
-  the unconsumed input, as it is today, and `^` and `$` have no use. To
-  search for something, put `.*?` in front of it.
+- **The start is always anchored, and `$` is the end of what has
+  arrived.** Every pattern starts at the first unconsumed byte, as
+  today, so `^` has no use; to search for something, put `.*?` in front
+  of it. `$` means what it means in expect(1): see
+  [The end of what has arrived](#the-end-of-what-has-arrived).
 - **The lazy quantifiers come from Perl and PCRE, not POSIX.** The
   reason is under [Lazy quantifiers](#why-lazy-quantifiers).
 - **There are no back-references.** ERE has none either. They would
@@ -99,7 +105,7 @@ match {
 
 ### Lexing
 
-The scanner is hand-written, in `expectb-cmd/src/lexer.rs`, and a few
+The scanner is hand-written, in `libexpectb/src/lexer.rs`, and a few
 characters need care:
 
 - `{` followed directly by a digit is scanned as one `Repeat(n, m)`
@@ -114,6 +120,10 @@ characters need care:
   surprising, but `"a"+5` is a syntax error, not `"a"+ 5`.
 - Inside a hex string, `lo-hi` is a new form beside `hh` and `hh:mm`.
   The form `lo-hi:mm` is not allowed.
+- `$` followed directly by a letter, a digit, `_` or `{` starts a name,
+  as in [captures.md](captures.md#names). Any other `$` in a pattern is
+  the end anchor, so `"#" " " $;` ends with the anchor, and `$prompt` is
+  a name. Inside a text string, `$` is just a character, as now.
 
 ## Semantics
 
@@ -138,75 +148,131 @@ and RE2:
 A pattern is **decided** when none of its threads is left. Its result
 is the match it recorded, if it recorded one.
 
+### The end of what has arrived
+
+expect(1) matches a pattern against everything it has read so far, and
+a regular expression's `$` matches at the end of that. A shell prompt
+is matched with it, as in the expect(1) man page's
+`-re "(%|#|\\$) $"`: the prompt has to be the last thing that arrived,
+so a `$ ` in the middle of a login banner doesn't match, but the one the
+shell is waiting after does. expectb's `$` is the same:
+
+```
+$prompt = pattern ( "%" | "#" | "$" ) " " $;
+expect .*? $prompt;
+```
+
+- **`$` matches at the end of the input that has arrived,** with no
+  byte after it yet. It takes no byte of its own.
+- **It is checked when the command decides,** at the end of each read
+  (see [Matching several patterns](#matching-several-patterns)). A
+  thread that has reached `$` waits there. If the read ends with no byte
+  after it, `$` matches, and the thread goes on. If another byte
+  arrives in the same read, the thread fails, as expect(1)'s `$` fails
+  when more follows in its buffer.
+- **Later reads.** A thread that matched `$` at the end of one read has
+  matched, and the command decides then. So, as in expect(1), `$` means
+  the end of what had arrived when the command decided, and what
+  arrives later belongs to the next command.
+- **For a datagram,** the end of what has arrived is the end of the
+  datagram.
+- **After `$`, nothing more can match** that takes a byte, as in
+  expect(1): `$ "x"` can never match. It is allowed, as it is in a
+  regular expression.
+- **Memory.** `$` is one instruction in the program.
+
+So expectb's prompt matching gives what expect(1)'s does, with the
+proviso expect(1) has too: what has arrived depends on how the other
+end's output was split into reads. A prompt is usually the last thing
+sent before the other end waits, so it ends a read.
+
 ### Matching several patterns
 
 `match` compiles all of its `try` patterns, its horns, into one
 program, in the order they are written. Priority between threads only
 counts inside a horn: one horn's match never drops another horn's
-threads. The command is decided when every horn is decided, or when it
-is cut short by the timeout, by the end of the input or by
-`--max-retries`. Then:
+threads.
 
-- The winner is the horn with the longest recorded match. On a tie, the
-  first of the tied horns wins. This is the rule `match` uses today.
-- If no horn recorded a match, `otherwise` runs if there is one, as
-  today.
+**The first try that matches wins,** as in expect(1). expect(1) tests
+its patterns, in the order they are written, against everything it has
+read so far, each time more arrives, and the first pattern that matches
+wins. expectb does the same while matching as the bytes arrive:
+
+- **A command decides at the end of each read,** after the bytes that
+  read gave have all been fed to the program, and before the first
+  read, on any input left by the command before. If any horn has
+  recorded a match by then, the first horn in the order written that
+  has one wins. If none has, the command reads more.
+- **It also decides as soon as every horn is decided,** with no thread
+  left in any of them, without waiting for the end of the read; and
+  when it is cut short, by the timeout, by the end of the input or by
+  `--max-retries`. Either way the first horn with a recorded match
+  wins.
+- **The winner's match is the one its priorities give, over what has
+  arrived.** A greedy repetition still running at the end of a read
+  stops there, taking everything up to the end of the read that its
+  pattern allows, as a greedy regular expression in expect(1) takes all
+  of expect(1)'s buffer. A lazy one stops at its first match, as
+  before.
+- **If no horn recorded a match,** the command gives `nomatch`,
+  `timeout` or `eof` (see
+  [captures.md](captures.md#the-value-of-an-expect-or-a-match)), and
+  `otherwise` runs if there is one.
 
 `expect` is the same with one horn. If that horn records no match,
 `expect` fails, as today: with a mismatch error if the horn was
 decided, or a timeout error if it was cut short.
 
+This replaces the rule this design first had, that the longest match
+wins once every horn is decided. That rule waited for the timeout
+whenever one try was still looking after another had matched, as at a
+prompt.
+
+**What arrives together decides together.** As in expect(1), which
+pattern wins can depend on how the input is split into reads: if
+`busy` and `connected` arrive in one read, the first of their tries
+listed wins; if they arrive in two, the one in the first read does.
+A script that needs one outcome whatever the reads, matches lines,
+anchored at their start, as the expect-man examples do, or uses lazy
+repetitions, which stop at their first match.
+
 ### What is consumed
 
-When a command is decided, it consumes every byte that at least one
-thread, in any horn, advanced over. That includes the bytes after the
-winner's match that some other thread was still trying. The byte that
-caused the last thread to fail is not consumed: no pattern matched it,
-so the next command sees it.
+When a command is decided, it consumes the input up to the end of the
+winner's match, and no further, as expect(1) does: what comes after the
+match is left for the next command, even when another try had looked
+at it. With `abcdefgh\n` and `expect .*? "cd";`, `abcd` is consumed and
+`efgh\n` is left, as in expect(1)'s own example.
 
-This is what lets expectb avoid buffering matches. Once every thread
-has gone past a byte, nothing will ever need that byte again, so it
-can be thrown away straight away.
+This still needs no buffering beyond one read. A command decides at
+the latest at the end of the read in which its first match appeared,
+so the winner's match always ends in the current read, and what follows
+it is still in the input buffer. Bytes from earlier reads that were
+looked at and didn't decide the command are no longer in the buffer;
+none of them can be after the winner's match.
 
-Here is the one change from today's behaviour. Take the tries `[01]`
-and `[01 02 03]`, and the input `01 02 05`:
+When nothing matched, `nomatch` consumes every byte that some thread
+advanced over, up to the byte that made the last one fail, which is
+left; and `timeout` and `eof` consume what was read. This is what their
+bytes, given by `call received(...)`, are.
 
-| Input byte | `[01]` | `[01 02 03]` | Consumed so far |
-|---|---|---|---|
-| `01` | matches, length 1, decided | still running | `01` |
-| `02` | | still running | `01 02` |
-| `05` | | fails, decided | `01 02`. `05` is left |
-
-`[01]` wins, and `01 02` is consumed. Today `match` consumes only the
-winner's `01` and leaves `02 05` for the next command. A single
-`expect` changes too, but only when a repetition went beyond the end of
-its match. For example, with `"ab" ( "cd" )?` and the input `abcx`, the
-match is `ab` but the `c` is consumed as well.
-
-Neither existing example (`examples/*/`) changes behaviour: each of
-their tries is one byte long, and none of them repeats anything.
+This replaces the rule this design first had, that a command consumes
+every byte any thread advanced over, including bytes after the
+winner's match.
 
 ### Why lazy quantifiers
 
-expectb reads a stream with no end it can see. A command can only
-decide when every thread has failed, or when it is cut short. Under the
-longest-match rule of POSIX, `.* [0d 0a]` always has a thread still
-running, the `.*`, because a later CR LF could make a longer match. So
-the command would only ever finish at the timeout. With priorities and
-a lazy quantifier, `.*? [0d 0a]` records a match at the first CR LF.
-That drops the `.*?` thread, which has lower priority, and the command
-is decided at once.
+expectb reads a stream with no end it can see. With the rule above, a
+greedy `.* [0d 0a]` takes everything up to the last CR LF in the read
+where it first matches, as a greedy regular expression does in
+expect(1). That is sometimes wanted, and when it is, it now works
+without waiting for the timeout. A lazy `.*? [0d 0a]` stops at the
+first CR LF, which is what a line-by-line protocol usually wants, and
+which doesn't depend on how the input was split into reads.
 
-Greedy `.*` keeps its usual meaning. A script that uses it, say to
-match "the last CR LF before the timeout", gets that meaning. Because
-that is seldom what was wanted, expectb gives a warning when it parses
-a pattern that, once it reaches a certain point, can only finish by
-being cut short. That is a pattern with a greedy unbounded repetition
-whose body can match every byte value, such as `.*`, `[00:00]+` or
-`( [00-7f] | [80-ff] ){2,}`. Once such a repetition is entered, its
-thread has the highest priority in its horn and never fails, whatever
-follows it. The script still runs. A greedy repetition that some byte
-can stop, such as `[30-39]*`, gets no warning.
+The warning this design first gave, for a greedy unbounded repetition
+whose body matches every byte, such as `.*`, is no longer needed: such
+a pattern no longer waits for the timeout, so it goes.
 
 ## Memory
 
@@ -409,14 +475,14 @@ datagram simply follow those of the one before.
 
 ## Looking ahead: XTCE and captures
 
-Describing data structures with XTCE will need *captures*: parts of a
-match that are saved under a name, such as a sequence number, to be
-printed or sent back later. A capture would be a named group whose
-longest possible match is known when the script is parsed, so its
-storage can be allocated with everything else. A capture around an
-unbounded repetition would be a parse error. The Pike VM would keep,
-for each thread, where each capture starts and ends in a ring of
-recent bytes. That ring would be sized from the largest capture.
+Describing data structures with XTCE will need *captures*: matched
+bytes saved under a name, to be printed, sent back or decoded later.
+Their design is in [captures.md](captures.md). A capture is always the
+whole match of an `expect` or a `try`, bound with `$name =`, and there
+are no capture groups, so patterns add no structure of their own: XTCE
+is the only source of hierarchy. A captured match is kept whole, so its
+storage is sized from the pattern's longest match, unless the capture is
+marked `unbounded`.
 
 Fixed XTCE fields would compile into byte atoms with masks, and XTCE
 restriction criteria into literal or masked bytes, so they fit the
@@ -424,6 +490,74 @@ pattern tree above with no change. Fields whose size comes from a
 length field earlier in the message don't fit a pure automaton. They
 are left for the XTCE study, which will be a separate document written
 once this design is settled.
+
+### Two levels: recognising bytes, then decoding them
+
+Ground systems work in two steps: first they find a whole packet in the
+byte stream, then they decode it into parameters. expectb would do the
+same, with the two steps kept apart in the syntax:
+
+| Command | Level | What it does |
+|---|---|---|
+| `send`, `expect` | bytes | as now: send bytes, or match and capture them |
+| `pack` | structure | encode a container from current parameter values into bytes, with no I/O |
+| `unpack` | structure | decode bytes into a container's parameters, with no I/O |
+| `match` over a value | structure | choose which container some bytes are, and decode them |
+
+```
+$frame = pack ${/SC/Cmd/Reset};          # parameter values -> bytes
+send [7e] $frame [7e];
+$raw = expect [7e] .{0,512}? [7e];       # recognise by framing alone
+unpack ${/SC/Tlm/HK} $raw;               # bytes -> parameters
+
+match $raw {                             # or choose among containers
+    try container ${/SC/Tlm/HK}  { ... }
+    try container ${/SC/Tlm/Evt} { ... }
+    otherwise { println "unknown packet " $raw; }
+}
+```
+
+(The `container` keyword is only for illustration.)
+
+- **`send` and `expect` stay about bytes, and `pack` and `unpack` about
+  structure.** The two levels are explicit, so neither command takes on
+  a second set of rules. Byte order, bit order, signedness and
+  calibration all belong to `pack` and `unpack`; the matcher stays
+  byte-based.
+- **Sending is the simpler direction.** Everything `pack` needs is
+  already in the parameters. Recognising is harder, because the bytes
+  arrive over time.
+- **Layered protocols are repeated `unpack`.** A payload decoded from
+  one container, such as a UDP datagram or a frame inside a frame, can
+  be unpacked again as another.
+- **`match` over a value** takes a value instead of the input stream.
+  Its tries name containers, and the winner's parameters are decoded.
+  A try must match the *whole* value, not just its beginning, so a
+  short pattern can't match a longer value by matching its start.
+  All the bytes are already present, so:
+  - checks a pattern can't express, such as a CRC, or entries included
+    only under a condition, are applied before a try wins, so a try
+    never wins and then fails a check;
+  - nothing is consumed, so containers that are prefixes of each
+    other can't lose bytes of the next packet.
+
+  It also keeps the streaming matcher simple: it only has to find
+  frames.
+- **Failure.** A plain `unpack` of bytes that don't fit the container
+  fails the script, as a failed `expect` does. A script that wants to
+  recover uses `match` over the value, with an `otherwise`.
+- **Parameters live in the reserved namespace.** Decoding sets XTCE
+  parameters, named by their absolute paths `${/...}`. The script's own
+  names stay relative and block-scoped, and fields are never named
+  under a capture, as `$pkt/SeqCount` would be.
+- **Shorthand can come later.** `send container X` and
+  `expect container X` could be added as shorthand for `pack` then
+  `send`, and for `expect` then `unpack`. They wouldn't be primitives.
+
+Protocols that don't frame their packets still need a container
+compiled into a streaming pattern, so that `expect` knows when the
+whole container has been read. That is where the harder cases below
+remain, but it becomes the less common case.
 
 ### What makes XTCE hard, and what it asks of the matcher
 
@@ -468,8 +602,9 @@ the way.
   - entries included only under a condition;
   - strings that end with a terminator or start with a length.
 
-  *For the matcher:* this would need one extension beyond regular
-  expressions. A captured value would set a counter, and a counted
+  With framed input, `match` over a value avoids these in the matcher.
+  For unframed input, the matcher would need one extension beyond
+  regular expressions. A captured value would set a counter, and a counted
   repetition would read it. The bound on the counter comes from the
   size of its field (a 16-bit length means at most 65536). So the
   streaming matcher can skip that many bytes without buffering them,
@@ -485,9 +620,19 @@ the way.
 
 - Error messages print a tail of the last 256 bytes looked at.
 - An empty alternative is a syntax error.
-- A pattern that can only finish by being cut short draws a warning
-  when the script is parsed.
+- ~~A pattern that can only finish by being cut short draws a warning
+  when the script is parsed.~~ Withdrawn: with the first try that
+  matches deciding at the end of each read, such a pattern no longer
+  waits for the timeout.
+- The first try that matches wins, tried in the order written, at the
+  end of each read, as in expect(1). A command consumes up to the end
+  of the winner's match and leaves the rest. These replace the earlier
+  rules that the longest match wins and that every byte looked at is
+  consumed. Both are implemented, and the warning is gone.
 - How matching works is described in a MATCHING section of expectb(1).
+- `$` in a pattern is the end of the input that has arrived so far, as
+  in expect(1), so a prompt can be matched as expect(1) matches it. This is
+  implemented.
 - The matcher's memory is capped by `--max-match-memory`, given when the
   parse starts. If the cap is too small, the parse error gives the
   exact amount needed. With `-v`, a successful parse reports how much

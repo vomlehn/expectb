@@ -1,0 +1,30 @@
+#!/bin/bash
+# Play the remote end of rlogin, for rlogin.expectb: print a banner, ask for
+# a password with echo turned off, then run a shell whose prompt is "$ ", as
+# a login would. expect-man runs it on a pseudo-terminal, with
+# run-on-pty, as expect(1) spawns rlogin; it also works through a pipe.
+# The password is "secret".
+
+printf 'Welcome to the expect-man test host\n'
+# On a terminal, echo goes off before the prompt, as a login does, so
+# that a password sent as soon as the prompt appears isn't echoed. The
+# line ends in a newline, which the terminal makes of the return sent;
+# through a pipe it ends in the return itself.
+if [ -t 0 ]; then
+    stty -echo
+    printf 'Password: '
+    read -r password
+    stty echo
+else
+    printf 'Password: '
+    IFS= read -r -d $'\r' password
+fi
+printf '\n'
+
+if [ "$password" != secret ]; then
+    printf 'Login incorrect\n'
+    exit 1
+fi
+
+printf 'Last login: today on pts/0\n'
+PS1='$ ' ENV=/dev/null exec sh -i

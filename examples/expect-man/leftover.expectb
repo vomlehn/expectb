@@ -1,0 +1,17 @@
+# From the "expect" command in expect(1): if a process has produced
+# "abcdefgh\n", then
+#
+#     expect "cd"
+#
+# matches "cd", sets expect_out(0,string) to "cd" and expect_out(buffer)
+# to "abcd", and leaves "efgh\n" in the buffer.
+#
+# An expectb pattern starts at the first unconsumed byte, so ".*?" in
+# front skips what comes before "cd", the way the unanchored expect(1)
+# pattern does. Like expect(1), expectb consumes the "abcd" and leaves
+# "efgh\n" for the next command, which the second expect shows. expectb
+# has no expect_out yet: captures are a planned feature.
+
+expect .*? "cd";
+expect "efgh\n";
+println "abcd was consumed and efgh was left";

@@ -18,6 +18,14 @@ all: test
 .PHONY: test
 test:	.submodule-inited rust-current
 	clear && cargo test -p expectb-all $(TEST_OPTS) $(TEST_BIN_OPTS)
+	cargo test -p libexpectb
+	$(MAKE) test-bindings
+
+# libexpectb from C and C++, through the one header, and from Python
+.PHONY: test-bindings
+test-bindings: .submodule-inited
+	$(MAKE) -C libexpectb/capi test
+	libexpectb/python/run-tests
 
 .PHONY: doc
 doc:	doc-expectb-cmd doc-libexpectb

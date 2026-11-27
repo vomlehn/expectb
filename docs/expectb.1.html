@@ -31,19 +31,25 @@
 <div class="manual-text">
 <section class="Sh">
 <h1 class="Sh" id="NAME"><a class="permalink" href="#NAME">NAME</a></h1>
-<p class="Pp"><code class="Nm">expectb</code> &#x2014;
-    <span class="Nd">low-level send/expect utility for I/O testing</span></p>
+<p class="Pp"><code class="Nm">expectb</code> &#x2014; <span class="Nd">script
+    byte-level conversations over sockets, serial lines and other I/O</span></p>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="SYNOPSIS"><a class="permalink" href="#SYNOPSIS">SYNOPSIS</a></h1>
 <table class="Nm">
   <tr>
     <td><code class="Nm">expectb</code></td>
-    <td>[<code class="Fl">-dhnv</code>] [<code class="Fl">-m</code>
+    <td>[<code class="Fl">-dhnv</code>]
+      [<code class="Fl">--expect-tty-max</code>=<var class="Ar">size</var>]
+      [<code class="Fl">--interact</code>] [<code class="Fl">-m</code>
       <var class="Ar">max-buffer</var>]
       [<code class="Fl">--max-match-memory</code>=<var class="Ar">size</var>]
+      [<code class="Fl">--mem-alloc</code>=<var class="Ar">when</var>]
+      [<code class="Fl">--overrides</code>=<var class="Ar">what</var>]
       [<code class="Fl">-r</code> <var class="Ar">max-retries</var>]
       [<code class="Fl">-t</code> <var class="Ar">timeout</var>]
+      [<code class="Fl">--var</code>
+      <var class="Ar">name</var>=<var class="Ar">value ...</var>]
       [<code class="Fl">-c</code> <var class="Ar">commands ...</var>]
       [[<code class="Fl">-f</code>] <var class="Ar">cmdfile</var>]
       <var class="Ar">io-type</var>[:<var class="Ar">attributes</var>]
@@ -53,12 +59,26 @@
 </section>
 <section class="Sh">
 <h1 class="Sh" id="DESCRIPTION"><a class="permalink" href="#DESCRIPTION">DESCRIPTION</a></h1>
-<p class="Pp"><code class="Nm">expectb</code> runs a script of commands that
-    send bytes to an I/O object, such as a network socket, and check the bytes
-    that come back. It is meant for testing software that speaks a byte-oriented
-    protocol: the script plays the other end of the conversation and
-    <code class="Nm">expectb</code> exits with a failure status as soon as the
-    software under test says something unexpected.</p>
+<p class="Pp"><code class="Nm">expectb</code> runs scripts that hold a
+    conversation over an I/O object, such as a network socket, a serial line, a
+    FIFO or a file. It follows <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>:
+    a script sends bytes, expects a reply that matches a pattern, and acts on
+    what came back. Unlike <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>, it
+    works in bytes rather than terminal text, and the memory a script needs for
+    its input and matching is worked out when the script is parsed and allocated
+    before it runs, so it doesn't grow while the script runs.</p>
+<p class="Pp">It has two uses:</p>
+<ul class="Bl-bullet">
+  <li>As a test tool, a script plays the other end of a protocol, and
+      <code class="Nm">expectb</code> exits with a failure status as soon as the
+      software under test says something unexpected, which suits it to
+      continuous integration.</li>
+  <li>As a communications tool, the same scripts carry out canned exchanges,
+      such as logging in, configuring a device or polling for a status. Through
+      <a class="Xr" href="libexpectb.3.html">libexpectb(3)</a>, a Rust, C, C++
+      or Python program can run them as part of its own work, giving the scripts
+      functions of its own to call.</li>
+</ul>
 <p class="Pp">As with <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>, the
     script is the <code class="Fl">-c</code> commands, in the order given,
     followed by the contents of <var class="Ar">cmdfile</var>.
@@ -67,6 +87,14 @@
     when <code class="Fl">-c</code> or <code class="Fl">-f</code> is used. A
     <var class="Ar">cmdfile</var> of &#x201C;-&#x201D; means standard input; use
     &#x201C;./-&#x201D; for a file named &#x201C;-&#x201D;.</p>
+<p class="Pp">A script is given what it needs to know, such as a host to log in
+    to, as variables, with <code class="Fl">--var</code>, rather than as
+    arguments: where an <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> script
+    reads <code class="Li">[lindex $argv 0]</code>, an
+    <code class="Nm">expectb</code> script uses a name, such as
+    <var class="Va">$host</var>, that it is started with. A program running
+    scripts through <a class="Xr" href="libexpectb.3.html">libexpectb(3)</a>
+    gives them variables the same way.</p>
 <p class="Pp">The whole script is read and parsed before anything is executed,
     so a script with a syntax error does nothing. Unlike
     <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>, this is true of a script
@@ -96,6 +124,28 @@
   <dt id="h"><a class="permalink" href="#h"><code class="Fl">-h</code></a>,
     <code class="Fl">--help</code></dt>
   <dd>Print a help message and exit.</dd>
+  <dt id="expect-tty-max"><a class="permalink" href="#expect-tty-max"><code class="Fl">--expect-tty-max</code></a>=<var class="Ar">size</var></dt>
+  <dd>The longest line <code class="Ic">expect_tty</code> and
+      <code class="Ic">expect_tty_secret</code> take from
+      <span class="Pa">/dev/tty</span>, in bytes, which may end in
+      &#x2018;<code class="Li">K</code>&#x2019; or
+      &#x2018;<code class="Li">M</code>&#x2019;, or
+      <code class="Cm">none</code>, the default, for no limit. A statement with
+      <code class="Ic">unbounded</code> in front has no limit either way.</dd>
+  <dt id="interact"><a class="permalink" href="#interact"><code class="Fl">--interact</code></a></dt>
+  <dd>Once the script has run to its end successfully, connect the terminal to
+      the I/O object, as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+      <code class="Ic">interact</code> does: what the user types is sent to the
+      I/O object, and what it sends is written to standard output, starting with
+      any input the script read but didn't consume. If standard input is a
+      terminal, it is put into raw mode for the session, so each key is sent as
+      it is typed and keys such as Ctrl-C go to the other end, and it is put
+      back as it was when the session ends. For a <code class="Cm">pipe</code>,
+      whose program has no terminal of its own, Enter is sent as a newline, as a
+      pseudo-terminal would turn it into one. The session ends when the I/O
+      object reaches the end of its input; if standard input ends first, what
+      the I/O object sends is still shown until it does. A script that ends with
+      <code class="Ic">exit</code> or fails doesn't start a session.</dd>
   <dt id="m"><a class="permalink" href="#m"><code class="Fl">-m</code></a>
     <var class="Ar">max-buffer</var>,
     <code class="Fl">--max-buffer</code>=<var class="Ar">max-buffer</var></dt>
@@ -109,43 +159,204 @@
       <code class="Ic">match</code> commands may use for matching.
       <var class="Ar">size</var> may end in
       &#x2018;<code class="Li">K</code>&#x2019; (times 1024) or
-      &#x2018;<code class="Li">M</code>&#x2019; (times 1048576). The default is
-      64K. See <a class="Sx" href="#Memory">Memory</a> under
+      &#x2018;<code class="Li">M</code>&#x2019; (times 1048576), or be
+      &#x2018;<code class="Li">report</code>&#x2019;, for no limit:
+      <code class="Nm">expectb</code> then reports how much memory matching uses
+      once the script is parsed, as <code class="Fl">-v</code> does. The default
+      is 64K. See <a class="Sx" href="#Memory">Memory</a> under
       <a class="Sx" href="#MATCHING">MATCHING</a>.</dd>
+  <dt id="mem-alloc"><a class="permalink" href="#mem-alloc"><code class="Fl">--mem-alloc</code></a>=<var class="Ar">when</var></dt>
+  <dd>When memory may be allocated: <code class="Cm">any</code>, the default, at
+      any time; or <code class="Cm">parsing-only</code>, only until the script
+      starts running, so that it runs without pausing for the allocator. Under
+      <code class="Cm">parsing-only</code>, everything a run needs is allocated
+      before its first command; if the I/O object or any command can't run
+      without allocating, the script doesn't run, and
+      <code class="Nm">expectb</code> names the I/O object and each such
+      command, with its line. The run is then checked: a command that allocates
+      anyway, through a bug, stops the script with an error naming it and its
+      line. What the <code class="Fl">-v</code> and <code class="Fl">-d</code>
+      traces allocate isn't counted. With <code class="Fl">-n</code>, the
+      commands are checked without running them.
+    <p class="Pp" id="received">These run without allocating: the
+        <code class="Cm">file</code>, <code class="Cm">fifo</code>,
+        <code class="Cm">pipe</code>, <code class="Cm">fd</code>,
+        <code class="Cm">stdio</code>, <code class="Cm">tty</code> and
+        <code class="Cm">socket</code> I/O objects; <code class="Ic">send</code>
+        of bytes written in the script, or of a single name;
+        <code class="Ic">print</code>, <code class="Ic">println</code>,
+        <code class="Ic">eprint</code> and <code class="Ic">eprintln</code> of
+        text written in the script; <code class="Ic">expect</code> and
+        <code class="Ic">match</code> with patterns that use no names, no
+        capture, no <code class="Ic">peek</code>, and, for
+        <code class="Ic">match</code>, no clause calling
+        <a class="permalink" href="#received"><code class="Fn">received</code></a>();
+        <code class="Ic">if</code> comparing single pieces;
+        <code class="Ic">loop</code> with no value;
+        <code class="Ic">break</code> with no value;
+        <code class="Ic">config</code> of any setting but
+        <code class="Cm">log_file</code>; <code class="Ic">sleep</code>,
+        <code class="Ic">exit</code>, <code class="Ic">expect continue</code>,
+        <code class="Ic">control io</code>, <code class="Ic">crc</code> and
+        <code class="Ic">memory</code>. Assignments,
+        <code class="Ic">call</code>, <code class="Ic">send_tty</code>,
+        <code class="Ic">expect_before</code> and
+        <code class="Ic">expect_after</code> allocate.</p>
+  </dd>
   <dt id="n"><a class="permalink" href="#n"><code class="Fl">-n</code></a>,
     <code class="Fl">--no-execute</code></dt>
   <dd>Parse the script and report any errors, but don't execute it or create the
       I/O object.</dd>
+  <dt id="overrides"><a class="permalink" href="#overrides"><code class="Fl">--overrides</code></a>=<var class="Ar">what</var></dt>
+  <dd>What binding a name in a block inside one where it is already bound does,
+      such as setting, inside an <code class="Ic">if</code>, a name set before
+      it, or setting a name given with <code class="Fl">--var</code>. The new
+      binding overrides the old one until the block ends.
+      <var class="Ar">what</var> is <code class="Cm">allow</code>, the default,
+      to allow it without a word; <code class="Cm">warn</code>, to allow it with
+      a warning on standard error; or <code class="Cm">error</code>, to make it
+      an error, so the script doesn't run.</dd>
   <dt id="r"><a class="permalink" href="#r"><code class="Fl">-r</code></a>
     <var class="Ar">max-retries</var>,
     <code class="Fl">--max-retries</code>=<var class="Ar">max-retries</var></dt>
   <dd>Maximum number of reads a single <code class="Ic">expect</code> or
       <code class="Ic">match</code> command may issue while waiting for input,
-      or &#x201C;none&#x201D; for no limit. The default is 3.</dd>
+      or &#x201C;none&#x201D; for no limit. The default is
+      <code class="Cm">none</code>, as in
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>.</dd>
   <dt id="t"><a class="permalink" href="#t"><code class="Fl">-t</code></a>
     <var class="Ar">timeout</var>,
     <code class="Fl">--timeout</code>=<var class="Ar">timeout</var></dt>
   <dd>Maximum number of seconds a single <code class="Ic">expect</code> or
       <code class="Ic">match</code> command waits for input, as a positive
       number such as &#x201C;2.5&#x201D;, or &#x201C;none&#x201D; to wait
-      forever. The default is 1.0.</dd>
+      forever. The default is 10, as in
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>.</dd>
   <dt id="v"><a class="permalink" href="#v"><code class="Fl">-v</code></a>,
     <code class="Fl">--verbose</code></dt>
   <dd>Print on standard error how much memory matching uses, once the script is
-      parsed, and each command as it is executed. This is the command trace that
-      <code class="Fl">-d</code> prints, without the other debugging
+      parsed, each command as it is executed, and, once the script has run,
+      whether it succeeded or not, the memory allocated before it ran and while
+      it ran, as <code class="Ic">memory</code> gives it. This is the command
+      trace that <code class="Fl">-d</code> prints, without the other debugging
       information.</dd>
+  <dt id="var"><a class="permalink" href="#var"><code class="Fl">--var</code></a>
+    <var class="Ar">name</var>=<var class="Ar">value</var></dt>
+  <dd>Start the script with the variable
+      <var class="Va">$</var><var class="Ar">name</var> set to the bytes of
+      <var class="Ar">value</var>, as if the script began by setting it, as
+      <code class="Li">$</code><var class="Ar">name</var>
+      <code class="Li">=</code> &quot;<var class="Ar">value</var>&quot;; does,
+      but in a block around the script's own, so the script may set it again,
+      overriding it; see <code class="Fl">--overrides</code>.
+      <var class="Ar">name</var> may be given with or without its
+      &#x2018;<code class="Li">$</code>&#x2019;. This may be given more than
+      once.</dd>
 </dl>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="I/O_OBJECTS"><a class="permalink" href="#I/O_OBJECTS">I/O
   OBJECTS</a></h1>
-<p class="Pp">The only <var class="Ar">io-type</var> currently supported is
-    <code class="Cm">socket</code>:</p>
-<div class="Bd Pp Bd-indent Li">
-<pre>socket[:family[,type[,protocol[,flags]]]] host:port [localhost:localport]</pre>
+<p class="Pp">The I/O object is given by <var class="Ar">io-type</var>, its
+    <var class="Ar">attributes</var> and the <var class="Ar">io-args</var> that
+    follow. Each <var class="Ar">io-type</var> writes its attributes in the form
+    usual for it: a socket's are separated by commas, as in
+    &#x2018;<code class="Li">socket:inet,stream,tcp</code>&#x2019;, and a tty's
+    by colons, as in
+  &#x2018;<code class="Li">tty:115200:8:n:1</code>&#x2019;.</p>
+<p class="Pp" id="stream-oriented">An I/O object is either
+    <a class="permalink" href="#stream-oriented"><i class="Em">stream-oriented</i></a>,
+    carrying bytes with no boundaries, so that one message may arrive in several
+    reads and several in one, or
+    <a class="permalink" href="#datagram-oriented"><i class="Em" id="datagram-oriented">datagram-oriented</i></a>,
+    where each read gives one whole message. Matching works the same way for
+    both; see <a class="Sx" href="#MATCHING">MATCHING</a>.</p>
+<section class="Ss">
+<h2 class="Ss" id="Network_I/O:_stream-oriented"><a class="permalink" href="#Network_I/O:_stream-oriented">Network
+  I/O: stream-oriented</a></h2>
+<div class="Bd Bd-indent Li">
+<pre>socket[:family[,type[,protocol[,flags]]]] host:port</pre>
 </div>
-<p class="Pp">The attributes are:</p>
+<table class="Bl-column Bd-indent">
+  <tr id="io-type">
+    <td><a class="permalink" href="#io-type"><b class="Sy">io-type</b></a></td>
+    <td><a class="permalink" href="#family"><b class="Sy" id="family">family</b></a></td>
+    <td><a class="permalink" href="#Connects"><b class="Sy" id="Connects">Connects
+      to</b></a></td>
+  </tr>
+  <tr id="socket:inet,stream,tcp">
+    <td><a class="permalink" href="#socket:inet,stream,tcp"><code class="Li">socket:inet,stream,tcp</code></a></td>
+    <td><a class="permalink" href="#inet"><code class="Cm" id="inet">inet</code></a></td>
+    <td>a TCP port over IPv4</td>
+  </tr>
+  <tr id="socket:inet6,stream,tcp">
+    <td><a class="permalink" href="#socket:inet6,stream,tcp"><code class="Li">socket:inet6,stream,tcp</code></a></td>
+    <td><a class="permalink" href="#inet6"><code class="Cm" id="inet6">inet6</code></a></td>
+    <td>a TCP port over IPv6</td>
+  </tr>
+  <tr id="socket:unix,stream">
+    <td><a class="permalink" href="#socket:unix,stream"><code class="Li">socket:unix,stream</code></a></td>
+    <td><a class="permalink" href="#unix"><code class="Cm" id="unix">unix</code></a></td>
+    <td>a Unix-domain stream socket, given by its path</td>
+  </tr>
+</table>
+<p class="Pp"><var class="Ar">type</var> is <code class="Cm">stream</code>, the
+    default. <code class="Nm">expectb</code> connects to
+    <var class="Ar">host</var>:<var class="Ar">port</var>. With the
+    <code class="Cm">passive</code> flag, it instead listens on
+    <var class="Ar">host</var>:<var class="Ar">port</var> and accepts one
+    connection.</p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="Network_I/O:_datagram-oriented"><a class="permalink" href="#Network_I/O:_datagram-oriented">Network
+  I/O: datagram-oriented</a></h2>
+<div class="Bd Bd-indent Li">
+<pre>socket:family,type[,protocol] host:port [localhost:localport]</pre>
+</div>
+<table class="Bl-column Bd-indent">
+  <tr id="io-type~2">
+    <td><a class="permalink" href="#io-type~2"><b class="Sy">io-type</b></a></td>
+    <td><a class="permalink" href="#type"><b class="Sy" id="type">type</b></a></td>
+    <td><a class="permalink" href="#Exchanges"><b class="Sy" id="Exchanges">Exchanges</b></a></td>
+  </tr>
+  <tr id="socket:inet,dgram,udp">
+    <td><a class="permalink" href="#socket:inet,dgram,udp"><code class="Li">socket:inet,dgram,udp</code></a></td>
+    <td><a class="permalink" href="#dgram"><code class="Cm" id="dgram">dgram</code></a></td>
+    <td>UDP datagrams over IPv4, or with <code class="Cm">inet6</code>,
+      <span class="No">over IPv6</span></td>
+  </tr>
+  <tr id="socket:unix,dgram">
+    <td><a class="permalink" href="#socket:unix,dgram"><code class="Li">socket:unix,dgram</code></a></td>
+    <td><a class="permalink" href="#dgram~2"><code class="Cm" id="dgram~2">dgram</code></a></td>
+    <td>Unix-domain datagrams</td>
+  </tr>
+  <tr id="socket:inet,seqpacket,sctp">
+    <td><a class="permalink" href="#socket:inet,seqpacket,sctp"><code class="Li">socket:inet,seqpacket,sctp</code></a></td>
+    <td><a class="permalink" href="#seqpacket"><code class="Cm" id="seqpacket">seqpacket</code></a></td>
+    <td>SCTP messages</td>
+  </tr>
+  <tr id="socket:inet,raw,">
+    <td><a class="permalink" href="#socket:inet,raw,"><code class="Li">socket:inet,raw,</code></a><var class="Ar">protocol</var></td>
+    <td><a class="permalink" href="#raw"><code class="Cm" id="raw">raw</code></a></td>
+    <td>IP packets of a protocol, such as <code class="Cm">icmp</code>;
+      <span class="No">usually needs privileges</span></td>
+  </tr>
+  <tr id="socket:">
+    <td><a class="permalink" href="#socket:"><code class="Li">socket:</code></a><var class="Ar">family</var>,rdm</td>
+    <td><a class="permalink" href="#rdm"><code class="Cm" id="rdm">rdm</code></a></td>
+    <td>reliably delivered messages, where the family has them</td>
+  </tr>
+</table>
+<p class="Pp"><code class="Nm">expectb</code> connects the socket to
+    <var class="Ar">host</var>:<var class="Ar">port</var>, so data is sent to
+    that address and only data from it is received. The local end is bound to
+    <var class="Ar">localhost</var>:<var class="Ar">localport</var> if given, or
+    otherwise to an unused port on &#x201C;localhost&#x201D;. Each read gives
+    one datagram, up to the read size; see <code class="Fl">-m</code>.</p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="Socket_attributes"><a class="permalink" href="#Socket_attributes">Socket
+  attributes</a></h2>
 <dl class="Bl-tag">
   <dt><var class="Ar">family</var></dt>
   <dd>The address family, such as <code class="Cm">inet</code>,
@@ -159,25 +370,145 @@
       <code class="Cm">rdm</code> or <code class="Cm">seqpacket</code>.</dd>
   <dt><var class="Ar">protocol</var></dt>
   <dd>A protocol name from <span class="Pa">/etc/protocols</span>, such as
-      <code class="Cm">tcp</code> or <code class="Cm">udp</code>. If omitted,
-      the default protocol for the type is used.</dd>
+      <code class="Cm">tcp</code>, <code class="Cm">udp</code> or
+      <code class="Cm">sctp</code>. If omitted, the default protocol for the
+      type is used.</dd>
   <dt id="passive"><var class="Ar">flags</var></dt>
   <dd><a class="permalink" href="#passive"><code class="Cm">passive</code></a>
       to wait for a connection rather than make one. Only meaningful for
       <code class="Cm">stream</code> sockets.</dd>
 </dl>
-<p class="Pp">For <code class="Cm">stream</code> sockets,
-    <code class="Nm">expectb</code> connects to
-    <var class="Ar">host</var>:<var class="Ar">port</var>. With the
-    <code class="Cm">passive</code> flag, it instead listens on
-    <var class="Ar">host</var>:<var class="Ar">port</var> and accepts one
-    connection.</p>
-<p class="Pp">The other socket types are handled as datagram sockets.
-    <code class="Nm">expectb</code> connects to
-    <var class="Ar">host</var>:<var class="Ar">port</var>, so data is sent to
-    that address and only data from it is received. The local end of the socket
-    is bound to <var class="Ar">localhost</var>:<var class="Ar">localport</var>
-    if given, or otherwise to an unused port on &#x201C;localhost&#x201D;.</p>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="Local_I/O:_stream-oriented"><a class="permalink" href="#Local_I/O:_stream-oriented">Local
+  I/O: stream-oriented</a></h2>
+<p class="Pp">These are file descriptors on this machine. All of them are
+    stream-oriented.</p>
+<table class="Bl-column Bd-indent">
+  <tr id="io-type~3">
+    <td><a class="permalink" href="#io-type~3"><b class="Sy">io-type</b></a></td>
+    <td><a class="permalink" href="#io-args"><b class="Sy" id="io-args">io-args</b></a></td>
+    <td><a class="permalink" href="#Talks"><b class="Sy" id="Talks">Talks
+      to</b></a></td>
+  </tr>
+  <tr id="tty_:line_">
+    <td><a class="permalink" href="#tty_:line_"><code class="Li">tty[:line]</code></a></td>
+    <td><var class="Ar">device</var></td>
+    <td>a serial line, such as <span class="Pa">/dev/ttyUSB0</span></td>
+  </tr>
+  <tr id="pipe_:stderr_">
+    <td><a class="permalink" href="#pipe_:stderr_"><code class="Li">pipe[:stderr]</code></a></td>
+    <td><a class="permalink" href="#program"><code class="Li" id="program">program
+      [arg ...]</code></a></td>
+    <td>a program it runs, through pipes</td>
+  </tr>
+  <tr id="fd">
+    <td><a class="permalink" href="#fd"><code class="Li">fd</code></a></td>
+    <td><var class="Ar">fd</var> [<var class="Ar">out-fd</var>]</td>
+    <td>file descriptors it inherited, such as a pseudo-terminal</td>
+  </tr>
+  <tr id="fifo_:create_">
+    <td><a class="permalink" href="#fifo_:create_"><code class="Li">fifo[:create]</code></a></td>
+    <td><var class="Ar">in out</var></td>
+    <td>a program, through two FIFOs</td>
+  </tr>
+  <tr id="file">
+    <td><a class="permalink" href="#file"><code class="Li">file</code></a></td>
+    <td><a class="permalink" href="#in"><code class="Li" id="in">in
+      [out]</code></a></td>
+    <td>regular files</td>
+  </tr>
+  <tr id="stdio">
+    <td><a class="permalink" href="#stdio"><code class="Li">stdio</code></a></td>
+    <td></td>
+    <td>expectb's own standard input and output</td>
+  </tr>
+</table>
+<dl class="Bl-tag">
+  <dt id="tty"><a class="permalink" href="#tty"><code class="Cm">tty</code></a></dt>
+  <dd>The device is put into raw mode, so bytes pass unchanged, and modem
+      control lines are ignored. <var class="Ar">line</var> is
+      &#x2018;<code class="Li">speed[:data:parity:stop][:flow]</code>&#x2019;,
+      in the usual order, as in
+      &#x2018;<code class="Li">115200:8:n:1</code>&#x2019;;
+      <var class="Ar">data</var>, <var class="Ar">parity</var> and
+      <var class="Ar">stop</var> may also be written together, as in
+      &#x2018;<code class="Li">115200:8n1</code>&#x2019;.
+      <var class="Ar">speed</var> is a standard speed from 50 to 4000000 bits
+      per second; <var class="Ar">data</var> is 5 to 8 bits;
+      <var class="Ar">parity</var> is <code class="Cm">n</code> (none),
+      <code class="Cm">e</code> (even), <code class="Cm">o</code> (odd),
+      <code class="Cm">m</code> (mark) or <code class="Cm">s</code> (space);
+      <var class="Ar">stop</var> is 1 or 2, or 1.5 with 5 data bits; and
+      <var class="Ar">flow</var> is <code class="Cm">none</code>,
+      <code class="Cm">rtscts</code> or <code class="Cm">xonxoff</code>.
+      Settings that aren't given are left as they are.</dd>
+  <dt id="pipe"><a class="permalink" href="#pipe"><code class="Cm">pipe</code></a></dt>
+  <dd><code class="Nm">expectb</code> runs <var class="Ar">program</var> with
+      its arguments, writing to its standard input and reading its standard
+      output through pipes. The program has no terminal, so nothing is echoed
+      and a return is just a byte, not the end of a line. The program is run
+      directly, not by a shell; to use a shell, run one, as in
+      &#x2018;<code class="Li">pipe sh -c ...</code>&#x2019;. With
+      <code class="Cm">stderr</code>, the program's standard error is read
+      through the same pipe as its standard output, so that prompts a shell
+      writes there are seen; without it, the program's standard error goes to
+      <code class="Nm">expectb</code>'s. The input ends when the program closes
+      its standard output, usually by exiting. When the script ends, the
+      program's standard input is closed, and a program that hasn't exited a
+      second later is killed. Programs that only prompt on a terminal, such as
+      <a class="Xr" href="https://manpages.debian.org/passwd.1">passwd(1)</a>, don't prompt through a
+      pipe; run them on a pseudo-terminal and use
+    <code class="Cm">fd</code>.</dd>
+  <dt id="fd~2"><a class="permalink" href="#fd~2"><code class="Cm">fd</code></a></dt>
+  <dd><code class="Nm">expectb</code> reads and writes the file descriptor
+      <var class="Ar">fd</var>, which it inherited from what ran it, or reads
+      <var class="Ar">fd</var> and writes <var class="Ar">out-fd</var>, as
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+      <code class="Ic">spawn</code> <code class="Fl">-open</code> uses a file
+      that is already open. <code class="Nm">expectb</code> doesn't start
+      programs on a pseudo-terminal itself, as
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+      <code class="Ic">spawn</code> does: whatever runs
+      <code class="Nm">expectb</code> starts the program on one, as the leader
+      of a session of its own with the terminal as its controlling terminal, and
+      gives <code class="Nm">expectb</code> the terminal's other side. The
+      program then behaves as it would for a person at a terminal: it can turn
+      echo off, a return sent to it ends a line, and what it is sent is echoed
+      back unless it turns echo off. The input ends when the other end closes;
+      for a pseudo-terminal, when its program exits.
+      <code class="Nm">expectb</code> closes only its own copies of the
+      descriptors. <code class="Nm">run-on-pty</code>, which
+      <code class="Ic">cargo build</code> builds beside
+      <code class="Nm">expectb</code> in the source, does this:
+    <div class="Bd Bd-indent"><code class="Li">run-on-pty ./fake-login --
+      expectb --var host=h rlogin.expectb fd 3</code></div>
+  </dd>
+  <dt id="fifo"><a class="permalink" href="#fifo"><code class="Cm">fifo</code></a></dt>
+  <dd>A FIFO carries data one way only, so there are two: input is read from
+      <var class="Ar">in</var> and output written to <var class="Ar">out</var>.
+      With <code class="Cm">create</code>, FIFOs that don't exist are made.
+      Opening <var class="Ar">out</var> waits until the other end has opened it
+      to read. The input ends when the other end closes
+      <var class="Ar">in</var>.</dd>
+  <dt id="file~2"><a class="permalink" href="#file~2"><code class="Cm">file</code></a></dt>
+  <dd>Input is read from <var class="Ar">in</var>, and ends at the end of the
+      file, so a captured conversation can be replayed. Output is written to
+      <var class="Ar">out</var>, which is created or truncated; without
+      <var class="Ar">out</var>, output is thrown away.</dd>
+  <dt id="stdio~2"><a class="permalink" href="#stdio~2"><code class="Cm">stdio</code></a></dt>
+  <dd>Input is read from standard input and output written to standard output,
+      so that <code class="Nm">expectb</code> can be run in a pipeline, or by a
+      program such as <a class="Xr" href="https://manpages.debian.org/socat.1">socat(1)</a> or
+      <a class="Xr" href="https://manpages.debian.org/inetd.8">inetd(8)</a>. The script can't then be
+      read from standard input, what is received isn't also copied to standard
+      output, and <code class="Fl">--interact</code> can't be used.
+      <code class="Ic">print</code> and <code class="Ic">println</code> write to
+      standard output too, so a script normally uses
+      <code class="Ic">eprint</code> and <code class="Ic">eprintln</code> for
+      its own messages.</dd>
+</dl>
+</section>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="COMMAND_FILES"><a class="permalink" href="#COMMAND_FILES">COMMAND
@@ -196,31 +527,72 @@
     An <var class="Ar">expect-expr</var> is a pattern, described under
     <a class="Sx" href="#MATCHING">MATCHING</a>.</p>
 <div class="Bd Pp Li">
-<pre>program      ::= command*
-command      ::= &quot;break&quot; &quot;;&quot;
-               | ( &quot;eprint&quot; | &quot;eprintln&quot; | &quot;print&quot; | &quot;println&quot; ) string+ &quot;;&quot;
-               | &quot;exit&quot; ( &quot;success&quot; | &quot;failure&quot; ) &quot;;&quot;
-               | &quot;expect&quot; expect-expr &quot;;&quot;
-               | &quot;loop&quot; &quot;{&quot; command* &quot;}&quot;
-               | &quot;match&quot; &quot;{&quot; try-clause+ [ &quot;otherwise&quot; &quot;{&quot; command* &quot;}&quot; ] &quot;}&quot;
-               | &quot;send&quot; send-literal+ &quot;;&quot;
-               | &quot;sleep&quot; number &quot;;&quot;
-expect-expr  ::= quantified* [ ( &quot;|&quot; quantified* )+ ]
-quantified   ::= atom [ &quot;*&quot; | &quot;*?&quot; | &quot;+&quot; | &quot;+?&quot; | &quot;?&quot; | &quot;??&quot; | repeat | lazy-repeat ]
-atom         ::= &quot;[&quot; expect-byte* &quot;]&quot;
-               | string | &quot;.&quot;
-               | &quot;(&quot; expect-expr &quot;)&quot;
-expect-byte  ::= hex [ &quot;:&quot; hex ]
-               | hex &quot;-&quot; hex
-try-clause   ::= &quot;try&quot; expect-expr &quot;{&quot; command* &quot;}&quot;
-send-literal ::= &quot;[&quot; hex* &quot;]&quot;
-               | string
-string       ::= '&quot;' ( char | &quot;\r&quot; | &quot;\n&quot; | &quot;\\&quot; )* '&quot;'
-hex          ::= one or two hex digits
-number       ::= decimal number, such as 2, 0.5 or 1e-3
-repeat       ::= &quot;{&quot; n [ &quot;,&quot; [ m ] ] &quot;}&quot;, with no spaces
-lazy-repeat  ::= repeat &quot;?&quot;, with no space
-comment      ::= &quot;#&quot; to end of line</pre>
+<pre>program          ::= command*
+command          ::= name &quot;=&quot; source
+                   | &quot;break&quot; [ value-piece+ ] &quot;;&quot;
+                   | ( call-expr | &quot;memory&quot; ) &quot;;&quot;
+                   | &quot;config&quot; config-name &quot;=&quot; ( number | &quot;none&quot; | string )+ &quot;;&quot;
+                   | &quot;crc&quot; word &quot;{&quot; crc-param* &quot;}&quot;
+                   | &quot;exit&quot; ( &quot;success&quot; | &quot;failure&quot; | number ) &quot;;&quot;
+                   | &quot;expect&quot; &quot;continue&quot; &quot;;&quot;
+                   | [ &quot;unbounded&quot; ] &quot;expect&quot; match-opt* expect-expr &quot;;&quot;
+                   | ( &quot;expect_before&quot; | &quot;expect_after&quot; ) &quot;{&quot; extra-clause* &quot;}&quot;
+                   | &quot;if&quot; cond block [ else-part ]
+                   | &quot;loop&quot; &quot;{&quot; command* &quot;}&quot;
+                   | [ &quot;unbounded&quot; ] &quot;match&quot; match-opt* &quot;{&quot; try-clause+ match-end* &quot;}&quot;
+                   | ( &quot;print&quot; | &quot;println&quot; | &quot;eprint&quot; | &quot;eprintln&quot; | &quot;send_tty&quot; ) print-piece+ &quot;;&quot;
+                   | &quot;send&quot; value-piece+ &quot;;&quot;
+                   | &quot;control&quot; &quot;io&quot; word ( &quot;|&quot; word )* ( word | &quot;break&quot; ) control-argument* &quot;;&quot;
+                   | &quot;sleep&quot; number &quot;;&quot;
+block            ::= &quot;{&quot; command* &quot;}&quot;
+extra-clause     ::= try-clause
+                   | ( &quot;timeout&quot; | &quot;eof&quot; ) block
+source           ::= value-piece+ &quot;;&quot;
+                   | [ &quot;unbounded&quot; ] &quot;expect&quot; match-opt* expect-expr &quot;;&quot;
+                   | [ &quot;unbounded&quot; ] &quot;match&quot; match-opt* &quot;{&quot; try-clause+ match-end* &quot;}&quot;
+                   | &quot;loop&quot; block
+                   | call-expr &quot;;&quot;
+                   | &quot;env&quot; string &quot;;&quot;
+                   | [ &quot;unbounded&quot; ] ( &quot;expect_tty&quot; | &quot;expect_tty_secret&quot; ) print-piece* &quot;;&quot;
+                   | &quot;config&quot; config-name &quot;;&quot;
+                   | &quot;pattern&quot; expect-expr &quot;;&quot;
+call-expr        ::= &quot;call&quot; word &quot;(&quot; call-args &quot;)&quot;
+call-arg         ::= value-piece+
+                   | word
+call-args        ::= [ call-arg ( &quot;,&quot; call-arg )* ]
+else-part        ::= &quot;else&quot; block
+                   | &quot;else&quot; &quot;if&quot; cond block [ else-part ]
+cond             ::= value-piece+ ( &quot;==&quot; | &quot;!=&quot; ) value-piece+
+value-piece      ::= &quot;[&quot; hex* &quot;]&quot;
+                   | string | name | &quot;timeout&quot; | &quot;eof&quot; | &quot;nomatch&quot; | number | &quot;none&quot;
+crc-param        ::= word ( hex-number | number | &quot;true&quot; | &quot;false&quot; ) &quot;;&quot;
+match-opt        ::= &quot;within&quot; number
+                   | &quot;peek&quot;
+expect-expr      ::= quantified* [ ( &quot;|&quot; quantified* )+ ]
+quantified       ::= atom [ &quot;*&quot; | &quot;*?&quot; | &quot;+&quot; | &quot;+?&quot; | &quot;?&quot; | &quot;??&quot; | repeat | lazy-repeat ]
+atom             ::= &quot;[&quot; expect-byte* &quot;]&quot;
+                   | string | &quot;.&quot; | &quot;$&quot; | name
+                   | &quot;(&quot; expect-expr &quot;)&quot;
+expect-byte      ::= hex [ &quot;:&quot; hex ]
+                   | hex &quot;-&quot; hex
+match-end        ::= ( &quot;timeout&quot; | &quot;eof&quot; ) block
+                   | &quot;otherwise&quot; &quot;{&quot; command* &quot;}&quot;
+try-clause       ::= &quot;try&quot; [ name &quot;=&quot; [ &quot;unbounded&quot; ] ] expect-expr &quot;{&quot; command* &quot;}&quot;
+print-piece      ::= string | name
+                   | &quot;[&quot; hex* &quot;]&quot;
+                   | &quot;text&quot; &quot;(&quot; value-piece+ &quot;)&quot;
+control-argument ::= number | word | string
+                   | &quot;[&quot; hex* &quot;]&quot;
+config-name      ::= word | &quot;timeout&quot;
+string           ::= '&quot;' ( char | &quot;\r&quot; | &quot;\n&quot; | &quot;\\&quot; )* '&quot;'
+hex              ::= one or two hex digits
+number           ::= decimal number, such as 2, 0.5 or 1e-3
+repeat           ::= &quot;{&quot; n [ &quot;,&quot; [ m ] ] &quot;}&quot;, with no spaces
+lazy-repeat      ::= repeat &quot;?&quot;, with no space
+hex-number       ::= &quot;0x&quot; followed by hex digits
+word             ::= letter or _ followed by letters, digits and _
+name             ::= &quot;$&quot; followed by a letter or _, then letters, digits and _
+comment          ::= &quot;#&quot; to end of line</pre>
 </div>
 </section>
 <section class="Ss">
@@ -246,47 +618,186 @@ comment      ::= &quot;#&quot; to end of line</pre>
 <h2 class="Ss" id="Commands"><a class="permalink" href="#Commands">Commands</a></h2>
 <dl class="Bl-tag">
   <dt id="send"><a class="permalink" href="#send"><code class="Ic">send</code></a>
-    <var class="Ar">data</var>;</dt>
-  <dd>Send <var class="Ar">data</var>.</dd>
-  <dt id="expect"><a class="permalink" href="#expect"><code class="Ic">expect</code></a>
-    <var class="Ar">pattern</var>;</dt>
+    <var class="Ar">value</var>;</dt>
+  <dd>Send the bytes of <var class="Ar">value</var>: hex and text strings and
+      names, joined, as in &#x2018;<code class="Li">send [02] $body
+      [03];</code>&#x2019;. A name whose value isn't bytes, such as one holding
+      <code class="Cm">timeout</code>, is an error when the command runs.
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+      <code class="Ic">send</code> <code class="Fl">-s</code> and
+      <code class="Fl">-h</code>, which pace what is sent, have no counterpart
+      yet; they are to come as <code class="Ic">send slow</code> and
+      <code class="Ic">send human</code>, taking a value of several elements
+      once XTCE values give them.</dd>
+  <dt id="control"><a class="permalink" href="#control"><code class="Ic">control
+    io</code></a> <var class="Ar">type</var>[|<var class="Ar">type ...</var>]
+    <var class="Ar">action</var> [<var class="Ar">arg ...</var>];</dt>
+  <dd>Do something particular to a kind of I/O object, which the
+      <code class="Ic">send</code> and <code class="Ic">expect</code> commands
+      can't say, as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+      <code class="Ic">send</code> <code class="Fl">-break</code> and
+      <code class="Ic">stty</code> do. <var class="Ar">type</var> is an I/O
+      type, written as on the command line, such as <code class="Cm">tty</code>;
+      a statement that applies to several gives them all, separated by
+      &#x2018;<code class="Li">|</code>&#x2019;, as in <code class="Li">control
+      io tty|fd break;</code>. The arguments are numbers, words and strings.
+    <p class="Pp">Each I/O type has its own actions, and when the script is
+        parsed each statement's action and arguments are checked against every
+        type it gives, so that a misspelt action, or one a type doesn't have, is
+        a syntax error. Before any of the script's commands run, the I/O object
+        is checked against each statement: it must be of one of the statement's
+        types, and have the action, since some depend on what the object really
+        is, not just its type. A script meant for a serial line thus does
+        nothing on a socket.</p>
+    <p class="Pp">The actions are:</p>
+    <dl class="Bl-tag">
+      <dt id="break"><a class="permalink" href="#break"><code class="Cm">break</code></a></dt>
+      <dd>for <code class="Cm">tty</code>, <code class="Cm">fd</code> and
+          <code class="Cm">stdio</code>: send a break condition, as
+          <code class="Ic">send</code> <code class="Fl">-break</code> does. An
+          <code class="Cm">fd</code> or <code class="Cm">stdio</code> object has
+          it only when its output is a terminal, such as a pseudo-terminal.</dd>
+    </dl>
+    <p class="Pp">The other I/O types have no actions yet.</p>
+  </dd>
+  <dt>[<code class="Ic">unbounded</code>] <code class="Ic">expect</code>
+    [<code class="Ic">within</code> <var class="Ar">seconds</var>]
+    [<code class="Ic">peek</code>] <var class="Ar">pattern</var>;</dt>
   <dd>Wait for input that matches <var class="Ar">pattern</var> and consume it;
       see <a class="Sx" href="#MATCHING">MATCHING</a>. If the input doesn't
       match, or doesn't arrive before the command is cut short,
       <code class="Nm">expectb</code> prints an error showing the pattern and
       the last bytes looked at, up to 256 of them, and exits with a failure
-      status.</dd>
-  <dt id="match"><a class="permalink" href="#match"><code class="Ic">match</code></a>
-    <span class="No">{</span> <code class="Ic">try</code>
-    <var class="Ar">pattern</var> <span class="No">{</span>
-    <var class="Ar">commands</var> <span class="No">} ...</span>
+      status.
+    <p class="Pp"><code class="Ic">within</code> <var class="Ar">seconds</var>,
+        a positive number, is the timeout for this command alone, in place of
+        <code class="Cm">config timeout</code>, as
+        <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+        <code class="Fl">-timeout</code> is. <code class="Ic">peek</code> leaves
+        what matched unconsumed, so the next command sees it again, as
+        <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+        <code class="Fl">-notransfer</code> does; when nothing matches, the
+        input is consumed as without it. Since the input is thrown away as it is
+        matched, <code class="Ic">peek</code> keeps what matched, as a capture
+        does, so a pattern with no longest match, such as one starting
+        &#x2018;<code class="Li">.*?</code>&#x2019;, needs
+        <code class="Ic">unbounded</code> in front, as assigning it does. Each
+        may be given once, in either order, and both apply to
+        <code class="Ic">match</code> too.</p>
+  </dd>
+  <dt>[<code class="Ic">unbounded</code>] <code class="Ic">match</code>
+    [<code class="Ic">within</code> <var class="Ar">seconds</var>]
+    [<code class="Ic">peek</code>] <span class="No">{</span>
+    <code class="Ic">try</code> <var class="Ar">pattern</var>
+    <span class="No">{</span> <var class="Ar">commands</var> <span class="No">}
+    ...</span> [<code class="Ic">timeout</code> <span class="No">{</span>
+    <var class="Ar">commands</var> <span class="No">}</span>]
+    [<code class="Ic">eof</code> <span class="No">{</span>
+    <var class="Ar">commands</var> <span class="No">}</span>]
     [<code class="Ic">otherwise</code> <span class="No">{</span>
     <var class="Ar">commands</var> <span class="No">}</span>] }</dt>
-  <dd>Wait until every <code class="Ic">try</code>'s pattern has matched or
-      failed, or the command is cut short, then execute the commands of the
-      <code class="Ic">try</code> with the longest match. If two matches are the
-      same length, the first wins. If nothing matches, execute the
-      <code class="Ic">otherwise</code> commands, or continue with the next
-      command if there is no <code class="Ic">otherwise</code>.
-      <a class="Sx" href="#MATCHING">MATCHING</a> says which input is
-    consumed.</dd>
+  <dd>Wait for input that some <code class="Ic">try</code>'s pattern matches,
+      then execute the commands of the first <code class="Ic">try</code>, in the
+      order written, whose pattern has matched, as
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> does. If nothing matches,
+      execute the <code class="Ic">otherwise</code> commands, or continue with
+      the next command if there is no <code class="Ic">otherwise</code>. If the
+      command was cut short by the timeout, or the reads running out, a
+      <code class="Ic">timeout</code> clause runs in place of
+      <code class="Ic">otherwise</code>, and at the end of the input an
+      <code class="Ic">eof</code> clause does, as
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+      <code class="Cm">timeout</code> and <code class="Cm">eof</code> patterns
+      do; <code class="Ic">otherwise</code> is then
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+      <code class="Cm">default</code>. These three come after the tries, each at
+      most once, in any order. In them, <code class="Li">call received()</code>
+      gives what the match took in. <a class="Sx" href="#MATCHING">MATCHING</a>
+      says which input is consumed.</dd>
+  <dt id="expect"><a class="permalink" href="#expect"><code class="Ic">expect
+    continue</code></a>;</dt>
+  <dd>In the commands of a <code class="Ic">try</code> or
+      <code class="Ic">otherwise</code>, or of a clause of
+      <code class="Ic">expect_before</code> or
+      <code class="Ic">expect_after</code>, match again: the
+      <code class="Ic">expect</code> or <code class="Ic">match</code> those
+      commands belong to starts over on the input that is left, as
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+      <code class="Ic">exp_continue</code> does, without a
+      <code class="Ic">loop</code>. <code class="Cm">continue</code> takes the
+      place of the pattern. The timeout starts again, unless
+      <code class="Li">config continue_timer = 1;</code> has been run, which
+      keeps the time already used, as <code class="Fl">-continue_timer</code>
+      does. Anywhere else it is a syntax error.</dd>
+  <dt id="expect_before"><a class="permalink" href="#expect_before"><code class="Ic">expect_before</code></a>
+    <span class="No">{</span> [<code class="Ic">try</code>
+    <var class="Ar">pattern</var> <span class="No">{</span>
+    <var class="Ar">commands</var> <span class="No">} ...</span>]
+    [<code class="Ic">timeout</code> <span class="No">{</span>
+    <var class="Ar">commands</var> <span class="No">}</span>]
+    [<code class="Ic">eof</code> <span class="No">{</span>
+    <var class="Ar">commands</var> <span class="No">}</span>] }</dt>
+  <dd>Add the tries to every following <code class="Ic">expect</code> and
+      <code class="Ic">match</code>, before their own, as
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+      <code class="Ic">expect_before</code> does, until another
+      <code class="Ic">expect_before</code> replaces them; an empty one removes
+      them. A try that wins runs its commands, and the command it was added to
+      counts as satisfied. The <code class="Ic">timeout</code> and
+      <code class="Ic">eof</code> clauses run when nothing matched and the
+      command was cut short by the timeout or the reads running out, or by the
+      end of the input. As in <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>,
+      the order is <code class="Ic">expect_before</code>'s clause, then the
+      command's own <code class="Ic">timeout</code> or
+      <code class="Ic">eof</code>, then its <code class="Ic">otherwise</code>,
+      then <code class="Ic">expect_after</code>'s. A command whose value is
+      assigned to a name uses neither.</dd>
+  <dt id="expect_after"><a class="permalink" href="#expect_after"><code class="Ic">expect_after</code></a>
+    <span class="No">{ ... }</span></dt>
+  <dd>Like <code class="Ic">expect_before</code>, but its tries come after the
+      command's own, as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+      <code class="Ic">expect_after</code> does, and its clauses after the
+      command's <code class="Ic">otherwise</code>.</dd>
   <dt id="loop"><a class="permalink" href="#loop"><code class="Ic">loop</code></a>
     <span class="No">{</span> <var class="Ar">commands</var>
     <span class="No">}</span></dt>
   <dd>Execute <var class="Ar">commands</var> repeatedly until a
       <code class="Ic">break</code>.</dd>
-  <dt id="break"><a class="permalink" href="#break"><code class="Ic">break</code></a>;</dt>
-  <dd>Leave the innermost <code class="Ic">loop</code>, including from inside a
+  <dt id="break~2"><a class="permalink" href="#break~2"><code class="Ic">break</code></a>
+    [<var class="Ar">value</var>];</dt>
+  <dd>With a <var class="Ar">value</var>, leave the innermost loop and give it
+      that value, for <code class="Li">$x = loop { ... }</code>; every
+      <code class="Ic">break</code> of an assigned loop gives a value, and only
+      those of an assigned loop do. Without one, leave the innermost
+      <code class="Ic">loop</code>, including from inside a
       <code class="Ic">try</code> or <code class="Ic">otherwise</code>. Outside
       of a loop, end the script successfully.</dd>
-  <dt id="exit"><a class="permalink" href="#exit"><code class="Ic">exit
-    success</code></a>; |
-    <a class="permalink" href="#exit~2"><code class="Ic" id="exit~2">exit
-    failure</code></a>;</dt>
-  <dd>Exit immediately with a success or failure status.</dd>
+  <dt id="exit"><code class="Ic">exit success</code>; | <code class="Ic">exit
+    failure</code>; |
+    <a class="permalink" href="#exit"><code class="Ic">exit</code></a>
+    <var class="Ar">n</var>;</dt>
+  <dd>Exit immediately with a success or failure status. <code class="Ic">exit
+      0</code> is success, and <code class="Ic">exit</code> with any other whole
+      number failure; the status <code class="Nm">expectb</code> exits with is
+      the system's for success or failure, not <var class="Ar">n</var>.</dd>
   <dt id="print"><a class="permalink" href="#print"><code class="Ic">print</code></a>
     <var class="Ar">string ...</var>;</dt>
-  <dd>Print the text strings on standard output, joined together.</dd>
+  <dd>Print the text strings on standard output, joined together. A lone
+      &#x2018;<code class="Li">{</code>&#x2019;,
+      &#x2018;<code class="Li">}</code>&#x2019; or
+      &#x2018;<code class="Li">%</code>&#x2019; is not allowed in them; they are
+      reserved for a way of formatting output that may come later. To print
+      them, write &#x2018;<code class="Li">{{</code>&#x2019; for
+      &#x2018;<code class="Li">{</code>&#x2019;,
+      &#x2018;<code class="Li">}}</code>&#x2019; for
+      &#x2018;<code class="Li">}</code>&#x2019; and
+      &#x2018;<code class="Li">\%</code>&#x2019; for
+      &#x2018;<code class="Li">%</code>&#x2019;.
+      &#x2018;<code class="Li">\%</code>&#x2019; is temporary, and may be
+      withdrawn when the formatting is decided. In <code class="Ic">send</code>
+      and <code class="Ic">expect</code> strings these characters have no
+      special meaning, and &#x2018;<code class="Li">\%</code>&#x2019; is not an
+      escape.</dd>
   <dt id="println"><a class="permalink" href="#println"><code class="Ic">println</code></a>
     <var class="Ar">string ...</var>;</dt>
   <dd>Like <code class="Ic">print</code>, followed by a newline.</dd>
@@ -296,12 +807,232 @@ comment      ::= &quot;#&quot; to end of line</pre>
   <dt id="eprintln"><a class="permalink" href="#eprintln"><code class="Ic">eprintln</code></a>
     <var class="Ar">string ...</var>;</dt>
   <dd>Like <code class="Ic">println</code>, but on standard error.</dd>
+  <dt id="config"><a class="permalink" href="#config"><code class="Ic">config</code></a>
+    <var class="Ar">setting</var> <span class="No">=</span>
+    <var class="Ar">value</var>;</dt>
+  <dd>Change one of <code class="Nm">expectb</code>'s settings, from this
+      command to the end of the run, or until another
+      <code class="Ic">config</code> changes it again. The settings are:
+    <dl class="Bl-tag">
+      <dt id="timeout"><a class="permalink" href="#timeout"><code class="Cm">timeout</code></a></dt>
+      <dd>the most seconds a single <code class="Ic">expect</code> or
+          <code class="Ic">match</code> waits for input, as a positive number or
+          <code class="Cm">none</code>, which starts as
+          <code class="Fl">-t</code> gives it;</dd>
+      <dt id="max_retries"><a class="permalink" href="#max_retries"><code class="Cm">max_retries</code></a></dt>
+      <dd>the most reads a single <code class="Ic">expect</code> or
+          <code class="Ic">match</code> may issue, as a whole number or
+          <code class="Cm">none</code>, which starts as
+          <code class="Fl">-r</code> gives it;</dd>
+      <dt id="continue_timer"><a class="permalink" href="#continue_timer"><code class="Cm">continue_timer</code></a></dt>
+      <dd>1 for <code class="Ic">expect continue</code> to keep the time the
+          command it continues has already used, as
+          <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+          <code class="Ic">exp_continue</code>
+          <code class="Fl">-continue_timer</code> does, or 0, the default, to
+          start the timeout again.</dd>
+      <dt id="log_user"><a class="permalink" href="#log_user"><code class="Cm">log_user</code></a></dt>
+      <dd>1 to copy everything read from the I/O object to standard output as it
+          arrives, so that the conversation can be seen, as
+          <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+          <code class="Ic">log_user</code> does, or 0 not to. It starts as 1;
+          <code class="Cm">stdio</code> starts it as 0;</dd>
+      <dt id="nocase"><a class="permalink" href="#nocase"><code class="Cm">nocase</code></a></dt>
+      <dd>1 to match upper case letters in the input as if they were lower case,
+          as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+          <code class="Fl">-nocase</code> does, or 0; patterns are unaffected,
+          so a pattern written in lower case matches either;</dd>
+      <dt id="log_file"><a class="permalink" href="#log_file"><code class="Cm">log_file</code></a></dt>
+      <dd>a file name, to append the conversation to that file, as
+          <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+          <code class="Ic">log_file</code> does: what is read, and what
+          <code class="Ic">print</code> and <code class="Ic">println</code>
+          print; or <code class="Cm">none</code> to stop.</dd>
+    </dl>
+    <p class="Pp">An unknown setting, or a value it can't take, is a syntax
+        error. <code class="Li">$x = config</code>
+        <var class="Ar">setting</var>; gives a setting's value, which is a
+        number, <code class="Cm">none</code>, or, for
+        <code class="Cm">log_file</code>, text. It can also give these, which
+        can't be set: <code class="Cm">user</code>, the login name of the user
+        running <code class="Nm">expectb</code>; <code class="Cm">host</code>,
+        the host the script talks to: for a socket, the host as given on the
+        command line, and for any other I/O object, which runs on this machine,
+        this machine's name; <code class="Cm">read_size</code>,
+        <code class="Cm">max_match_memory</code>,
+        <code class="Cm">expect_tty_max</code>, and, for a socket,
+        <code class="Cm">peer_host</code>, <code class="Cm">peer_port</code>,
+        <code class="Cm">local_host</code> and
+        <code class="Cm">local_port</code>. <code class="Cm">peer_host</code> is
+        the host as given on the command line, or for a passive socket the
+        address the connection came from.</p>
+  </dd>
+  <dt id="send_tty"><a class="permalink" href="#send_tty"><code class="Ic">send_tty</code></a>
+    <var class="Ar">text ...</var>;</dt>
+  <dd>Like <code class="Ic">print</code>, but on the terminal of the person
+      running the script, <span class="Pa">/dev/tty</span>, whatever the I/O
+      object is, as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+      <code class="Ic">send_tty</code> does, so that it reaches the user
+      whatever standard output is; if there is no terminal, on standard
+    error.</dd>
+  <dt id="if"><a class="permalink" href="#if"><code class="Ic">if</code></a>
+    <var class="Ar">a</var> <span class="No">==</span> <var class="Ar">b</var>
+    <span class="No">{</span> <var class="Ar">commands</var>
+    <span class="No">}</span> [<code class="Ic">else if</code>
+    <span class="No">...</span>] [<code class="Ic">else</code>
+    <span class="No">{</span> <var class="Ar">commands</var>
+    <span class="No">}</span>]</dt>
+  <dd>Execute the commands of the first condition that holds, or those of
+      <code class="Ic">else</code>. A condition is <var class="Ar">a</var>
+      <span class="No">==</span> <var class="Ar">b</var> or
+      <var class="Ar">a</var> <span class="No">!=</span>
+      <var class="Ar">b</var>, where each side is a value. Bytes are equal when
+      they are the same bytes; a value of kind <code class="Cm">nomatch</code>,
+      <code class="Cm">timeout</code> or <code class="Cm">eof</code> equals only
+      the word for its kind; numbers compare as numbers.</dd>
+  <dt id="call"><a class="permalink" href="#call"><code class="Ic">call</code></a>
+    <var class="Ar">function</var>(<var class="Ar">arg</var>,
+    <var class="Ar">...</var>);</dt>
+  <dd>Call a function, whose result isn't kept; with <code class="Li">$x = call
+      ...</code>; it is. Arguments are values, or words such as
+      <code class="Cm">be</code> and <code class="Cm">le</code>. The functions
+      are
+      <a class="permalink" href="#received~2"><code class="Fn" id="received~2">received</code></a>(<var class="Fa">value</var>),
+      which gives the bytes of a value of any kind, and
+      <code class="Fn">received</code>() with no argument, which gives the bytes
+      the last <code class="Ic">expect</code> or <code class="Ic">match</code>
+      took in, as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+      <var class="Va">$expect_out(buffer)</var>;
+      <a class="permalink" href="#timestamp"><code class="Fn" id="timestamp">timestamp</code></a>()
+      and <code class="Fn">timestamp</code>(<var class="Fa">format</var>), which
+      give the seconds since 1970, or the local time written by
+      <a class="Xr" href="https://manpages.debian.org/strftime.3">strftime(3)</a>, as
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+      <code class="Ic">timestamp</code> does; and a CRC for every algorithm of
+      the reveng catalogue, named after it, so that CRC-16/IBM-3740 is
+      <a class="permalink" href="#crc16_ibm_3740"><code class="Fn" id="crc16_ibm_3740">crc16_ibm_3740</code></a>(<var class="Fa">value</var>,
+      <var class="Fa">be</var>), whose second argument,
+      <code class="Cm">be</code> or <code class="Cm">le</code>, is the result's
+      byte order. A program using libexpectb can add functions of its own. An
+      unknown function, or the wrong arguments, is a syntax error.</dd>
+  <dt id="crc"><a class="permalink" href="#crc"><code class="Ic">crc</code></a>
+    <var class="Ar">name</var> <span class="No">{</span>
+    <var class="Ar">parameter value</var>; <span class="No">... }</span></dt>
+  <dd>Declare a CRC that has no preset, for the rest of the block, by its
+      parameters: <code class="Cm">width</code>,
+      <code class="Cm">polynomial</code>, <code class="Cm">init</code>,
+      <code class="Cm">reflect_data</code>,
+      <code class="Cm">reflect_remainder</code> and
+      <code class="Cm">final_xor</code>, each given once; numbers may be written
+      in hex, as &#x2018;<code class="Li">0x1021</code>&#x2019;. It is called as
+      a preset is.</dd>
+  <dt id="memory"><a class="permalink" href="#memory"><code class="Ic">memory</code></a>;</dt>
+  <dd>Print on standard error the memory allocated so far: before the script
+      started running and since, how much is in use now, and the most ever in
+      use, as in
+    <div class="Bd Pp Bd-indent Li">
+    <pre>expectb: memory at line 12: 70412 bytes in 214 allocations before
+the run, none since; 69800 bytes in use, at most 71020</pre>
+    </div>
+    <p class="Pp">It allocates nothing itself, so it can be used under
+        <code class="Fl">--mem-alloc</code>=<code class="Cm">parsing-only</code>;
+        in a <code class="Ic">loop</code>, it shows whether memory use grows
+        from one time round to the next.</p>
+  </dd>
   <dt id="sleep"><a class="permalink" href="#sleep"><code class="Ic">sleep</code></a>
     <var class="Ar">seconds</var>;</dt>
   <dd>Pause for <var class="Ar">seconds</var>, which may be a whole number such
       as &#x2018;<code class="Li">2</code>&#x2019; or include a fraction such as
       &#x2018;<code class="Li">0.5</code>&#x2019;. It must not be negative.</dd>
 </dl>
+</section>
+<section class="Ss">
+<h2 class="Ss" id="Names_and_values"><a class="permalink" href="#Names_and_values">Names
+  and values</a></h2>
+<p class="Pp">A name is <code class="Li">$</code> followed by a letter or
+    &#x2018;<code class="Li">_</code>&#x2019;, then letters, digits and
+    &#x2018;<code class="Li">_</code>&#x2019;, as in
+    <code class="Li">$reply</code>.
+    <code class="Li">$</code><var class="Ar">name</var>
+    <span class="No">=</span> <var class="Ar">source</var>; binds it from there
+    to the end of the block it is in; an inner block's binding hides an outer
+    one until that block ends. Using a name where it isn't bound is a syntax
+    error. A name's value comes from:</p>
+<dl class="Bl-tag">
+  <dt><var class="Ar">value</var></dt>
+  <dd>hex and text strings and names, joined: <code class="Li">$x = [02] $body
+      [03]</code>;</dd>
+  <dt>[<code class="Ic">unbounded</code>] <code class="Ic">expect</code>
+    [<var class="Ar">options</var>] <var class="Ar">pattern</var>;</dt>
+  <dd>the bytes the pattern matched;</dd>
+  <dt>[<code class="Ic">unbounded</code>] <code class="Ic">match</code>
+    [<var class="Ar">options</var>] <span class="No">{ ... }</span></dt>
+  <dd>the bytes the winning <code class="Ic">try</code> matched;
+      <code class="Ic">otherwise</code> runs only when nothing matched, and a
+      timeout or the end of the input doesn't run it;</dd>
+  <dt id="loop~2"><a class="permalink" href="#loop~2"><code class="Ic">loop</code></a>
+    <span class="No">{ ... }</span></dt>
+  <dd>the value its <code class="Ic">break</code> gives;</dd>
+  <dt id="call~2"><a class="permalink" href="#call~2"><code class="Ic">call</code></a>
+    <var class="Ar">function</var>(...);</dt>
+  <dd>the function's result;</dd>
+  <dt id="env"><a class="permalink" href="#env"><code class="Ic">env</code></a>
+    <var class="Ar">string</var>;</dt>
+  <dd>the environment variable of that name, read when the script is parsed, so
+      that an unset one is a syntax error;</dd>
+  <dt>[<code class="Ic">unbounded</code>] <code class="Ic">expect_tty</code>
+    [<var class="Ar">text ...</var>];</dt>
+  <dd>a line typed at the terminal of the person running the script,
+      <span class="Pa">/dev/tty</span>, whatever the I/O object is, after
+      printing the text there, if any, as a prompt, as
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+      <code class="Ic">expect_tty</code> reads
+    <span class="Pa">/dev/tty</span>;</dd>
+  <dt>[<code class="Ic">unbounded</code>]
+    <code class="Ic">expect_tty_secret</code> [<var class="Ar">text
+    ...</var>];</dt>
+  <dd>the same with echo turned off, as an
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> script does with
+      <code class="Ic">stty -echo</code> and
+    <code class="Ic">expect_tty</code>;</dd>
+  <dt id="config~2"><a class="permalink" href="#config~2"><code class="Ic">config</code></a>
+    <var class="Ar">setting</var>;</dt>
+  <dd>a setting's value;</dd>
+  <dt id="pattern"><a class="permalink" href="#pattern"><code class="Ic">pattern</code></a>
+    <var class="Ar">pattern</var>;</dt>
+  <dd>a pattern, which the name can then be used for in other patterns, as
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+      <code class="Fl">-re</code> <code class="Li">$prompt</code> uses a
+      variable.</dd>
+</dl>
+<p class="Pp">A <code class="Ic">try</code> can bind what it matched for its own
+    commands, as <code class="Li">try $s = [10:f0] .{3} { ... }</code>.</p>
+<p class="Pp" id="received~3">An assigned <code class="Ic">expect</code> or
+    <code class="Ic">match</code> gives the bytes matched when something
+    matched; otherwise <code class="Cm">nomatch</code>, when every pattern
+    failed, <code class="Cm">timeout</code>, when the time or the reads ran out,
+    or <code class="Cm">eof</code>, when the input ended, each with the bytes
+    that came, which
+    <a class="permalink" href="#received~3"><code class="Fn">received</code></a>()
+    gives. Unlike a bare <code class="Ic">expect</code>, an assigned one doesn't
+    fail when nothing matches. A pattern with no longest match, such as
+    &#x2018;<code class="Li">.*? [0d 0a]</code>&#x2019;, can only be captured
+    with <code class="Ic">unbounded</code>, as in <code class="Li">$line =
+    unbounded expect .*? [0d 0a];</code>, since its value has no limit.</p>
+<p class="Pp" id="text">In a pattern, a name matches the bytes it holds exactly,
+    or the pattern it holds. In <code class="Ic">print</code> and the other
+    print commands, a name prints its value in hex, as
+    &#x2018;<code class="Li">[61 62]</code>&#x2019;, and
+    <a class="permalink" href="#text"><code class="Fn">text</code></a>(<var class="Fa">value</var>)
+    prints a value's bytes as they are.</p>
+<p class="Pp"><code class="Ic">expect_tty</code> and
+    <code class="Ic">expect_tty_secret</code> read
+    <span class="Pa">/dev/tty</span>, and fail if there is none. A line may be
+    any length, unless <code class="Fl">--expect-tty-max</code> limits it.
+    <code class="Ic">unbounded</code> in front, as in <code class="Li">$notes =
+    unbounded expect_tty &quot;Notes: &quot;;</code>, lets that one statement
+    take a line of any length, whatever <code class="Fl">--expect-tty-max</code>
+    says.</p>
 </section>
 </section>
 <section class="Sh">
@@ -336,6 +1067,18 @@ comment      ::= &quot;#&quot; to end of line</pre>
   <dd>A text string, as in <code class="Ic">send</code>.</dd>
   <dt id="."><a class="permalink" href="#."><code class="Ic">.</code></a></dt>
   <dd>Any one byte.</dd>
+  <dt id="$"><a class="permalink" href="#$"><code class="Ic">$</code></a></dt>
+  <dd>The end of the input that has arrived so far, as a regular expression's
+      &#x2018;<code class="Li">$</code>&#x2019; is in
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>. It takes no byte. It
+      matches when a read ends with nothing after it, and fails if another byte
+      arrives in the same read, so &#x2018;<code class="Li">.*? &quot;$ &quot;
+      $</code>&#x2019; matches a shell prompt that is the last thing received,
+      and not a &#x2018;<code class="Li">$ </code>&#x2019; earlier in a banner.
+      A &#x2018;<code class="Li">$</code>&#x2019; followed directly by a letter,
+      a digit, &#x2018;<code class="Li">_</code>&#x2019; or
+      &#x2018;<code class="Li">{</code>&#x2019; is not allowed, since it is
+      reserved for names.</dd>
   <dt id="("><a class="permalink" href="#("><code class="Ic">(</code></a>
     <var class="Ar">pattern</var> <code class="Ic">)</code></dt>
   <dd>A pattern in parentheses.</dd>
@@ -371,8 +1114,10 @@ comment      ::= &quot;#&quot; to end of line</pre>
     02]{3}</code>&#x2019; repeats the pair. There are no bracket expressions,
     since &#x2018;<code class="Li">[</code>&#x2019; starts a hex string; use a
     range, a mask or an alternation such as &#x2018;<code class="Li">( [30-39] |
-    [41-46] )</code>&#x2019;. There are no anchors and no back-references. An
-    empty alternative, as in &#x2018;<code class="Li">( &quot;a&quot; |
+    [41-46] )</code>&#x2019;. There is no
+    &#x2018;<code class="Li">^</code>&#x2019;, since every pattern starts at the
+    first unconsumed byte, and there are no back-references. An empty
+    alternative, as in &#x2018;<code class="Li">( &quot;a&quot; |
     )</code>&#x2019;, is an error; write
     &#x2018;<code class="Li">&quot;a&quot;?</code>&#x2019; instead.</p>
 </section>
@@ -394,43 +1139,49 @@ comment      ::= &quot;#&quot; to end of line</pre>
     &quot;ab&quot; )</code>&#x2019; given
     &#x2018;<code class="Li">ab</code>&#x2019; matches just
     &#x2018;<code class="Li">a</code>&#x2019;.</p>
-<p class="Pp">Input is matched a byte at a time as it arrives, and a pattern is
-    decided once no way of matching it can go on: either it has matched, or it
-    has failed. So &#x2018;<code class="Li">.*? [0d 0a]</code>&#x2019; is
-    decided at the first CR LF. A greedy
-    &#x2018;<code class="Li">.*</code>&#x2019; can always take one more byte, so
-    a pattern containing it is only decided when the command is cut short, and
-    it then matches as far as the last place it could;
-    <code class="Nm">expectb</code> warns about such patterns when it parses the
-    script.</p>
-<p class="Pp">A <code class="Ic">match</code> is decided when every
-    <code class="Ic">try</code>'s pattern is decided, and the
-    <code class="Ic">try</code> with the longest match wins, the first if two
-    are the same length.</p>
+<p class="Pp">Input is matched a byte at a time as it arrives. A command decides
+    at the end of each read, once every byte the read gave has been looked at:
+    if a pattern has matched what has arrived by then, the first
+    <code class="Ic">try</code>, in the order written, whose pattern has matched
+    wins, as in <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>, which tests
+    its patterns in order against what it has read each time more arrives. A
+    command also decides as soon as every pattern has matched or failed, without
+    waiting for the end of the read. So &#x2018;<code class="Li">.*? [0d
+    0a]</code>&#x2019; matches at the first CR LF, and a greedy
+    &#x2018;<code class="Li">.* [0d 0a]</code>&#x2019; takes everything up to
+    the last CR LF in the read where it first matches, as a greedy regular
+    expression takes all of <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+    buffer.</p>
+<p class="Pp">As in <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>, which
+    <code class="Ic">try</code> wins can depend on how the input was split into
+    reads: if two lines arrive in one read, the first
+    <code class="Ic">try</code> listed that matches either wins; if they arrive
+    in two, the one that matches the first line does.</p>
 </section>
 <section class="Ss">
 <h2 class="Ss" id="What_is_consumed"><a class="permalink" href="#What_is_consumed">What
   is consumed</a></h2>
 <p class="Pp">When an <code class="Ic">expect</code> or
-    <code class="Ic">match</code> is decided, it consumes every byte that some
-    pattern was still matching when it looked at it, including bytes after the
-    winning match that another <code class="Ic">try</code>, or a longer way of
-    matching, went on to look at. The byte on which every pattern failed is not
-    consumed, and is the first byte the next command sees. For example,
-  given</p>
+    <code class="Ic">match</code> decides, it consumes the input up to the end
+    of the winning match and no further, as
+    <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> does: what comes after it
+    is left for the next command, even if another <code class="Ic">try</code>
+    looked at it. For example, given</p>
 <div class="Bd Pp Bd-indent Li">
 <pre>match {
     try [01] { ... }
     try [01 02 03] { ... }
 }</pre>
 </div>
-<p class="Pp">and the input &#x2018;<code class="Li">01 02 05</code>&#x2019;,
-    the first <code class="Ic">try</code> wins, but both
-    &#x2018;<code class="Li">01</code>&#x2019; and
-    &#x2018;<code class="Li">02</code>&#x2019; are consumed, and
-    &#x2018;<code class="Li">05</code>&#x2019; is left for the next command.</p>
-<p class="Pp">Because of this, unmatched input never builds up: the input buffer
-    only holds the rest of the latest read.</p>
+<p class="Pp">and the input &#x2018;<code class="Li">01 02 05</code>&#x2019; in
+    one read, the first <code class="Ic">try</code> wins, only
+    &#x2018;<code class="Li">01</code>&#x2019; is consumed, and
+    &#x2018;<code class="Li">02 05</code>&#x2019; is left for the next command.
+    When nothing matches, the bytes some pattern was still matching are
+    consumed, and the byte on which every pattern failed is left.</p>
+<p class="Pp">A command decides by the end of the read in which its first match
+    appeared, so unmatched input never builds up: the input buffer only holds
+    the rest of the latest read.</p>
 </section>
 <section class="Ss">
 <h2 class="Ss" id="Cut_short"><a class="permalink" href="#Cut_short">Cut
@@ -438,9 +1189,10 @@ comment      ::= &quot;#&quot; to end of line</pre>
 <p class="Pp">While waiting for input, an <code class="Ic">expect</code> or
     <code class="Ic">match</code> command is cut short when its timeout
     (<code class="Fl">-t</code>) expires, when it has issued its maximum number
-    of reads (<code class="Fl">-r</code>), or when the input ends. A pattern
-    that has matched by then counts as matched; the bytes looked at are
-    consumed.</p>
+    of reads (<code class="Fl">-r</code>), or when the input ends. If no pattern
+    has matched by then, nothing matches: the <code class="Ic">expect</code>
+    fails, or the <code class="Ic">match</code> runs its
+    <code class="Ic">otherwise</code>.</p>
 </section>
 <section class="Ss">
 <h2 class="Ss" id="Memory"><a class="permalink" href="#Memory">Memory</a></h2>
@@ -458,7 +1210,10 @@ comment      ::= &quot;#&quot; to end of line</pre>
     so the limit can be raised to fit. With <code class="Fl">-v</code>,
     <code class="Nm">expectb</code> reports how much a script uses, so the limit
     can be lowered; <code class="Fl">-nv</code> does this without running the
-    script.</p>
+    script.
+    <code class="Fl">--max-match-memory</code>=<code class="Cm">report</code>
+    reports it too, with no limit at all, which is a way to find out what a
+    script needs.</p>
 </section>
 </section>
 <section class="Sh">
@@ -601,7 +1356,7 @@ expect ( &quot;OK&quot; | &quot;ok&quot; ) &quot; &quot; [30-39]{3} .*? [0d 0a];
 </div>
 <table class="foot">
   <tr>
-    <td class="foot-date">November 25, 2026</td>
+    <td class="foot-date">November 27, 2026</td>
     <td class="foot-os">Linux</td>
   </tr>
 </table>

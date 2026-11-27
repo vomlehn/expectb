@@ -1,0 +1,22 @@
+# From the "expect" command in expect(1): if a process has produced
+# "abbbcabkkkka\n", then
+#
+#     expect -indices -re "b(b*).*(k+)"
+#
+# matches "bbbcabkkkk", with "bb" and "k" as its two groups and their
+# positions in expect_out(1,start) and so on, and leaves "a\n" in the
+# buffer.
+#
+# How the expectb version differs:
+# - There are no capture groups, so there are no indices either.
+#   Parentheses only group. Keeping a whole match is planned, as
+#   "$name = expect ...".
+# - ".*?" in front skips the "a" before the first "b", because expectb
+#   patterns start at the first unconsumed byte.
+# - The greedy ".*" works as it does in expect(1): the command decides at
+#   the end of the read, and a greedy repetition takes everything the
+#   read allows, so the match ends at the last "k", and "a\n" is left.
+
+expect .*? "b" "b"* .* "k"+;
+expect "a\n";
+println "matched bbbcabkkkk, leaving a";
