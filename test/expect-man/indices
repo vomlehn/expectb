@@ -1,0 +1,7 @@
+#!/bin/sh
+# Run examples/expect-man/indices.expectb, the expectb version of the
+# expect(1) man page example: expect -indices -re "b(b*).*(k+)".
+# Options, such as --interact, are passed to expectb.
+
+. "$(dirname "$0")/../bin/expect-man.sh"
+run_with_responder indices "$@"

@@ -1,0 +1,10 @@
+#!/bin/sh
+# Run examples/expect-man/rlogin.expectb, the expectb version of the
+# expect(1) man page example: the rlogin fragment using exp_continue.
+# It logs in to fake-login, whose password is "secret", given the host
+# and user as variables. With --interact, the shell is then handed to
+# the terminal, as with interact; type "exit" to end.
+
+. "$(dirname "$0")/../bin/expect-man.sh"
+needs_terminal rlogin
+run_with_login rlogin --var host=localhost --var "user=${USER:-user}" "$@"

@@ -5,6 +5,9 @@
 
 set -eu
 
+# Run from the top of the source tree, wherever this is run from
+cd "$(dirname "$0")/../.."
+
 HOST=127.0.0.1
 PORT=9999
 
@@ -24,7 +27,7 @@ trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
 
 # The expectb script is in examples/echo-sock, beside the others.
-SCRIPT="$(dirname "$0")/../../examples/echo-sock/echo-sock.expectb"
+SCRIPT="examples/echo-sock/echo-sock.expectb"
 
 python3 -u -c '
 import socket, sys

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Run examples/expect-man/secure-telnet.expectb, the expectb version of the
+# expect(1) man page example: sleep 5 before sending a password that isn't prompted for.
+# Options, such as --interact, are passed to expectb.
+
+. "$(dirname "$0")/../bin/expect-man.sh"
+needs_terminal secure-telnet
+run_with_responder secure-telnet "$@"

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Play the remote end of rlogin, for rlogin.expectb: print a banner, ask for
 # a password with echo turned off, then run a shell whose prompt is "$ ", as
-# a login would. expect-man runs it on a pseudo-terminal, with
+# a login would. test/expect-man/rlogin runs it on a pseudo-terminal, with
 # run-on-pty, as expect(1) spawns rlogin; it also works through a pipe.
 # The password is "secret".
 

@@ -1,0 +1,47 @@
+#!/bin/sh
+# Run every script in some directories of test, such as expect-man, and
+# say how each went: passed, FAILED, or skipped, for a script that exits
+# with 77 because it can't run here. With no directory, run them all.
+#
+# Usage: test/bin/run-tests [dir...] [-- options for each script]
+#
+# The options after -- go to each script, as --interact does to the
+# expect-man ones.
+
+set -u
+
+TEST="$(cd "$(dirname "$0")/.." && pwd)"
+
+dirs=
+while [ $# -gt 0 ] && [ "$1" != -- ]; do
+    dirs="$dirs $1"
+    shift
+done
+[ "${1:-}" = -- ] && shift
+if [ -z "$dirs" ]; then
+    dirs=$(cd "$TEST" && ls -d */ | sed 's|/$||' | grep -v '^bin$')
+fi
+
+failed=
+for dir in $dirs; do
+    for script in "$TEST/$dir"/*; do
+        [ -f "$script" ] && [ -x "$script" ] || continue
+        name="$dir/$(basename "$script")"
+        echo "=== $name"
+        status=0
+        "$script" "$@" || status=$?
+        case $status in
+        0) echo "=== $name: passed" ;;
+        77) echo "=== $name: skipped" ;;
+        *)
+            echo "=== $name: FAILED"
+            failed="$failed $name"
+            ;;
+        esac
+    done
+done
+
+if [ -n "$failed" ]; then
+    echo "failed:$failed"
+    exit 1
+fi

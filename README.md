@@ -47,12 +47,12 @@ a submodule is committed, run `make -C docs install-hooks` once.
 
 `examples` holds expectb scripts, each directory a group of them:
 `examples/expect-man` the examples of expect(1)'s manual page, written
-for expectb, and the others scripts for sockets. `test` has a directory
-of the same name for each, holding what runs them: a shell script that
-starts whatever the scripts talk to and runs expectb on them, as
-`test/expect-man/expect-man` does for the expect(1) examples and
-`test/mask-sock/mask-sock` for `examples/mask-sock/mask-sock.expectb`.
-Run them from the top of the source tree.
+for expectb, and the others scripts for sockets. `test` mirrors it: for
+each script, such as `examples/expect-man/rlogin.expectb`, a shell
+script of the same name, `test/expect-man/rlogin`, starts what it talks
+to and runs expectb on it. `test/bin` holds the tools they share, and
+`test/bin/run-tests expect-man` runs every script of a directory. See
+[test/README.md](test/README.md).
 
 ## Using libexpectb from C, C++ and Python
 
@@ -129,7 +129,7 @@ Keep this list up to date when a build step needs something new.
 | gzip and man | `make doc`, the man pages; gzip also for the packages | your distribution (Debian/Ubuntu: `apt install gzip man-db`) |
 | dpkg-deb and dpkg-shlibdeps | `make deb` | Ubuntu: `apt install dpkg-dev`; Fedora: `dnf install dpkg` (without `dpkg-shlibdeps`, the `.deb` depends only on `libc6`) |
 | rpmbuild | `make rpm` | Fedora: `dnf install rpm-build`; Ubuntu: `apt install rpm` |
-| socat | `test/expect-man/expect-man rlogin`, which runs a shell on a pseudo-terminal for the script to log in to | Debian/Ubuntu: `apt install socat`; Fedora: `dnf install socat` |
+| socat | `test/expect-man/rlogin`, which runs a shell on a pseudo-terminal for the script to log in to | Debian/Ubuntu: `apt install socat`; Fedora: `dnf install socat` |
 | podman (or Docker) | `make rpm-fedora` and `make deb-ubuntu`, which fetch the Fedora and Ubuntu images the first time | Ubuntu: `apt install podman`; Fedora: `dnf install podman`; or <https://podman.io> |
 
 LALRPOP, which generates the parser, is a Cargo build dependency and is

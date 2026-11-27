@@ -1,9 +1,29 @@
-# The expect(1) man page examples in expectb
+# Tests of the examples
 
-Each `.expectb` script in [examples/expect-man](../../examples/expect-man)
+Each directory here runs the scripts of the directory of the same name
+in [examples](../examples): `test/expect-man/rlogin` runs
+`examples/expect-man/rlogin.expectb`, and `test/mask-sock/mask-sock`
+runs `examples/mask-sock/mask-sock.expectb`. Each starts whatever its
+script talks to and runs expectb on it, and can be run from anywhere.
+
+[bin](bin) holds the tools they share:
+
+| Tool | What it does |
+|---|---|
+| `run-tests` | runs every script of some directories, as `test/bin/run-tests expect-man`, or of all of them, and says which passed, failed or were skipped; options after `--` go to each script |
+| `expect-man.sh` | the shell functions the expect-man scripts use |
+| `responder.py` | plays the program each expect(1) example talks to, and logs what it receives |
+| `fake-login` | plays rlogin's other end: asks for a password, `secret`, then runs `sh` |
+
+The socket scripts start a UDP listener or responder with `nc` or
+Python for their script to talk to.
+
+## The expect(1) man page examples
+
+Each `.expectb` script in [examples/expect-man](../examples/expect-man)
 is the expectb version of an example in the expect(1) man page (Expect
-5.45); this directory holds what runs them. It starts with the expect(1) code in a
-comment, says what the code does, and lists where expectb differs.
+5.45). It starts with the expect(1) code in a comment, says what the
+code does, and lists where expectb differs.
 
 They are run the way an expect(1) script is run: from a terminal, with
 the program the script talks to on a pseudo-terminal, as expect(1)'s
@@ -13,28 +33,23 @@ expectb, starts the program on a pseudo-terminal and runs expectb with
 the terminal's other side as file descriptor 3, which expectb's `fd` I/O
 type takes:
 
-    run-on-pty python3 test/expect-man/responder.py send-hello log -- \
+    run-on-pty python3 test/bin/responder.py send-hello log -- \
         expectb examples/expect-man/send-hello.expectb fd 3
 
-The program is `responder.py`, which plays the program each example
-talks to, or, for `rlogin`, `fake-login`. To run them all from the top
-of the source tree:
+which is what `test/expect-man/send-hello` does. To run them all:
 
-    test/expect-man/expect-man
+    test/bin/run-tests expect-man
 
 `rlogin` and `secure-telnet` ask you for a password, as their expect(1)
-versions do. `cargo test --test expect_man` runs every example as a test,
-typing the passwords itself at a pseudo-terminal it runs expectb on.
-
-To run only some, give their names, as in `test/expect-man/expect-man
-rlogin uart-speed`.
+versions do, and are skipped with no terminal. `cargo test --test
+expect_man` runs every example as a test, typing the passwords itself at
+a pseudo-terminal it runs expectb on.
 
 `rlogin` logs in to a real shell: `fake-login` asks for a password,
-`secret`, then runs `sh`.
-To use that shell yourself once the script has logged in, as an
-expect(1) script would with `interact`, run:
+`secret`, then runs `sh`. To use that shell yourself once the script has
+logged in, as an expect(1) script would with `interact`, run:
 
-    test/expect-man/expect-man --interact rlogin
+    test/expect-man/rlogin --interact
 
 and type `exit` to end. `--interact` is an expectb option: after a
 script succeeds, it connects the terminal to the I/O object until the
