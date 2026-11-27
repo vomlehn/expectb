@@ -1,7 +1,8 @@
 # The expect(1) man page examples in expectb
 
-Each `.expectb` script here is the expectb version of an example in the
-expect(1) man page (Expect 5.45). It starts with the expect(1) code in a
+Each `.expectb` script in [examples/expect-man](../../examples/expect-man)
+is the expectb version of an example in the expect(1) man page (Expect
+5.45); this directory holds what runs them. It starts with the expect(1) code in a
 comment, says what the code does, and lists where expectb differs.
 
 They are run the way an expect(1) script is run: from a terminal, with
@@ -12,19 +13,20 @@ expectb, starts the program on a pseudo-terminal and runs expectb with
 the terminal's other side as file descriptor 3, which expectb's `fd` I/O
 type takes:
 
-    run-on-pty python3 responder.py send-hello log -- expectb send-hello.expectb fd 3
+    run-on-pty python3 test/expect-man/responder.py send-hello log -- \
+        expectb examples/expect-man/send-hello.expectb fd 3
 
 The program is `responder.py`, which plays the program each example
 talks to, or, for `rlogin`, `fake-login`. To run them all from the top
 of the source tree:
 
-    examples/expect-man/expect-man
+    test/expect-man/expect-man
 
 `rlogin` and `secure-telnet` ask you for a password, as their expect(1)
 versions do. `cargo test --test expect_man` runs every example as a test,
 typing the passwords itself at a pseudo-terminal it runs expectb on.
 
-To run only some, give their names, as in `examples/expect-man/expect-man
+To run only some, give their names, as in `test/expect-man/expect-man
 rlogin uart-speed`.
 
 `rlogin` logs in to a real shell: `fake-login` asks for a password,
@@ -32,7 +34,7 @@ rlogin uart-speed`.
 To use that shell yourself once the script has logged in, as an
 expect(1) script would with `interact`, run:
 
-    examples/expect-man/expect-man --interact rlogin
+    test/expect-man/expect-man --interact rlogin
 
 and type `exit` to end. `--interact` is an expectb option: after a
 script succeeds, it connects the terminal to the I/O object until the

@@ -75,44 +75,64 @@ used to allocate besides, and what was done about it:
 | standard output's and input's buffers are made the first time they are used | they are used in `Expectb::new` |
 | An assignment, or a capture, made a new `Vec` for each value | each name has a buffer, made before the run from the longest value the name can hold, which the parser knows; a value is copied into it, and the name keeps it while it holds a number or `none` |
 | A value of several pieces, and a joined `send`, were built in a new `Vec` | they are joined in a scratch buffer, made before the run for the longest of them |
-| What `expect` and `match` captured was moved out of the capture buffer | it is copied from it, into the name and for `received()`, so the buffer, made for the longest capture, is kept |
-| `config` gave a setting after describing the I/O object, which copies its addresses | the I/O object is described only for the settings about it |
+| What `expect` and `match` captured was moved out of the capture buffer | it is copied from it into the name, so the buffer, made for the longest capture, is kept |
+| `config` gave a setting after describing the I/O object, which copies its addresses | the I/O object is described once, before the run, and text settings are copied into the name's buffer, sized for the longest host name, login name or path |
+| A pattern that uses names was filled in and compiled into a new program | it is compiled into a program made before the run, for the most instructions its names' values can compile into |
+| `expect_before` and `expect_after` were cloned when they ran, and their tries collected with the command's | what they add is shared through an `Rc`, and the tries are indexed where they are; the joint program is compiled into the same room |
+| `peek` grew the input buffer to give back what it matched | the buffer has room past a read for the longest a `peek` gives back |
+| `print` of values formatted and joined them | each piece is written as it is, to standard output and the log file |
+| `if` with values of several pieces joined both sides | they are compared a slice at a time |
+| `call` built its arguments, the context and its result in new `Vec`s | arguments are borrowed, or joined in room made for each; the result goes in room made for the longest; the table of functions is lent while it runs |
+| `send_tty`, `expect_tty` and `expect_tty_secret` built their text, and the line read | the prompt is written a piece at a time, and the line read into the scratch buffer; opening `/dev/tty` allocates nothing |
+| `pattern` copied the pattern | the name shares it through an `Rc` |
+| `config log_file` copied its path | the path is shared through an `Rc`, and opening the file allocates nothing |
 | The `-v` and `-d` traces format each command | not counted: the trace is expectb's output, not the script's |
 
-These run without allocating, as expectb(1) lists them:
-
-- every I/O object: `file`, `fifo`, `pipe`, `fd`, `stdio`, `tty` and
-  `socket`;
-- assignments of values, `expect`, `match`, `env` and the settings
-  `config` gives as numbers, and captures in a `try`, whose longest
-  length is known;
-- `send` of bytes written in the script, of a single name, or of pieces
-  whose longest length is known;
-- `print`, `println`, `eprint` and `eprintln` of text written in the
-  script;
-- `expect` and `match` with patterns that use no names, no `peek`,
-  captures only of known longest length, and, for `match`, no clause
-  that calls `received()`;
-- `if` comparing single pieces; `loop` and `break` with no value;
-- `config` of any setting but `log_file`;
-- `sleep`, `exit`, `expect continue`, `control io`, `crc` and `memory`.
-
-These still allocate, so a script using them is refused under
+Every command runs without allocating, as expectb(1) says, as long as
+each value it stores or keeps has a longest length: so every I/O object
+does, `file`, `fifo`, `pipe`, `fd`, `stdio`, `tty` and `socket`, and
+every command but these, which a script using them is refused for under
 `parsing-only`:
 
-| Command | Why |
+| What | Why |
 |---|---|
-| anything `unbounded`, and a value joined from one | its longest length isn't known, so its buffer can't be made before the run |
-| `break` with a value, `loop` with a value | the loop's value has no longest length yet |
-| `pattern` | a pattern is copied |
-| `peek`, and a `match` whose clause calls `received()` | they keep what came, the input buffer growing for `peek` |
-| `expect` and `match` with names in their patterns | the program is compiled when they run |
-| `call` | functions return a `Vec` |
-| `print` of values | they are formatted |
-| `config` of the host, user, ports and log file | they are text, or need the I/O object described |
-| `send_tty`, `expect_tty`, `expect_tty_secret` | they open `/dev/tty`, and a line read is a `Vec` |
-| `expect_before`, `expect_after` | their tries are collected, and what came is kept |
-| `config log_file` | it opens a file |
+| anything with `max unbounded`, and a value joined from one | it keeps all that came, with no limit |
+| anything that relies on `--match-max` or `--expect-tty-max` when it is unbounded | its longest length then has no limit |
+| `peek` of a pattern with no longest match | it must keep all it matched, to give it back |
+| a call of a function with no longest result | its result has no limit; the built-in ones all have one |
+
+A function a program adds must not allocate itself; the run's check
+catches one that does.
+
+### Sizes known only when the script runs
+
+What a name can hold is worked out when the script is parsed, but two
+limits are only given to `Expectb::new`: `RunOptions::match_max`, the
+most an `expect` or `match` keeps of what came when its pattern has no
+longest match (2000 by default, as expect(1)'s `match_max`), and
+`RunOptions::expect_tty_max`, the longest line `expect_tty` takes. So a
+size is recorded as a number of bytes plus a number of each limit, as
+`3 + 1 × match_max` for `$y = "id " $l` where `$l` keeps up to the
+default. Adding, taking the larger, and repeating work on each part, so
+a size is never smaller than what it bounds. `Expectb::new` works out
+each one once it has the limits, and refuses, under `parsing-only`, a
+script that relies on a limit given as none, naming the line that does.
+
+### What `expect` and `match` keep
+
+An `expect` or `match` keeps what came only when something uses it: it
+is assigned to a name, a `try` captures, or a `timeout`, `eof` or
+`otherwise` clause names it, as `eof $e { ... }` does, or an
+`expect_before` or `expect_after` clause does. It keeps at most its
+`max n`, or the default; beyond that it drops the oldest bytes, a block
+at a time, so the capture buffer needs room for twice the most it
+keeps. A name it is stored in is marked truncated, which
+`call truncated($x)` gives.
+
+There is no `received()` without an argument, no record of what the
+last command took in: a script that wants it names it, so nothing is
+shared between commands, and a command that keeps nothing costs
+nothing.
 
 The buffers are only made under `parsing-only`. Under `any`, a name's
 buffer grows as values need, as before, so a script with a long longest
@@ -140,8 +160,9 @@ already does.
 **How to run.** `Expectb::new(io, cmds, &RunOptions)` takes the settings
 of expectb's command line options in a `RunOptions`, whose `Default` is
 expectb's, and returns a `Result`. Its fields are the read size, the
-most reads, the timeout, the trace, `log_user`, the longest line
-`expect_tty` takes, the allocation policy and whether the run is
+most reads, the timeout, the trace, `log_user`, the most an `expect`
+or `match` keeps (`match_max`), the longest line `expect_tty` takes
+(`expect_tty_max`), the allocation policy and whether the run is
 checked. The memory limit the script was compiled with comes with its
 commands.
 

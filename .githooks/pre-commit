@@ -9,7 +9,7 @@
 # don't, including because "make grammar" just brought the syntax in
 # expectb(1) up to date, commit them in the submodule and try again.
 
-docs_inputs='^(README\.md|docs/(lalrpop2bnf\.py|Makefile|matching\.md|allocation\.md|bindings\.md)|expectb-cmd|libexpectb)$'
+docs_inputs='^(README\.md|docs/(lalrpop2bnf\.py|Makefile|matching\.md|allocation\.md|bindings\.md|expressions\.md)|expectb-cmd|libexpectb)$'
 
 git diff --cached --name-only | grep -Eq "$docs_inputs" || exit 0
 
@@ -33,4 +33,5 @@ done
 [ $status -eq 0 ] || exit $status
 
 git add README.html docs/expectb.1.html docs/libexpectb.3.html \
-	docs/matching.html docs/allocation.html docs/bindings.html
+	docs/matching.html docs/allocation.html docs/bindings.html \
+	docs/expressions.html

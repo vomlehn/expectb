@@ -23,8 +23,8 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
 
-# The expectb script should be in the same place as the test shell script.
-SCRIPT="$(dirname "$0")/mask-sock.expectb"
+# The expectb script is in examples/mask-sock, beside the others.
+SCRIPT="$(dirname "$0")/../../examples/mask-sock/mask-sock.expectb"
 
 python3 -u -c '
 import random, socket, sys

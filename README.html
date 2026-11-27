@@ -179,6 +179,13 @@ matching is worked out when the script is parsed and allocated before it
 runs, so it doesn't grow while the script runs. It is the
 <code>expectb</code> command, in <code>expectb-cmd</code>, and the
 library it is built on, <code>libexpectb</code>.</p>
+<blockquote>
+<p><strong>Warning:</strong> expectb is an alpha release. It is not
+fully tested, it is not feature complete, and it is subject to rapid
+change. Comments and contributions are encouraged, even at this stage:
+open an issue at <a
+href="https://github.com/vomlehn/expectb/issues">https://github.com/vomlehn/expectb/issues</a>.</p>
+</blockquote>
 <p>It has two uses:</p>
 <ul>
 <li><strong>As a test tool,</strong> a script plays the other end of a
@@ -213,6 +220,17 @@ which are the source to edit. The script syntax in
 To have the generated HTML pages rebuilt and committed whenever this
 README or a submodule is committed, run
 <code>make -C docs install-hooks</code> once.</p>
+<h2 id="examples-and-their-tests">Examples and their tests</h2>
+<p><code>examples</code> holds expectb scripts, each directory a group
+of them: <code>examples/expect-man</code> the examples of expect(1)'s
+manual page, written for expectb, and the others scripts for sockets.
+<code>test</code> has a directory of the same name for each, holding
+what runs them: a shell script that starts whatever the scripts talk to
+and runs expectb on them, as <code>test/expect-man/expect-man</code>
+does for the expect(1) examples and
+<code>test/mask-sock/mask-sock</code> for
+<code>examples/mask-sock/mask-sock.expectb</code>. Run them from the top
+of the source tree.</p>
 <h2 id="using-libexpectb-from-c-c-and-python">Using libexpectb from C,
 C++ and Python</h2>
 <p>libexpectb runs scripts for other programs, as the
@@ -386,8 +404,8 @@ packages</td>
 </tr>
 <tr>
 <td>socat</td>
-<td><code>examples/expect-man/expect-man rlogin</code>, which runs a
-shell on a pseudo-terminal for the script to log in to</td>
+<td><code>test/expect-man/expect-man rlogin</code>, which runs a shell
+on a pseudo-terminal for the script to log in to</td>
 <td>Debian/Ubuntu: <code>apt install socat</code>; Fedora:
 <code>dnf install socat</code></td>
 </tr>

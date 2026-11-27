@@ -373,13 +373,65 @@ longest of them</td>
 <tr>
 <td>What <code>expect</code> and <code>match</code> captured was moved
 out of the capture buffer</td>
-<td>it is copied from it, into the name and for <code>received()</code>,
-so the buffer, made for the longest capture, is kept</td>
+<td>it is copied from it into the name, so the buffer, made for the
+longest capture, is kept</td>
 </tr>
 <tr>
 <td><code>config</code> gave a setting after describing the I/O object,
 which copies its addresses</td>
-<td>the I/O object is described only for the settings about it</td>
+<td>the I/O object is described once, before the run, and text settings
+are copied into the name's buffer, sized for the longest host name,
+login name or path</td>
+</tr>
+<tr>
+<td>A pattern that uses names was filled in and compiled into a new
+program</td>
+<td>it is compiled into a program made before the run, for the most
+instructions its names' values can compile into</td>
+</tr>
+<tr>
+<td><code>expect_before</code> and <code>expect_after</code> were cloned
+when they ran, and their tries collected with the command's</td>
+<td>what they add is shared through an <code>Rc</code>, and the tries
+are indexed where they are; the joint program is compiled into the same
+room</td>
+</tr>
+<tr>
+<td><code>peek</code> grew the input buffer to give back what it
+matched</td>
+<td>the buffer has room past a read for the longest a <code>peek</code>
+gives back</td>
+</tr>
+<tr>
+<td><code>print</code> of values formatted and joined them</td>
+<td>each piece is written as it is, to standard output and the log
+file</td>
+</tr>
+<tr>
+<td><code>if</code> with values of several pieces joined both sides</td>
+<td>they are compared a slice at a time</td>
+</tr>
+<tr>
+<td><code>call</code> built its arguments, the context and its result in
+new <code>Vec</code>s</td>
+<td>arguments are borrowed, or joined in room made for each; the result
+goes in room made for the longest; the table of functions is lent while
+it runs</td>
+</tr>
+<tr>
+<td><code>send_tty</code>, <code>expect_tty</code> and
+<code>expect_tty_secret</code> built their text, and the line read</td>
+<td>the prompt is written a piece at a time, and the line read into the
+scratch buffer; opening <code>/dev/tty</code> allocates nothing</td>
+</tr>
+<tr>
+<td><code>pattern</code> copied the pattern</td>
+<td>the name shares it through an <code>Rc</code></td>
+</tr>
+<tr>
+<td><code>config log_file</code> copied its path</td>
+<td>the path is shared through an <code>Rc</code>, and opening the file
+allocates nothing</td>
 </tr>
 <tr>
 <td>The <code>-v</code> and <code>-d</code> traces format each
@@ -388,90 +440,73 @@ command</td>
 </tr>
 </tbody>
 </table>
-<p>These run without allocating, as expectb(1) lists them:</p>
-<ul>
-<li>every I/O object: <code>file</code>, <code>fifo</code>,
-<code>pipe</code>, <code>fd</code>, <code>stdio</code>, <code>tty</code>
-and <code>socket</code>;</li>
-<li>assignments of values, <code>expect</code>, <code>match</code>,
-<code>env</code> and the settings <code>config</code> gives as numbers,
-and captures in a <code>try</code>, whose longest length is known;</li>
-<li><code>send</code> of bytes written in the script, of a single name,
-or of pieces whose longest length is known;</li>
-<li><code>print</code>, <code>println</code>, <code>eprint</code> and
-<code>eprintln</code> of text written in the script;</li>
-<li><code>expect</code> and <code>match</code> with patterns that use no
-names, no <code>peek</code>, captures only of known longest length, and,
-for <code>match</code>, no clause that calls
-<code>received()</code>;</li>
-<li><code>if</code> comparing single pieces; <code>loop</code> and
-<code>break</code> with no value;</li>
-<li><code>config</code> of any setting but <code>log_file</code>;</li>
-<li><code>sleep</code>, <code>exit</code>, <code>expect continue</code>,
-<code>control io</code>, <code>crc</code> and <code>memory</code>.</li>
-</ul>
-<p>These still allocate, so a script using them is refused under
-<code>parsing-only</code>:</p>
+<p>Every command runs without allocating, as expectb(1) says, as long as
+each value it stores or keeps has a longest length: so every I/O object
+does, <code>file</code>, <code>fifo</code>, <code>pipe</code>,
+<code>fd</code>, <code>stdio</code>, <code>tty</code> and
+<code>socket</code>, and every command but these, which a script using
+them is refused for under <code>parsing-only</code>:</p>
 <table>
 <thead>
 <tr>
-<th>Command</th>
+<th>What</th>
 <th>Why</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>anything <code>unbounded</code>, and a value joined from one</td>
-<td>its longest length isn't known, so its buffer can't be made before
-the run</td>
+<td>anything with <code>max unbounded</code>, and a value joined from
+one</td>
+<td>it keeps all that came, with no limit</td>
 </tr>
 <tr>
-<td><code>break</code> with a value, <code>loop</code> with a value</td>
-<td>the loop's value has no longest length yet</td>
+<td>anything that relies on <code>--match-max</code> or
+<code>--expect-tty-max</code> when it is unbounded</td>
+<td>its longest length then has no limit</td>
 </tr>
 <tr>
-<td><code>pattern</code></td>
-<td>a pattern is copied</td>
+<td><code>peek</code> of a pattern with no longest match</td>
+<td>it must keep all it matched, to give it back</td>
 </tr>
 <tr>
-<td><code>peek</code>, and a <code>match</code> whose clause calls
-<code>received()</code></td>
-<td>they keep what came, the input buffer growing for
-<code>peek</code></td>
-</tr>
-<tr>
-<td><code>expect</code> and <code>match</code> with names in their
-patterns</td>
-<td>the program is compiled when they run</td>
-</tr>
-<tr>
-<td><code>call</code></td>
-<td>functions return a <code>Vec</code></td>
-</tr>
-<tr>
-<td><code>print</code> of values</td>
-<td>they are formatted</td>
-</tr>
-<tr>
-<td><code>config</code> of the host, user, ports and log file</td>
-<td>they are text, or need the I/O object described</td>
-</tr>
-<tr>
-<td><code>send_tty</code>, <code>expect_tty</code>,
-<code>expect_tty_secret</code></td>
-<td>they open <code>/dev/tty</code>, and a line read is a
-<code>Vec</code></td>
-</tr>
-<tr>
-<td><code>expect_before</code>, <code>expect_after</code></td>
-<td>their tries are collected, and what came is kept</td>
-</tr>
-<tr>
-<td><code>config log_file</code></td>
-<td>it opens a file</td>
+<td>a call of a function with no longest result</td>
+<td>its result has no limit; the built-in ones all have one</td>
 </tr>
 </tbody>
 </table>
+<p>A function a program adds must not allocate itself; the run's check
+catches one that does.</p>
+<h3 id="sizes-known-only-when-the-script-runs">Sizes known only when the
+script runs</h3>
+<p>What a name can hold is worked out when the script is parsed, but two
+limits are only given to <code>Expectb::new</code>:
+<code>RunOptions::match_max</code>, the most an <code>expect</code> or
+<code>match</code> keeps of what came when its pattern has no longest
+match (2000 by default, as expect(1)'s <code>match_max</code>), and
+<code>RunOptions::expect_tty_max</code>, the longest line
+<code>expect_tty</code> takes. So a size is recorded as a number of
+bytes plus a number of each limit, as <code>3 + 1 × match_max</code> for
+<code>$y = "id " $l</code> where <code>$l</code> keeps up to the
+default. Adding, taking the larger, and repeating work on each part, so
+a size is never smaller than what it bounds. <code>Expectb::new</code>
+works out each one once it has the limits, and refuses, under
+<code>parsing-only</code>, a script that relies on a limit given as
+none, naming the line that does.</p>
+<h3 id="what-expect-and-match-keep">What <code>expect</code> and
+<code>match</code> keep</h3>
+<p>An <code>expect</code> or <code>match</code> keeps what came only
+when something uses it: it is assigned to a name, a <code>try</code>
+captures, or a <code>timeout</code>, <code>eof</code> or
+<code>otherwise</code> clause names it, as <code>eof $e { ... }</code>
+does, or an <code>expect_before</code> or <code>expect_after</code>
+clause does. It keeps at most its <code>max n</code>, or the default;
+beyond that it drops the oldest bytes, a block at a time, so the capture
+buffer needs room for twice the most it keeps. A name it is stored in is
+marked truncated, which <code>call truncated($x)</code> gives.</p>
+<p>There is no <code>received()</code> without an argument, no record of
+what the last command took in: a script that wants it names it, so
+nothing is shared between commands, and a command that keeps nothing
+costs nothing.</p>
 <p>The buffers are only made under <code>parsing-only</code>. Under
 <code>any</code>, a name's buffer grows as values need, as before, so a
 script with a long longest value doesn't take its memory unless it is
@@ -499,9 +534,11 @@ added, so that naming it later allocates nothing.</li>
 of expectb's command line options in a <code>RunOptions</code>, whose
 <code>Default</code> is expectb's, and returns a <code>Result</code>.
 Its fields are the read size, the most reads, the timeout, the trace,
-<code>log_user</code>, the longest line <code>expect_tty</code> takes,
-the allocation policy and whether the run is checked. The memory limit
-the script was compiled with comes with its commands.</p>
+<code>log_user</code>, the most an <code>expect</code> or
+<code>match</code> keeps (<code>match_max</code>), the longest line
+<code>expect_tty</code> takes (<code>expect_tty_max</code>), the
+allocation policy and whether the run is checked. The memory limit the
+script was compiled with comes with its commands.</p>
 <p><strong>The policy</strong> is
 <code>RunOptions::mem_alloc</code>:</p>
 <div class="sourceCode" id="cb2"><pre

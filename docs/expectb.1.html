@@ -43,6 +43,7 @@
       [<code class="Fl">--expect-tty-max</code>=<var class="Ar">size</var>]
       [<code class="Fl">--interact</code>] [<code class="Fl">-m</code>
       <var class="Ar">max-buffer</var>]
+      [<code class="Fl">--match-max</code>=<var class="Ar">size</var>]
       [<code class="Fl">--max-match-memory</code>=<var class="Ar">size</var>]
       [<code class="Fl">--mem-alloc</code>=<var class="Ar">when</var>]
       [<code class="Fl">--overrides</code>=<var class="Ar">what</var>]
@@ -130,8 +131,8 @@
       <span class="Pa">/dev/tty</span>, in bytes, which may end in
       &#x2018;<code class="Li">K</code>&#x2019; or
       &#x2018;<code class="Li">M</code>&#x2019;, or
-      <code class="Cm">none</code>, the default, for no limit. A statement with
-      <code class="Ic">unbounded</code> in front has no limit either way.</dd>
+      <code class="Cm">none</code>, the default, for no limit. A statement that
+      gives its own <code class="Ic">max</code> keeps to that instead.</dd>
   <dt id="interact"><a class="permalink" href="#interact"><code class="Fl">--interact</code></a></dt>
   <dd>Once the script has run to its end successfully, connect the terminal to
       the I/O object, as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
@@ -154,6 +155,20 @@
       for a datagram socket, which is enough for any UDP datagram. A datagram
       longer than this is cut short, and <code class="Nm">expectb</code> prints
       a warning giving the size needed to receive it whole.</dd>
+  <dt id="match-max"><a class="permalink" href="#match-max"><code class="Fl">--match-max</code></a>=<var class="Ar">size</var></dt>
+  <dd>The most an <code class="Ic">expect</code> or
+      <code class="Ic">match</code> keeps of what came, for its value, its
+      captures and the names its clauses bind, when its pattern has no longest
+      match, as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+      <code class="Ic">match_max</code> does: beyond it, the oldest bytes are
+      dropped, and
+      <a class="permalink" href="#truncated"><code class="Fn" id="truncated">truncated</code></a>()
+      says so. <var class="Ar">size</var> is in bytes, and may end in
+      &#x2018;<code class="Li">K</code>&#x2019; or
+      &#x2018;<code class="Li">M</code>&#x2019;, or is
+      <code class="Cm">unbounded</code>, to keep everything. The default is
+      2000, as in <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>. A command
+      that gives its own <code class="Ic">max</code> keeps to that instead.</dd>
   <dt id="max-match-memory"><a class="permalink" href="#max-match-memory"><code class="Fl">--max-match-memory</code></a>=<var class="Ar">size</var></dt>
   <dd>The most memory, in bytes, that the <code class="Ic">expect</code> and
       <code class="Ic">match</code> commands may use for matching.
@@ -178,40 +193,29 @@
       line. What the <code class="Fl">-v</code> and <code class="Fl">-d</code>
       traces allocate isn't counted. With <code class="Fl">-n</code>, the
       commands are checked without running them.
-    <p class="Pp" id="received">These run without allocating: the
-        <code class="Cm">file</code>, <code class="Cm">fifo</code>,
-        <code class="Cm">pipe</code>, <code class="Cm">fd</code>,
-        <code class="Cm">stdio</code>, <code class="Cm">tty</code> and
-        <code class="Cm">socket</code> I/O objects; assignments of values,
-        <code class="Ic">expect</code>, <code class="Ic">match</code>,
-        <code class="Ic">env</code> and the settings
-        <code class="Ic">config</code> gives as numbers, and captures in a
-        <code class="Ic">try</code>, whose longest length is known, since each
-        name's room is made before the run; <code class="Ic">send</code> of
-        bytes written in the script, of a single name, or of pieces whose
-        longest length is known; <code class="Ic">print</code>,
-        <code class="Ic">println</code>, <code class="Ic">eprint</code> and
-        <code class="Ic">eprintln</code> of text written in the script;
-        <code class="Ic">expect</code> and <code class="Ic">match</code> with
-        patterns that use no names, no <code class="Ic">peek</code>, captures
-        only of known longest length, and, for <code class="Ic">match</code>, no
-        clause calling
-        <a class="permalink" href="#received"><code class="Fn">received</code></a>();
-        <code class="Ic">if</code> comparing single pieces;
-        <code class="Ic">loop</code> with no value;
-        <code class="Ic">break</code> with no value;
-        <code class="Ic">config</code> of any setting but
-        <code class="Cm">log_file</code>; <code class="Ic">sleep</code>,
-        <code class="Ic">exit</code>, <code class="Ic">expect continue</code>,
-        <code class="Ic">control io</code>, <code class="Ic">crc</code> and
-        <code class="Ic">memory</code>. Anything
-        <code class="Ic">unbounded</code>, <code class="Ic">loop</code> and
-        <code class="Ic">break</code> with values, patterns bound with
-        <code class="Ic">pattern</code>, <code class="Ic">call</code>,
-        <code class="Ic">send_tty</code>, <code class="Ic">expect_tty</code>,
-        <code class="Ic">expect_tty_secret</code>,
-        <code class="Ic">expect_before</code> and
-        <code class="Ic">expect_after</code> allocate.</p>
+    <p class="Pp">The <code class="Cm">file</code>,
+        <code class="Cm">fifo</code>, <code class="Cm">pipe</code>,
+        <code class="Cm">fd</code>, <code class="Cm">stdio</code>,
+        <code class="Cm">tty</code> and <code class="Cm">socket</code> I/O
+        objects run without allocating, and so does every command, as long as
+        each value it stores or keeps has a longest length. Each name has room
+        made before the run for the longest value it can hold, worked out from
+        what it is assigned: a value of known pieces; what an
+        <code class="Ic">expect</code> or <code class="Ic">match</code> keeps,
+        which is its longest match, or for a pattern with no longest match, its
+        <code class="Ic">max</code> or <code class="Fl">--match-max</code>; a
+        line typed for <code class="Ic">expect_tty</code>, up to its
+        <code class="Ic">max</code> or <code class="Fl">--expect-tty-max</code>;
+        the result of a <code class="Ic">call</code>, whose function says how
+        long it can be; or a setting. So these can't run without allocating:
+        anything with <code class="Ic">max unbounded</code>, and anything joined
+        from it; anything that relies on <code class="Fl">--match-max</code> or
+        <code class="Fl">--expect-tty-max</code> when that is
+        <code class="Cm">unbounded</code> or <code class="Cm">none</code>;
+        <code class="Ic">peek</code> of a pattern with no longest match; and a
+        call of a function that gives no longest result, such as one a program
+        adds without saying. A function a program adds must itself not allocate;
+        the check catches one that does.</p>
   </dd>
   <dt id="n"><a class="permalink" href="#n"><code class="Fl">-n</code></a>,
     <code class="Fl">--no-execute</code></dt>
@@ -545,25 +549,25 @@ command          ::= name &quot;=&quot; source
                    | &quot;crc&quot; word &quot;{&quot; crc-param* &quot;}&quot;
                    | &quot;exit&quot; ( &quot;success&quot; | &quot;failure&quot; | number ) &quot;;&quot;
                    | &quot;expect&quot; &quot;continue&quot; &quot;;&quot;
-                   | [ &quot;unbounded&quot; ] &quot;expect&quot; match-opt* expect-expr &quot;;&quot;
+                   | &quot;expect&quot; match-opt* expect-expr &quot;;&quot;
                    | ( &quot;expect_before&quot; | &quot;expect_after&quot; ) &quot;{&quot; extra-clause* &quot;}&quot;
                    | &quot;if&quot; cond block [ else-part ]
                    | &quot;loop&quot; &quot;{&quot; command* &quot;}&quot;
-                   | [ &quot;unbounded&quot; ] &quot;match&quot; match-opt* &quot;{&quot; try-clause+ match-end* &quot;}&quot;
+                   | &quot;match&quot; match-opt* &quot;{&quot; try-clause+ match-end* &quot;}&quot;
                    | ( &quot;print&quot; | &quot;println&quot; | &quot;eprint&quot; | &quot;eprintln&quot; | &quot;send_tty&quot; ) print-piece+ &quot;;&quot;
                    | &quot;send&quot; value-piece+ &quot;;&quot;
                    | &quot;control&quot; &quot;io&quot; word ( &quot;|&quot; word )* ( word | &quot;break&quot; ) control-argument* &quot;;&quot;
                    | &quot;sleep&quot; number &quot;;&quot;
 block            ::= &quot;{&quot; command* &quot;}&quot;
 extra-clause     ::= try-clause
-                   | ( &quot;timeout&quot; | &quot;eof&quot; ) block
+                   | ( &quot;timeout&quot; | &quot;eof&quot; ) [ name ] block
 source           ::= value-piece+ &quot;;&quot;
-                   | [ &quot;unbounded&quot; ] &quot;expect&quot; match-opt* expect-expr &quot;;&quot;
-                   | [ &quot;unbounded&quot; ] &quot;match&quot; match-opt* &quot;{&quot; try-clause+ match-end* &quot;}&quot;
+                   | &quot;expect&quot; match-opt* expect-expr &quot;;&quot;
+                   | &quot;match&quot; match-opt* &quot;{&quot; try-clause+ match-end* &quot;}&quot;
                    | &quot;loop&quot; block
                    | call-expr &quot;;&quot;
                    | &quot;env&quot; string &quot;;&quot;
-                   | [ &quot;unbounded&quot; ] ( &quot;expect_tty&quot; | &quot;expect_tty_secret&quot; ) print-piece* &quot;;&quot;
+                   | ( &quot;expect_tty&quot; | &quot;expect_tty_secret&quot; ) [ max-opt ] print-piece* &quot;;&quot;
                    | &quot;config&quot; config-name &quot;;&quot;
                    | &quot;pattern&quot; expect-expr &quot;;&quot;
 call-expr        ::= &quot;call&quot; word &quot;(&quot; call-args &quot;)&quot;
@@ -573,29 +577,29 @@ call-args        ::= [ call-arg ( &quot;,&quot; call-arg )* ]
 else-part        ::= &quot;else&quot; block
                    | &quot;else&quot; &quot;if&quot; cond block [ else-part ]
 cond             ::= value-piece+ ( &quot;==&quot; | &quot;!=&quot; ) value-piece+
-value-piece      ::= &quot;[&quot; hex* &quot;]&quot;
+value-piece      ::= ( &quot;hex&quot; | &quot;dec&quot; | &quot;bin&quot; ) &quot;[&quot; digits* &quot;]&quot;
                    | string | name | &quot;timeout&quot; | &quot;eof&quot; | &quot;nomatch&quot; | number | &quot;none&quot;
 crc-param        ::= word ( hex-number | number | &quot;true&quot; | &quot;false&quot; ) &quot;;&quot;
-match-opt        ::= &quot;within&quot; number
-                   | &quot;peek&quot;
+max-opt          ::= &quot;max&quot; ( number | &quot;unbounded&quot; )
+match-opt        ::= max-opt | &quot;peek&quot;
+                   | &quot;within&quot; number
 expect-expr      ::= quantified* [ ( &quot;|&quot; quantified* )+ ]
 quantified       ::= atom [ &quot;*&quot; | &quot;*?&quot; | &quot;+&quot; | &quot;+?&quot; | &quot;?&quot; | &quot;??&quot; | repeat | lazy-repeat ]
-atom             ::= &quot;[&quot; expect-byte* &quot;]&quot;
-                   | string | &quot;.&quot; | &quot;$&quot; | name
+atom             ::= ( &quot;hex&quot; | &quot;dec&quot; | &quot;bin&quot; ) &quot;[&quot; expect-byte* &quot;]&quot;
+                   | string | &quot;.&quot; | &quot;$&quot; | &quot;^&quot; | name
                    | &quot;(&quot; expect-expr &quot;)&quot;
-expect-byte      ::= hex [ &quot;:&quot; hex ]
-                   | hex &quot;-&quot; hex
-match-end        ::= ( &quot;timeout&quot; | &quot;eof&quot; ) block
-                   | &quot;otherwise&quot; &quot;{&quot; command* &quot;}&quot;
-try-clause       ::= &quot;try&quot; [ name &quot;=&quot; [ &quot;unbounded&quot; ] ] expect-expr &quot;{&quot; command* &quot;}&quot;
+expect-byte      ::= digits [ &quot;:&quot; digits ]
+                   | digits &quot;-&quot; digits
+match-end        ::= ( &quot;timeout&quot; | &quot;eof&quot; | &quot;otherwise&quot; ) [ name ] block
+try-clause       ::= &quot;try&quot; [ name &quot;=&quot; ] expect-expr &quot;{&quot; command* &quot;}&quot;
 print-piece      ::= string | name
-                   | &quot;[&quot; hex* &quot;]&quot;
+                   | ( &quot;hex&quot; | &quot;dec&quot; | &quot;bin&quot; ) &quot;[&quot; digits* &quot;]&quot;
                    | &quot;text&quot; &quot;(&quot; value-piece+ &quot;)&quot;
 control-argument ::= number | word | string
-                   | &quot;[&quot; hex* &quot;]&quot;
+                   | ( &quot;hex&quot; | &quot;dec&quot; | &quot;bin&quot; ) &quot;[&quot; digits* &quot;]&quot;
 config-name      ::= word | &quot;timeout&quot;
 string           ::= '&quot;' ( char | &quot;\r&quot; | &quot;\n&quot; | &quot;\\&quot; )* '&quot;'
-hex              ::= one or two hex digits
+digits           ::= a byte in the string's base: up to ff in hex, 255 in dec or 11111111 in bin
 number           ::= decimal number, such as 2, 0.5 or 1e-3
 repeat           ::= &quot;{&quot; n [ &quot;,&quot; [ m ] ] &quot;}&quot;, with no spaces
 lazy-repeat      ::= repeat &quot;?&quot;, with no space
@@ -611,15 +615,15 @@ comment          ::= &quot;#&quot; to end of line</pre>
     which are joined together. Each piece is either a list of hex bytes in
     square brackets, or a text string in double quotes:</p>
 <div class="Bd Pp Bd-indent Li">
-<pre>[48 65 6c 6c 6f] &quot;Hello&quot; [0d 0a]</pre>
+<pre>hex [48 65 6c 6c 6f] &quot;Hello&quot; hex [0d 0a]</pre>
 </div>
 <p class="Pp">Hex bytes are one or two hex digits, in either case. Text strings
     stand for the bytes of their UTF-8 encoding and may contain the escape
     sequences &#x2018;<code class="Li">\r</code>&#x2019; (carriage return),
     &#x2018;<code class="Li">\n</code>&#x2019; (line feed) and
     &#x2018;<code class="Li">\\</code>&#x2019; (backslash). There is no way to
-    put a double quote in a text string; use
-    &#x2018;<code class="Li">[22]</code>&#x2019; instead.</p>
+    put a double quote in a text string; use &#x2018;<code class="Li">hex
+    [22]</code>&#x2019; instead.</p>
 <p class="Pp"><code class="Ic">expect</code> and <code class="Ic">try</code>
     take a pattern, built from the same pieces; see
     <a class="Sx" href="#MATCHING">MATCHING</a>.</p>
@@ -629,8 +633,8 @@ comment          ::= &quot;#&quot; to end of line</pre>
 <dl class="Bl-tag">
   <dt id="send"><a class="permalink" href="#send"><code class="Ic">send</code></a>
     <var class="Ar">value</var>;</dt>
-  <dd>Send the bytes of <var class="Ar">value</var>: hex and text strings and
-      names, joined, as in &#x2018;<code class="Li">send [02] $body
+  <dd>Send the bytes of <var class="Ar">value</var>: byte and text strings and
+      names, joined, as in &#x2018;<code class="Li">send hex [02] $body hex
       [03];</code>&#x2019;. A name whose value isn't bytes, such as one holding
       <code class="Cm">timeout</code>, is an error when the command runs.
       <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
@@ -670,42 +674,55 @@ comment          ::= &quot;#&quot; to end of line</pre>
     </dl>
     <p class="Pp">The other I/O types have no actions yet.</p>
   </dd>
-  <dt>[<code class="Ic">unbounded</code>] <code class="Ic">expect</code>
+  <dt id="expect"><a class="permalink" href="#expect"><code class="Ic">expect</code></a>
     [<code class="Ic">within</code> <var class="Ar">seconds</var>]
-    [<code class="Ic">peek</code>] <var class="Ar">pattern</var>;</dt>
+    [<code class="Ic">peek</code>] [<code class="Ic">max</code>
+    <var class="Ar">bytes</var> | <code class="Ic">unbounded</code>]
+    <var class="Ar">pattern</var>;</dt>
   <dd>Wait for input that matches <var class="Ar">pattern</var> and consume it;
       see <a class="Sx" href="#MATCHING">MATCHING</a>. If the input doesn't
       match, or doesn't arrive before the command is cut short,
       <code class="Nm">expectb</code> prints an error showing the pattern and
       the last bytes looked at, up to 256 of them, and exits with a failure
       status.
-    <p class="Pp"><code class="Ic">within</code> <var class="Ar">seconds</var>,
-        a positive number, is the timeout for this command alone, in place of
-        <code class="Cm">config timeout</code>, as
-        <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+    <p class="Pp" id="truncated~2"><code class="Ic">within</code>
+        <var class="Ar">seconds</var>, a positive number, is the timeout for
+        this command alone, in place of <code class="Cm">config timeout</code>,
+        as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
         <code class="Fl">-timeout</code> is. <code class="Ic">peek</code> leaves
         what matched unconsumed, so the next command sees it again, as
         <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
-        <code class="Fl">-notransfer</code> does; when nothing matches, the
-        input is consumed as without it. Since the input is thrown away as it is
-        matched, <code class="Ic">peek</code> keeps what matched, as a capture
-        does, so a pattern with no longest match, such as one starting
-        &#x2018;<code class="Li">.*?</code>&#x2019;, needs
-        <code class="Ic">unbounded</code> in front, as assigning it does. Each
-        may be given once, in either order, and both apply to
+        <code class="Fl">-notransfer</code> does, but gives back only the match
+        itself, not what was skipped before it, which is consumed; when nothing
+        matches, the input is consumed as without it. Since the input is thrown
+        away as it is matched, <code class="Ic">peek</code> keeps all it
+        matched, so a pattern with no longest match, such as one starting
+        &#x2018;<code class="Li">.*?</code>&#x2019;, needs <code class="Ic">max
+        unbounded</code>. <code class="Ic">max</code>
+        <var class="Ar">bytes</var>, a positive whole number, is the most the
+        command keeps of what came, for its value, its captures and the names
+        its clauses bind: beyond it, the oldest bytes are dropped, and
+        <a class="permalink" href="#truncated~2"><code class="Fn">truncated</code></a>()
+        says so, as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+        <code class="Ic">match_max</code> does. Without it, a pattern with a
+        longest match keeps all it matches, and one without keeps up to
+        <code class="Fl">--match-max</code>, 2000 bytes unless set.
+        <code class="Ic">max unbounded</code> keeps everything, however long.
+        Each option may be given once, in any order, and all apply to
         <code class="Ic">match</code> too.</p>
   </dd>
-  <dt>[<code class="Ic">unbounded</code>] <code class="Ic">match</code>
-    [<code class="Ic">within</code> <var class="Ar">seconds</var>]
-    [<code class="Ic">peek</code>] <span class="No">{</span>
+  <dt id="match"><a class="permalink" href="#match"><code class="Ic">match</code></a>
+    [<var class="Ar">options</var>] <span class="No">{</span>
     <code class="Ic">try</code> <var class="Ar">pattern</var>
     <span class="No">{</span> <var class="Ar">commands</var> <span class="No">}
-    ...</span> [<code class="Ic">timeout</code> <span class="No">{</span>
+    ...</span> [<code class="Ic">timeout</code> [<var class="Ar">$name</var>]
+    <span class="No">{</span> <var class="Ar">commands</var>
+    <span class="No">}</span>] [<code class="Ic">eof</code>
+    [<var class="Ar">$name</var>] <span class="No">{</span>
     <var class="Ar">commands</var> <span class="No">}</span>]
-    [<code class="Ic">eof</code> <span class="No">{</span>
-    <var class="Ar">commands</var> <span class="No">}</span>]
-    [<code class="Ic">otherwise</code> <span class="No">{</span>
-    <var class="Ar">commands</var> <span class="No">}</span>] }</dt>
+    [<code class="Ic">otherwise</code> [<var class="Ar">$name</var>]
+    <span class="No">{</span> <var class="Ar">commands</var>
+    <span class="No">}</span>] }</dt>
   <dd>Wait for input that some <code class="Ic">try</code>'s pattern matches,
       then execute the commands of the first <code class="Ic">try</code>, in the
       order written, whose pattern has matched, as
@@ -721,11 +738,17 @@ comment          ::= &quot;#&quot; to end of line</pre>
       do; <code class="Ic">otherwise</code> is then
       <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
       <code class="Cm">default</code>. These three come after the tries, each at
-      most once, in any order. In them, <code class="Li">call received()</code>
-      gives what the match took in. <a class="Sx" href="#MATCHING">MATCHING</a>
-      says which input is consumed.</dd>
-  <dt id="expect"><a class="permalink" href="#expect"><code class="Ic">expect
-    continue</code></a>;</dt>
+      most once, in any order. Each may name what the match took in, as
+      <code class="Li">timeout $t { ... }</code>, binding it for its commands as
+      a value of the kind <code class="Cm">timeout</code>,
+      <code class="Cm">eof</code> or <code class="Cm">nomatch</code>, which
+      <code class="Li">call received($t)</code> turns into bytes. This is what
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> keeps in
+      <var class="Va">$expect_out(buffer)</var>. The
+      <var class="Ar">options</var> are those of <code class="Ic">expect</code>.
+      <a class="Sx" href="#MATCHING">MATCHING</a> says which input is
+    consumed.</dd>
+  <dt><code class="Ic">expect continue</code>;</dt>
   <dd>In the commands of a <code class="Ic">try</code> or
       <code class="Ic">otherwise</code>, or of a clause of
       <code class="Ic">expect_before</code> or
@@ -907,12 +930,14 @@ comment          ::= &quot;#&quot; to end of line</pre>
       ...</code>; it is. Arguments are values, or words such as
       <code class="Cm">be</code> and <code class="Cm">le</code>. The functions
       are
-      <a class="permalink" href="#received~2"><code class="Fn" id="received~2">received</code></a>(<var class="Fa">value</var>),
-      which gives the bytes of a value of any kind, and
-      <code class="Fn">received</code>() with no argument, which gives the bytes
-      the last <code class="Ic">expect</code> or <code class="Ic">match</code>
-      took in, as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+      <a class="permalink" href="#received"><code class="Fn" id="received">received</code></a>(<var class="Fa">value</var>),
+      which gives the bytes of a value of any kind, such as what a
+      <code class="Ic">timeout</code> clause names, which
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> keeps in
       <var class="Va">$expect_out(buffer)</var>;
+      <code class="Fn">truncated</code>(<var class="Fa">name</var>), which gives
+      1 if the name's value lost its oldest bytes to a
+      <code class="Ic">max</code>, and 0 if not;
       <a class="permalink" href="#timestamp"><code class="Fn" id="timestamp">timestamp</code></a>()
       and <code class="Fn">timestamp</code>(<var class="Fa">format</var>), which
       give the seconds since 1970, or the local time written by
@@ -970,16 +995,19 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     error. A name's value comes from:</p>
 <dl class="Bl-tag">
   <dt><var class="Ar">value</var></dt>
-  <dd>hex and text strings and names, joined: <code class="Li">$x = [02] $body
-      [03]</code>;</dd>
-  <dt>[<code class="Ic">unbounded</code>] <code class="Ic">expect</code>
+  <dd>byte and text strings and names, joined: <code class="Li">$x = hex [02]
+      $body hex [03]</code>;</dd>
+  <dt id="expect~2"><a class="permalink" href="#expect~2"><code class="Ic">expect</code></a>
     [<var class="Ar">options</var>] <var class="Ar">pattern</var>;</dt>
   <dd>the bytes the pattern matched;</dd>
-  <dt>[<code class="Ic">unbounded</code>] <code class="Ic">match</code>
+  <dt id="match~2"><a class="permalink" href="#match~2"><code class="Ic">match</code></a>
     [<var class="Ar">options</var>] <span class="No">{ ... }</span></dt>
   <dd>the bytes the winning <code class="Ic">try</code> matched;
       <code class="Ic">otherwise</code> runs only when nothing matched, and a
-      timeout or the end of the input doesn't run it;</dd>
+      timeout or the end of the input doesn't run it. The name is bound from the
+      clauses on, so they can use it, as in <code class="Li">$r = match { ...
+      eof { $got = call received($r); ... } }</code>, though the patterns still
+      see a name bound before it;</dd>
   <dt id="loop~2"><a class="permalink" href="#loop~2"><code class="Ic">loop</code></a>
     <span class="No">{ ... }</span></dt>
   <dd>the value its <code class="Ic">break</code> gives;</dd>
@@ -990,17 +1018,18 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     <var class="Ar">string</var>;</dt>
   <dd>the environment variable of that name, read when the script is parsed, so
       that an unset one is a syntax error;</dd>
-  <dt>[<code class="Ic">unbounded</code>] <code class="Ic">expect_tty</code>
-    [<var class="Ar">text ...</var>];</dt>
+  <dt id="expect_tty"><a class="permalink" href="#expect_tty"><code class="Ic">expect_tty</code></a>
+    [<code class="Ic">max</code> <var class="Ar">bytes</var> |
+    <code class="Ic">unbounded</code>] [<var class="Ar">text ...</var>];</dt>
   <dd>a line typed at the terminal of the person running the script,
       <span class="Pa">/dev/tty</span>, whatever the I/O object is, after
       printing the text there, if any, as a prompt, as
       <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
       <code class="Ic">expect_tty</code> reads
     <span class="Pa">/dev/tty</span>;</dd>
-  <dt>[<code class="Ic">unbounded</code>]
-    <code class="Ic">expect_tty_secret</code> [<var class="Ar">text
-    ...</var>];</dt>
+  <dt id="expect_tty_secret"><a class="permalink" href="#expect_tty_secret"><code class="Ic">expect_tty_secret</code></a>
+    [<code class="Ic">max</code> <var class="Ar">bytes</var> |
+    <code class="Ic">unbounded</code>] [<var class="Ar">text ...</var>];</dt>
   <dd>the same with echo turned off, as an
       <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> script does with
       <code class="Ic">stty -echo</code> and
@@ -1016,33 +1045,41 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       variable.</dd>
 </dl>
 <p class="Pp">A <code class="Ic">try</code> can bind what it matched for its own
-    commands, as <code class="Li">try $s = [10:f0] .{3} { ... }</code>.</p>
-<p class="Pp" id="received~3">An assigned <code class="Ic">expect</code> or
+    commands, as <code class="Li">try $s = hex [10:f0] .{3} { ... }</code>.</p>
+<p class="Pp" id="received~2">An assigned <code class="Ic">expect</code> or
     <code class="Ic">match</code> gives the bytes matched when something
     matched; otherwise <code class="Cm">nomatch</code>, when every pattern
     failed, <code class="Cm">timeout</code>, when the time or the reads ran out,
     or <code class="Cm">eof</code>, when the input ended, each with the bytes
     that came, which
-    <a class="permalink" href="#received~3"><code class="Fn">received</code></a>()
+    <a class="permalink" href="#received~2"><code class="Fn">received</code></a>(<var class="Fa">value</var>)
     gives. Unlike a bare <code class="Ic">expect</code>, an assigned one doesn't
     fail when nothing matches. A pattern with no longest match, such as
-    &#x2018;<code class="Li">.*? [0d 0a]</code>&#x2019;, can only be captured
-    with <code class="Ic">unbounded</code>, as in <code class="Li">$line =
-    unbounded expect .*? [0d 0a];</code>, since its value has no limit.</p>
+    &#x2018;<code class="Li">.*? hex [0d 0a]</code>&#x2019;, keeps at most the
+    command's <code class="Ic">max</code>, or
+    <code class="Fl">--match-max</code>, the newest bytes, as
+    <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> keeps at most
+    <code class="Ic">match_max</code>;
+    <code class="Fn">truncated</code>(<var class="Fa">name</var>) says whether
+    bytes were dropped, and <code class="Ic">max unbounded</code>, as in
+    <code class="Li">$line = expect max unbounded .*? hex [0d 0a];</code>, keeps
+    them all. A value copied from a truncated one, or joined from one, is
+    truncated too.</p>
 <p class="Pp" id="text">In a pattern, a name matches the bytes it holds exactly,
     or the pattern it holds. In <code class="Ic">print</code> and the other
     print commands, a name prints its value in hex, as
-    &#x2018;<code class="Li">[61 62]</code>&#x2019;, and
+    &#x2018;<code class="Li">hex [61 62]</code>&#x2019;, and
     <a class="permalink" href="#text"><code class="Fn">text</code></a>(<var class="Fa">value</var>)
     prints a value's bytes as they are.</p>
 <p class="Pp"><code class="Ic">expect_tty</code> and
     <code class="Ic">expect_tty_secret</code> read
     <span class="Pa">/dev/tty</span>, and fail if there is none. A line may be
-    any length, unless <code class="Fl">--expect-tty-max</code> limits it.
-    <code class="Ic">unbounded</code> in front, as in <code class="Li">$notes =
-    unbounded expect_tty &quot;Notes: &quot;;</code>, lets that one statement
-    take a line of any length, whatever <code class="Fl">--expect-tty-max</code>
-    says.</p>
+    any length, unless <code class="Fl">--expect-tty-max</code> limits it; a
+    longer one is an error, not truncated. <code class="Ic">max</code>
+    <var class="Ar">bytes</var> or <code class="Ic">max unbounded</code>, as in
+    <code class="Li">$notes = expect_tty max unbounded &quot;Notes:
+    &quot;;</code>, sets that one statement's limit, whatever
+    <code class="Fl">--expect-tty-max</code> says.</p>
 </section>
 </section>
 <section class="Sh">
@@ -1056,27 +1093,49 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
 <h2 class="Ss" id="Patterns"><a class="permalink" href="#Patterns">Patterns</a></h2>
 <p class="Pp">The atoms of a pattern are:</p>
 <dl class="Bl-tag">
-  <dt id="_"><a class="permalink" href="#_"><code class="Ic">[</code></a><var class="Ar">bytes</var><code class="Ic">]</code></dt>
-  <dd>A hex string: a sequence of bytes, each written as one of
+  <dt id="hex"><a class="permalink" href="#hex"><code class="Ic">hex</code></a>
+    <span class="No">[</span><var class="Ar">bytes</var><span class="No">]</span>,
+    <code class="Ic">dec</code>
+    <span class="No">[</span><var class="Ar">bytes</var><span class="No">]</span>,
+    <code class="Ic">bin</code>
+    <span class="No">[</span><var class="Ar">bytes</var><span class="No">]</span></dt>
+  <dd>A byte string: a sequence of bytes written in hex, in decimal or in
+      binary, as in &#x2018;<code class="Li">hex [48 69]</code>&#x2019;,
+      &#x2018;<code class="Li">dec [72 105]</code>&#x2019; and
+      &#x2018;<code class="Li">bin [01001000 01101001]</code>&#x2019;, each the
+      same two bytes. Each byte must fit in one: up to
+      &#x2018;<code class="Li">ff</code>&#x2019;,
+      &#x2018;<code class="Li">255</code>&#x2019; or
+      &#x2018;<code class="Li">11111111</code>&#x2019;. Each is written as one
+      of
     <dl class="Bl-tag Bl-compact">
       <dt><var class="Ar">hh</var></dt>
       <dd>exactly the byte <var class="Ar">hh</var>;</dd>
       <dt><var class="Ar">hh</var>:<var class="Ar">mm</var></dt>
       <dd>a byte that equals <var class="Ar">hh</var> in the bits set in the
-          mask <var class="Ar">mm</var>, so
-          &#x2018;<code class="Li">41:f0</code>&#x2019; matches any byte from 40
-          to 4f, and &#x2018;<code class="Li">00:00</code>&#x2019; matches any
-          byte;</dd>
+          mask <var class="Ar">mm</var>, so &#x2018;<code class="Li">hex
+          [41:f0]</code>&#x2019; matches any byte from 40 to 4f, and
+          &#x2018;<code class="Li">hex [00:00]</code>&#x2019; matches any
+        byte;</dd>
       <dt><var class="Ar">lo</var>-<var class="Ar">hi</var></dt>
       <dd>a byte from <var class="Ar">lo</var> to <var class="Ar">hi</var>, as
-          in &#x2018;<code class="Li">30-39</code>&#x2019; for an ASCII
-        digit.</dd>
+          in &#x2018;<code class="Li">hex [30-39]</code>&#x2019; or
+          &#x2018;<code class="Li">dec [48-57]</code>&#x2019; for an ASCII
+          digit.</dd>
     </dl>
-  </dd>
+    A byte string always says its base: a bare
+      &#x2018;<code class="Li">[</code>&#x2019; is an error, as brackets are
+      kept for arrays to come.</dd>
   <dt>&quot;<var class="Ar">text</var>&quot;</dt>
   <dd>A text string, as in <code class="Ic">send</code>.</dd>
   <dt id="."><a class="permalink" href="#."><code class="Ic">.</code></a></dt>
   <dd>Any one byte.</dd>
+  <dt id="_"><a class="permalink" href="#_"><code class="Ic">^</code></a></dt>
+  <dd>The first byte the command looks at, the first not yet consumed: a pattern
+      starting with &#x2018;<code class="Li">^</code>&#x2019; is anchored there,
+      as in <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>, rather than
+      searched for. It takes no byte, and elsewhere in a pattern it never
+      matches.</dd>
   <dt id="$"><a class="permalink" href="#$"><code class="Ic">$</code></a></dt>
   <dd>The end of the input that has arrived so far, as a regular expression's
       &#x2018;<code class="Li">$</code>&#x2019; is in
@@ -1115,28 +1174,38 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
 </div>
 <p class="Pp">A <code class="Ic">{</code> directly followed by a digit is a
     quantifier; with anything else after it, it starts a block, so
-    &#x2018;<code class="Li">try [01]{2} { ... }</code>&#x2019; needs no
-  space.</p>
+    &#x2018;<code class="Li">try hex [01]{2} { ... }</code>&#x2019; needs no
+    space.</p>
 <p class="Pp">Unlike <a class="Xr" href="https://manpages.debian.org/grep.1">grep(1)</a>, a quantifier
     applies to the whole atom before it, which may be a whole string:
     &#x2018;<code class="Li">&quot;ab&quot;*</code>&#x2019; repeats
-    &#x2018;<code class="Li">ab</code>&#x2019;, and &#x2018;<code class="Li">[01
-    02]{3}</code>&#x2019; repeats the pair. There are no bracket expressions,
-    since &#x2018;<code class="Li">[</code>&#x2019; starts a hex string; use a
-    range, a mask or an alternation such as &#x2018;<code class="Li">( [30-39] |
-    [41-46] )</code>&#x2019;. There is no
-    &#x2018;<code class="Li">^</code>&#x2019;, since every pattern starts at the
-    first unconsumed byte, and there are no back-references. An empty
-    alternative, as in &#x2018;<code class="Li">( &quot;a&quot; |
-    )</code>&#x2019;, is an error; write
-    &#x2018;<code class="Li">&quot;a&quot;?</code>&#x2019; instead.</p>
+    &#x2018;<code class="Li">ab</code>&#x2019;, and &#x2018;<code class="Li">hex
+    [01 02]{3}</code>&#x2019; repeats the pair. There are no bracket
+    expressions, since &#x2018;<code class="Li">[</code>&#x2019; belongs to byte
+    strings; use a range, a mask or an alternation such as
+    &#x2018;<code class="Li">( hex [30-39] | hex [41-46] )</code>&#x2019;. There
+    are no back-references. An empty alternative, as in
+    &#x2018;<code class="Li">( &quot;a&quot; | )</code>&#x2019;, is an error;
+    write &#x2018;<code class="Li">&quot;a&quot;?</code>&#x2019; instead.</p>
 </section>
 <section class="Ss">
 <h2 class="Ss" id="How_a_pattern_matches"><a class="permalink" href="#How_a_pattern_matches">How
   a pattern matches</a></h2>
-<p class="Pp">A pattern always matches from the start of the input not yet
-    consumed. To search for something, put
-    &#x2018;<code class="Li">.*?</code>&#x2019; in front of it.</p>
+<p class="Pp">A pattern is searched for in what comes, as in
+    <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>: it matches anywhere in the
+    input not yet consumed, and of its matches, the one that starts first wins.
+    A pattern starting with &#x2018;<code class="Li">^</code>&#x2019; is
+    anchored instead: it only matches from the first byte not yet consumed. So
+    &#x2018;<code class="Li">expect &quot;Password:&quot;;</code>&#x2019; waits
+    for a prompt after anything else, and &#x2018;<code class="Li">expect ^ hex
+    [a0:f0];</code>&#x2019; checks the very next byte.</p>
+<p class="Pp">What a capture or an assigned command holds is the match itself,
+    as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+    <var class="Va">$expect_out(0,string)</var>, not what was skipped before it:
+    &#x2018;<code class="Li">try $p = &quot;Password:&quot;</code>&#x2019;
+    captures &#x2018;<code class="Li">Password:</code>&#x2019;. Putting
+    &#x2018;<code class="Li">.*?</code>&#x2019; in front makes what is skipped
+    part of the match.</p>
 <p class="Pp">Within one pattern, an earlier alternative is preferred to a later
     one, and a quantifier is greedy: it prefers to match as many times as it
     can. Adding &#x2018;<code class="Li">?</code>&#x2019; to a quantifier, as in
@@ -1156,10 +1225,11 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     wins, as in <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>, which tests
     its patterns in order against what it has read each time more arrives. A
     command also decides as soon as every pattern has matched or failed, without
-    waiting for the end of the read. So &#x2018;<code class="Li">.*? [0d
-    0a]</code>&#x2019; matches at the first CR LF, and a greedy
-    &#x2018;<code class="Li">.* [0d 0a]</code>&#x2019; takes everything up to
-    the last CR LF in the read where it first matches, as a greedy regular
+    waiting for the end of the read; only an anchored pattern can fail, since
+    one searched for might still match later. So &#x2018;<code class="Li">.*?
+    hex [0d 0a]</code>&#x2019; matches at the first CR LF, and a greedy
+    &#x2018;<code class="Li">.* hex [0d 0a]</code>&#x2019; takes everything up
+    to the last CR LF in the read where it first matches, as a greedy regular
     expression takes all of <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
     buffer.</p>
 <p class="Pp">As in <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>, which
@@ -1179,19 +1249,25 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     looked at it. For example, given</p>
 <div class="Bd Pp Bd-indent Li">
 <pre>match {
-    try [01] { ... }
-    try [01 02 03] { ... }
+    try hex [01] { ... }
+    try hex [01 02 03] { ... }
 }</pre>
 </div>
 <p class="Pp">and the input &#x2018;<code class="Li">01 02 05</code>&#x2019; in
     one read, the first <code class="Ic">try</code> wins, only
     &#x2018;<code class="Li">01</code>&#x2019; is consumed, and
     &#x2018;<code class="Li">02 05</code>&#x2019; is left for the next command.
-    When nothing matches, the bytes some pattern was still matching are
-    consumed, and the byte on which every pattern failed is left.</p>
+    The bytes skipped before the match are consumed with it, as in
+    <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>. When nothing matches, what
+    came is consumed; for patterns that are all anchored, the byte on which
+    every one failed is left.</p>
 <p class="Pp">A command decides by the end of the read in which its first match
     appeared, so unmatched input never builds up: the input buffer only holds
-    the rest of the latest read.</p>
+    the rest of the latest read. What a command keeps of what came, for a
+    capture, its value or a clause's name, is a window of the newest bytes: as
+    long as its longest match, however much is skipped before it, or up to its
+    <code class="Ic">max</code> or <code class="Fl">--match-max</code> for what
+    came when nothing matched.</p>
 </section>
 <section class="Ss">
 <h2 class="Ss" id="Cut_short"><a class="permalink" href="#Cut_short">Cut
@@ -1273,14 +1349,14 @@ expect &quot;HELLO\r\n&quot;;</pre>
 <p class="Pp">Expect two bytes, the first with its top bit set and the second
     anywhere from a0 to af:</p>
 <div class="Bd Pp Bd-indent Li">
-<pre>expect [80:80 a0:f0];</pre>
+<pre>expect hex [80:80 a0:f0];</pre>
 </div>
 <p class="Pp">Skip a banner line, then expect &#x201C;OK&#x201D; or
     &#x201C;ok&#x201D;, a space and a three-digit status, and the rest of the
     line:</p>
 <div class="Bd Pp Bd-indent Li">
-<pre>expect .*? [0d 0a];
-expect ( &quot;OK&quot; | &quot;ok&quot; ) &quot; &quot; [30-39]{3} .*? [0d 0a];</pre>
+<pre>expect .*? hex [0d 0a];
+expect ( &quot;OK&quot; | &quot;ok&quot; ) &quot; &quot; hex [30-39]{3} .*? hex [0d 0a];</pre>
 </div>
 <p class="Pp">The <span class="Pa">examples</span> directory of the source tree
     has scripts that run complete examples against a local responder.</p>
@@ -1319,7 +1395,7 @@ expect ( &quot;OK&quot; | &quot;ok&quot; ) &quot; &quot; [30-39]{3} .*? [0d 0a];
       &lt;checksum-type&gt; [&lt;marker-variable&gt;..&lt;marker-variable&gt;] |
       ^&lt;marker-variable&gt;
     <br/>
-    &lt;SendStr&gt; is like [00 11 22]/&quot;text data&quot;
+    &lt;SendStr&gt; is like hex [00 11 22]/&quot;text data&quot;
     <br/>
     Checksum is used in the location where a checksum is to be inserted. The
       checksum type indicates both algorithm and the number of bytes. When
@@ -1339,7 +1415,7 @@ expect ( &quot;OK&quot; | &quot;ok&quot; ) &quot; &quot; [30-39]{3} .*? [0d 0a];
       [&lt;marker-variable&gt;..&lt;marker-variable&gt;] |
       ^&lt;marker-variable&gt;
     <br/>
-    &lt;ExpectStr&gt; is like [33:44 55 66:77]/&quot;text stuff&quot;
+    &lt;ExpectStr&gt; is like hex [33:44 55 66:77]/&quot;text stuff&quot;
     <br/>
     Checksum computes the checksum from the first &lt;marker-variable&gt; to the
       second &lt;marker-variable&gt;. If the checksum bytes include the checksum

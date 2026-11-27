@@ -8,8 +8,9 @@
 #
 # ../README.html is the root README.md as HTML, made with pandoc.
 #
-# matching.html, allocation.html and bindings.html are the design
-# documents, matching.md, allocation.md and bindings.md, made with pandoc.
+# matching.html, allocation.html, bindings.html and expressions.html are
+# the design documents, matching.md, allocation.md, bindings.md and
+# expressions.md, made with pandoc.
 #
 # expectb.1.html, libexpectb.3.html, the design documents' HTML and
 # ../README.html are checked in so the README and index.html can link to
@@ -47,7 +48,7 @@ $(EXPECTB_MAN): lalrpop2bnf.py $(GRAMMAR_SRC) $(LEXER_SRC)
 # The HTML pages
 .PHONY: html
 html: expectb.1.html libexpectb.3.html matching.html allocation.html \
-	bindings.html ../README.html
+	bindings.html expressions.html ../README.html
 
 # Beside README.md, so the README's relative links work unchanged
 ../README.html: ../README.md Makefile
@@ -66,6 +67,11 @@ allocation.html: allocation.md Makefile
 bindings.html: bindings.md Makefile
 	pandoc --from gfm --to html5 --standalone \
 		--metadata pagetitle="expectb: language bindings design" \
+		--output $@ $<
+
+expressions.html: expressions.md Makefile
+	pandoc --from gfm --to html5 --standalone \
+		--metadata pagetitle="expectb: typed variables and expressions design" \
 		--output $@ $<
 
 expectb.1.html: $(EXPECTB_MAN) Makefile
@@ -94,5 +100,5 @@ install-hooks:
 .PHONY: clean
 clean:
 	rm -f expectb.1.html libexpectb.3.html matching.html allocation.html \
-		bindings.html \
+		bindings.html expressions.html \
 		../README.html *.tmp

@@ -1,7 +1,7 @@
 #!/bin/sh
-# Run echo-sock.expectb against a UDP responder that prints each datagram it
-# receives and sends it back in upper case. The responder is killed when this
-# script exits for any reason.
+# Run regex-sock.expectb against a UDP responder that answers "hello" with
+# a banner and a status line, and "count" with a random count. The
+# responder is killed when this script exits for any reason.
 
 set -eu
 
@@ -23,17 +23,24 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
 
-# The expectb script should be in the same place as the test shell script.
-SCRIPT="$(dirname "$0")/echo-sock.expectb"
+# The expectb script is in examples/regex-sock, beside the others.
+SCRIPT="$(dirname "$0")/../../examples/regex-sock/regex-sock.expectb"
 
 python3 -u -c '
-import socket, sys
+import random, socket, sys
 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 sock.bind((sys.argv[1], int(sys.argv[2])))
+banners = [b"Welcome to the responder", b"Hello, it is a fine day", b""]
 while True:
     data, addr = sock.recvfrom(4096)
     print("responder received", data)
-    sock.sendto(data.upper(), addr)
+    if data == b"hello\r\n":
+        reply = random.choice(banners) + b"\r\nOK 200 ready\r\n"
+    elif data == b"count\r\n":
+        reply = b"COUNT %d\r\n" % random.randrange(10000)
+    else:
+        reply = b"ERR 400\r\n"
+    sock.sendto(reply, addr)
 ' "$HOST" "$PORT" &
 responder_pid=$!
 

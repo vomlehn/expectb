@@ -230,8 +230,8 @@ a line of any length in expect(1):
 
 - **With no maximum,** the line's storage starts small and grows as the
   line is read, so it is memory allocated while the script runs, as for
-  a capture marked `unbounded` in
-  [captures.md](captures.md#captures-that-may-grow-without-limit). Under
+  a capture with `max unbounded` in
+  [captures.md](captures.md#captures-of-a-pattern-with-no-longest-match). Under
   `--mem-alloc=parsing-only`, a script that asks is refused before it
   runs, giving the line of the first ask, and the error suggests
   `--expect-tty-max`.

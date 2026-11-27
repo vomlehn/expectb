@@ -188,7 +188,7 @@ A literal written where a typed value is wanted is read as that type:
 | enumeration | its label, as a text string: `"SCIENCE"` |
 | boolean | `true`, `false` |
 | string | a text string: `"hello"` |
-| binary | a hex string: `[de ad be ef]` |
+| binary | a hex string: `hex [de ad be ef]` |
 | time | a text string in XTCE's form: `"2026-11-26T12:00:00Z"` |
 
 A literal that isn't a value of its type is a parse error: an
@@ -241,7 +241,7 @@ $frame = pack ${/SC/Cmd/SetMode} {
     mode = "SCIENCE";
     duration = 30;
 };
-send [7e] $frame [7e];
+send hex [7e] $frame hex [7e];
 ```
 
 - **Its value is bytes,** the packed container, so it can be sent,
@@ -304,7 +304,7 @@ a CRC declaration, and positions in a call.
 I/O:
 
 ```
-$raw = expect [7e] .{0,512}? [7e];
+$raw = expect hex [7e] .{0,512}? hex [7e];
 unpack ${/SC/Tlm/HK} $raw;
 println "temperature " ${/SC/Tlm/Temp};
 
@@ -340,11 +340,11 @@ if $r == nomatch {
 decodes them:
 
 ```
-$raw = expect [7e] .{0,512}? [7e];
+$raw = expect hex [7e] .{0,512}? hex [7e];
 match $raw {
     try ${/SC/Tlm/HK}  { println "temperature " ${/SC/Tlm/Temp}; }
     try ${/SC/Tlm/Evt} { println "event " ${/SC/Tlm/EventId}; }
-    try [00 00]        { println "keep-alive"; }
+    try hex [00 00]        { println "keep-alive"; }
     otherwise          { eprintln "unknown packet " $raw; }
 }
 ```

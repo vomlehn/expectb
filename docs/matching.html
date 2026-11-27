@@ -277,32 +277,42 @@ hexbyte    := hh            exactly the byte hh
 <p>Examples:</p>
 <pre><code># STX, then &quot;ok&quot; or an error byte e0 to ef, then two bytes of anything,
 # then ETX
-expect [02] ( &quot;ok&quot; | [e0:f0] ) .{2} [03];
+expect hex [02] ( &quot;ok&quot; | hex [e0:f0] ) .{2} hex [03];
 
 match {
     # A status reply: anything up to and including the first CR LF
-    try [10:f0] .*? [0d 0a] { println &quot;status&quot;; }
+    try hex [10:f0] .*? hex [0d 0a] { println &quot;status&quot;; }
     # &quot;ERR&quot; and one or more ASCII digits
-    try &quot;ERR&quot; [30-39]+ { println &quot;error&quot;; }
+    try &quot;ERR&quot; hex [30-39]+ { println &quot;error&quot;; }
 }</code></pre>
 <h3 id="differences-from-grep">Differences from grep</h3>
 <ul>
 <li><strong>A quantifier applies to the whole atom before it.</strong>
 That atom may be a whole hex or text string: <code>"ab"*</code> repeats
-<code>ab</code>, and <code>[01 02]{3}</code> repeats the pair. In grep,
-<code>ab*</code> repeats only <code>b</code>. To repeat one byte of a
-string, split the string: <code>[01] [02]*</code>.</li>
+<code>ab</code>, and <code>hex [01 02]{3}</code> repeats the pair. In
+grep, <code>ab*</code> repeats only <code>b</code>. To repeat one byte
+of a string, split the string: <code>hex [01] hex [02]*</code>.</li>
 <li><strong>There are no bracket expressions.</strong> <code>[</code>
-already starts a hex string. A set of bytes is a range
-(<code>[30-39]</code>), a mask (<code>[a0:f0]</code>), or an alternation
-of those (<code>( [30-39] | [41-46] )</code>).</li>
-<li><strong>The start is always anchored, and <code>$</code> is the end
-of what has arrived.</strong> Every pattern starts at the first
-unconsumed byte, as today, so <code>^</code> has no use; to search for
-something, put <code>.*?</code> in front of it. <code>$</code> means
-what it means in expect(1): see <a
-href="#the-end-of-what-has-arrived">The end of what has
-arrived</a>.</li>
+belongs to byte strings, <code>hex [..]</code>, <code>dec [..]</code>
+and <code>bin [..]</code>. A set of bytes is a range
+(<code>hex [30-39]</code>), a mask (<code>hex [a0:f0]</code>), or an
+alternation of those (<code>( hex [30-39] | hex [41-46] )</code>).</li>
+<li><strong>A pattern is searched for, <code>^</code> anchors it, and
+<code>$</code> is the end of what has arrived.</strong> As in expect(1),
+a pattern matches anywhere in the input not yet consumed, and its match
+that starts first wins; <code>^</code> anchors it at the first
+unconsumed byte instead, so it can fail as soon as a byte doesn't fit. A
+capture is the match itself, as expect(1)'s
+<code>$expect_out(0,string)</code>, not what was skipped before it. (An
+earlier version anchored every pattern, and searching took
+<code>.*?</code> in front, which made the skipped bytes part of every
+capture.) <code>$</code> means what it means in expect(1): see <a
+href="#the-end-of-what-has-arrived">The end of what has arrived</a>. The
+matcher searches by starting a new thread of each horn that isn't
+anchored, and hasn't matched yet, after every byte, behind the horn's
+others, and each thread records where its match started. A capture is
+kept in a window of the newest bytes, as long as the longest match plus
+a read, so however much is skipped, it costs no more memory.</li>
 <li><strong>The lazy quantifiers come from Perl and PCRE, not
 POSIX.</strong> The reason is under <a href="#why-lazy-quantifiers">Lazy
 quantifiers</a>.</li>
@@ -321,16 +331,17 @@ and a few characters need care:</p>
 <li><code>{</code> followed directly by a digit is scanned as one
 <code>Repeat(n, m)</code> token, up to and including its <code>}</code>.
 <code>{</code> with a space or anything else after it is still the brace
-that opens a block. So in <code>try [01]{2} { ... }</code> there is no
-clash for the LALR(1) parser.</li>
+that opens a block. So in <code>try hex [01]{2} { ... }</code> there is
+no clash for the LALR(1) parser.</li>
 <li><code>*?</code>, <code>+?</code>, <code>??</code> and
 <code>{n,m}?</code> are each scanned as a single token.</li>
 <li><code>.</code> is the any-byte operator unless a digit follows it.
 In that case it still starts a number, as in <code>sleep .5</code>.</li>
 <li><code>+</code> or <code>-</code> followed directly by a digit or
 <code>.</code> still starts a number, as today. Numbers only follow
-<code>sleep</code>, so <code>[30-39]+</code> does nothing surprising,
-but <code>"a"+5</code> is a syntax error, not <code>"a"+ 5</code>.</li>
+<code>sleep</code>, so <code>hex [30-39]+</code> does nothing
+surprising, but <code>"a"+5</code> is a syntax error, not
+<code>"a"+ 5</code>.</li>
 <li>Inside a hex string, <code>lo-hi</code> is a new form beside
 <code>hh</code> and <code>hh:mm</code>. The form <code>lo-hi:mm</code>
 is not allowed.</li>
@@ -468,12 +479,13 @@ every byte any thread advanced over, including bytes after the winner's
 match.</p>
 <h3 id="why-lazy-quantifiers">Why lazy quantifiers</h3>
 <p>expectb reads a stream with no end it can see. With the rule above, a
-greedy <code>.* [0d 0a]</code> takes everything up to the last CR LF in
-the read where it first matches, as a greedy regular expression does in
-expect(1). That is sometimes wanted, and when it is, it now works
-without waiting for the timeout. A lazy <code>.*? [0d 0a]</code> stops
-at the first CR LF, which is what a line-by-line protocol usually wants,
-and which doesn't depend on how the input was split into reads.</p>
+greedy <code>.* hex [0d 0a]</code> takes everything up to the last CR LF
+in the read where it first matches, as a greedy regular expression does
+in expect(1). That is sometimes wanted, and when it is, it now works
+without waiting for the timeout. A lazy <code>.*? hex [0d 0a]</code>
+stops at the first CR LF, which is what a line-by-line protocol usually
+wants, and which doesn't depend on how the input was split into
+reads.</p>
 <p>The warning this design first gave, for a greedy unbounded repetition
 whose body matches every byte, such as <code>.*</code>, is no longer
 needed: such a pattern no longer waits for the timeout, so it goes.</p>
@@ -551,7 +563,7 @@ reject.</p></li>
 to the end of the script, totting up sizes without compiling, so that
 the error gives the full amount needed, not just the first command over
 the limit. It also names the command that needs the most:</p>
-<pre><code>matching needs 840324 bytes, more than --max-match-memory 65536; the
+<pre><code>matching needs 1160348 bytes, more than --max-match-memory 65536; the
 largest command is the expect at line 2, with 20001 instructions</code></pre></li>
 <li><p><strong>When the limit is big enough.</strong> With
 <code>-v</code>, expectb prints how much it allocated and which command
@@ -576,14 +588,14 @@ largest command is the expect at line 1, with 6 instructions</code></pre></li>
 <td>12 bytes per instruction</td>
 </tr>
 <tr>
-<td>The two thread lists and the closure stack, sized from the largest
-command</td>
-<td>24 bytes per instruction, plus 4</td>
+<td>The two thread lists, with where each thread's match started, and
+the closure stack, sized from the largest command</td>
+<td>40 bytes per instruction, plus 4</td>
 </tr>
 <tr>
-<td>The record of each horn's match, sized from the largest
-<code>match</code></td>
-<td>16 bytes per horn</td>
+<td>The record of each horn's match, its start and end, sized from the
+largest <code>match</code></td>
+<td>24 bytes per horn</td>
 </tr>
 <tr>
 <td>The diagnostic tail</td>
@@ -600,38 +612,39 @@ body.</p>
 script has four <code>expect</code> commands and one <code>match</code>
 with two horns, all short masked bytes.</p>
 <ul>
-<li>Programs: 15 instructions, 180 bytes.</li>
-<li>Thread lists: the largest command has 5 instructions, 124
+<li>Programs: 21 instructions, 252 bytes, each pattern anchored with
+<code>^</code>.</li>
+<li>Thread lists: the largest command has 6 instructions, 244
 bytes.</li>
-<li>Horn records: 2 horns, 32 bytes.</li>
+<li>Horn records: 2 horns, 48 bytes.</li>
 <li>Tail: 256 bytes.</li>
-<li><strong>Total: 592 bytes.</strong></li>
+<li><strong>Total: 800 bytes.</strong></li>
 </ul>
 <p><strong>2. A text protocol (SMTP-like).</strong> The script has 20
-commands like <code>expect "220 " .*? [0d 0a];</code>, at 10
+commands like <code>expect "220 " .*? hex [0d 0a];</code>, at 10
 instructions each. It also has 5 <code>match</code> commands, each with
-three horns like <code>try "250" .*? [0d 0a]</code> and
-<code>try "4" [30-39]{2} .*? [0d 0a]</code>, at 27 instructions
+three horns like <code>try "250" .*? hex [0d 0a]</code> and
+<code>try "4" hex [30-39]{2} .*? hex [0d 0a]</code>, at 27 instructions
 each.</p>
 <ul>
 <li>Programs: 335 instructions, 4020 bytes.</li>
-<li>Thread lists: the largest command has 27 instructions, 652
+<li>Thread lists: the largest command has 27 instructions, 1084
 bytes.</li>
-<li>Horn records: 3 horns, 48 bytes.</li>
+<li>Horn records: 3 horns, 72 bytes.</li>
 <li>Tail: 256 bytes.</li>
-<li><strong>Total: 4976 bytes, about 4.9K.</strong></li>
+<li><strong>Total: 5432 bytes, about 5.3K.</strong></li>
 </ul>
 <p><strong>3. Binary 1024-byte frames.</strong> Each frame is matched as
-<code>[1a cf fc 1d] [nn] .{1019}</code>, which is 1025 instructions. The
-script has one <code>match</code> that tells 8 frame types apart, and 10
-<code>expect</code> commands for single frames.</p>
+<code>hex [1a cf fc 1d] [nn] .{1019}</code>, which is 1025 instructions.
+The script has one <code>match</code> that tells 8 frame types apart,
+and 10 <code>expect</code> commands for single frames.</p>
 <ul>
 <li>Programs: 18450 instructions, 221400 bytes.</li>
 <li>Thread lists: the largest command, the <code>match</code>, has 8200
-instructions, 196804 bytes.</li>
-<li>Horn records: 8 horns, 128 bytes.</li>
+instructions, 328004 bytes.</li>
+<li>Horn records: 8 horns, 192 bytes.</li>
 <li>Tail: 256 bytes.</li>
-<li><strong>Total: 418588 bytes, about 409K.</strong></li>
+<li><strong>Total: 549852 bytes, about 537K.</strong></li>
 </ul>
 <p>For comparison, a typo such as <code>.{1000000}</code> comes to about
 34M.</p>
@@ -749,8 +762,9 @@ capture is always the whole match of an <code>expect</code> or a
 <code>try</code>, bound with <code>$name =</code>, and there are no
 capture groups, so patterns add no structure of their own: XTCE is the
 only source of hierarchy. A captured match is kept whole, so its storage
-is sized from the pattern's longest match, unless the capture is marked
-<code>unbounded</code>.</p>
+is sized from the pattern's longest match, or, for a pattern with none,
+from the command's <code>max n</code> or the default
+<code>match_max</code>, keeping the newest bytes.</p>
 <p>Fixed XTCE fields would compile into byte atoms with masks, and XTCE
 restriction criteria into literal or masked bytes, so they fit the
 pattern tree above with no change. Fields whose size comes from a length
@@ -795,8 +809,8 @@ I/O</td>
 </tbody>
 </table>
 <pre><code>$frame = pack ${/SC/Cmd/Reset};          # parameter values -&gt; bytes
-send [7e] $frame [7e];
-$raw = expect [7e] .{0,512}? [7e];       # recognise by framing alone
+send hex [7e] $frame hex [7e];
+$raw = expect hex [7e] .{0,512}? hex [7e];       # recognise by framing alone
 unpack ${/SC/Tlm/HK} $raw;               # bytes -&gt; parameters
 
 match $raw {                             # or choose among containers
@@ -871,12 +885,12 @@ at parse time. <em>For the matcher:</em> captures, as above.</p></li>
 <li><p><strong>Endianness.</strong> XTCE gives each encoding a byte
 order, and sometimes a bit order. A value constraint on a multi-byte
 field, such as <code>SeqCount == 5</code> on a little-endian 16-bit
-field, compiles into the bytes <code>[05 00]</code>. A range, such as
-<code>100 &lt;= SeqCount &lt;= 300</code>, does not fit one mask. It has
-to be split into a short alternation of byte ranges, which is the method
-regex engines use for UTF-8 ranges. The byte order sets the order of the
-pieces. <em>For the matcher:</em> nothing new, but a range on a wide
-field makes the program bigger, which bears on the memory
+field, compiles into the bytes <code>hex [05 00]</code>. A range, such
+as <code>100 &lt;= SeqCount &lt;= 300</code>, does not fit one mask. It
+has to be split into a short alternation of byte ranges, which is the
+method regex engines use for UTF-8 ranges. The byte order sets the order
+of the pieces. <em>For the matcher:</em> nothing new, but a range on a
+wide field makes the program bigger, which bears on the memory
 limit.</p></li>
 <li><p><strong>Bit fields and padding.</strong> XTCE places fields in
 bits, not bytes: for example, the 3-bit version, 1-bit type and 11-bit
@@ -884,10 +898,10 @@ APID of a CCSDS primary header. Fields may also be placed by offset or
 after the previous entry, with gaps between them. A field inside one
 byte is exactly a masked byte. A field that crosses a byte boundary
 becomes masks on each byte it touches. Padding becomes
-<code>[00:00]</code>, or a partial mask. <em>For the matcher:</em> the
-masks already cover this. Combining several constraints on one byte
-(<code>[a0:f0]</code> and <code>[05:0f]</code> into
-<code>[a5:ff]</code>) belongs in the compiler.</p></li>
+<code>hex [00:00]</code>, or a partial mask. <em>For the matcher:</em>
+the masks already cover this. Combining several constraints on one byte
+(<code>hex [a0:f0]</code> and <code>hex [05:0f]</code> into
+<code>hex [a5:ff]</code>) belongs in the compiler.</p></li>
 <li><p><strong>Matching input to a container.</strong> XTCE picks a
 container through inheritance and restriction criteria. That is a
 decision tree, and it compiles naturally into the horns of a

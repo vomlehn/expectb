@@ -22,8 +22,8 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
 
-# The expectb script should be in the same place as the test shell script.
-SCRIPT="$(dirname "$0")/simple-sock.expectb"
+# The expectb script is in examples/simple-sock, beside the others.
+SCRIPT="$(dirname "$0")/../../examples/simple-sock/simple-sock.expectb"
 
 nc -u -l "$HOST" "$PORT" &
 nc_pid=$!

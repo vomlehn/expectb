@@ -28,12 +28,12 @@
 # pseudo-terminal, as expect(1) spawns rlogin, and gives expectb as
 # "fd 3", and the host and user are given as variables:
 #
-#     run-on-pty fake-login -- expectb --var host=HOST --var user=USER \
-#         rlogin.expectb fd 3
+#     run-on-pty test/expect-man/fake-login -- expectb --var host=HOST \
+#         --var user=USER examples/expect-man/rlogin.expectb fd 3
 #
 # fake-login's password is "secret". With
-# "expect-man --interact rlogin", the shell is handed to the terminal
-# once logged in, as with interact.
+# "test/expect-man/expect-man --interact rlogin", the shell is handed to
+# the terminal once logged in, as with interact.
 #
 # How the expectb version differs:
 # - expectb's messages to the person, and what it reads from them, go
@@ -42,8 +42,9 @@
 #   send_tty here.
 # - Reading the password, with echo off, is the one statement
 #   expect_tty_secret.
-# - In the eof clause, call received() gives what the match took in,
-#   which expect(1) holds in $expect_out(buffer).
+# - The eof clause names what the match took in, $got, which expect(1)
+#   holds in $expect_out(buffer). As in expect(1), it keeps at most the
+#   newest 2000 bytes, or what --match-max says.
 
 $prompt = pattern ( "%" | "#" | "$" ) " " $;
 
@@ -64,8 +65,7 @@ match {
         send_tty "connection to " text($host) " timed out\n";
         exit success;
     }
-    eof {
-        $got = call received();
+    eof $got {
         send_tty "connection to host failed: " text($got);
         exit success;
     }

@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>expectb: typed variables and expressions design</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<h1 id="typed-variables-and-expressions">Typed variables and
+expressions</h1>
+<p>Status: proposed, for review. Nothing here is implemented.</p>
+<p>This design adds numbers with types, Rust-like operators, arrays and
+indexing to expectb scripts, so that a script can compute a sequence
+number, a length or a checksum field rather than only send and expect
+bytes. It is written to be compatible with the XTCE work in <a
+href="xtce.md">xtce.md</a>, which will supply most real types, and with
+the rule in <a href="allocation.md">allocation.md</a> that every value's
+size is known before a script runs.</p>
+<h2 id="goals">Goals</h2>
+<ol type="1">
+<li><strong>Simple things stay simple.</strong> A script that doesn't
+use types doesn't change: <code>$x = hex [02] $body hex [03];</code>
+still joins bytes, and <code>send $x;</code> still sends them.</li>
+<li><strong>Rust-like syntax.</strong> Where expectb needs operators,
+types, conversions or arrays, it spells them as Rust does, unless that
+would fight the byte-joining syntax scripts already use.</li>
+<li><strong>Sizes known when parsed.</strong> Every typed value has a
+fixed size, and every array a fixed length, so expressions never
+allocate and fit <code>--mem-alloc=parsing-only</code> with no
+exceptions.</li>
+<li><strong>XTCE first.</strong> A type is either one of a few built-in
+ones or an XTCE type, named by its path. Nothing here may make XTCE's
+parameter types, encodings, aggregates or arrays hard to add later.</li>
+</ol>
+<h2 id="what-there-is-now">What there is now</h2>
+<p>Values are bytes, with a kind (bytes, <code>nomatch</code>,
+<code>timeout</code>, <code>eof</code>), or a number or
+<code>none</code> from <code>config</code>, or a pattern. Pieces written
+next to each other are joined, as in
+<code>send "id " $id hex [0d 0a];</code>. Byte strings say their base,
+<code>hex [..]</code>, <code>dec [..]</code> or <code>bin [..]</code>,
+so that a bare <code>[ ]</code> is free for arrays and indexing, which
+this design gives it.</p>
+<h2 id="declaring-a-type-and-assigning">Declaring a type, and
+assigning</h2>
+<p>The <code>$</code> already marks a binding, so no <code>let</code> is
+needed. A type follows the name after <code>:</code>, as in Rust:</p>
+<pre><code>$seq: u16 = 0;
+$temp: /SC/Tlm/TempType = 21.5;   # an absolute XTCE type
+$mode: ModeType = 2;              # relative, from the enclosing space_system
+$raw = hex [01 02];               # untyped: bytes, as now
+$c = $temp as i32;                # a conversion, giving an i32</code></pre>
+<ul>
+<li><strong>Types appear only after <code>:</code> and after
+<code>as</code>.</strong> Neither is a place an expression can be, so a
+type is written bare, with no <code>${...}</code>, even as a path with
+<code>/</code>, and even once <code>/</code> means division.
+<code>${...}</code> stays for XTCE parameter <em>instances</em>, which
+are values and appear in expressions.</li>
+<li><strong>Built-in types</strong> are Rust's primitive names:
+<code>u8</code>, <code>u16</code>, <code>u32</code>, <code>u64</code>,
+<code>i8</code>, <code>i16</code>, <code>i32</code>, <code>i64</code>,
+<code>f32</code>, <code>f64</code> and <code>bool</code>, plus
+<code>bytes</code>, for today's untyped values. A script that doesn't
+use XTCE still has numbers.</li>
+<li><strong>XTCE types</strong> come from the XTCE document the script
+is run with, and carry what XTCE says: size, encoding, byte order, range
+and calibration.</li>
+<li><strong>Each assignment binds the name anew,</strong> as each does
+now, so a type belongs to that binding, as Rust's <code>let x: T</code>
+shadows an earlier <code>x</code>. An assignment without a type takes
+the type of its value: bytes stay bytes, and <code>$n = $seq + 1;</code>
+is a <code>u16</code>.</li>
+<li><strong>Literals:</strong> integers in decimal, <code>0x</code> hex
+or <code>0b</code> binary, with <code>_</code> allowed between digits,
+as in Rust; floats as <code>21.5</code> or <code>1e-3</code>. An integer
+literal fits the type it meets; alone, it is an <code>i64</code>, and a
+float literal an <code>f64</code>. Rust's suffixes (<code>5u16</code>)
+aren't needed while annotations do the job.</li>
+</ul>
+<h2 id="operators">Operators</h2>
+<p>Rust's operators, with Rust's precedence, highest first:</p>
+<table>
+<thead>
+<tr>
+<th>Operators</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>$a[i]</code>, <code>$a.field</code></td>
+<td>indexing, and a member of an XTCE aggregate</td>
+</tr>
+<tr>
+<td><code>-x</code>, <code>!x</code></td>
+<td>negation, logical or bitwise not</td>
+</tr>
+<tr>
+<td><code>as</code></td>
+<td>conversion</td>
+</tr>
+<tr>
+<td><code>*</code> <code>/</code> <code>%</code></td>
+<td>multiply, divide, remainder</td>
+</tr>
+<tr>
+<td><code>+</code> <code>-</code></td>
+<td>add, subtract</td>
+</tr>
+<tr>
+<td><code>&lt;&lt;</code> <code>&gt;&gt;</code></td>
+<td>shifts</td>
+</tr>
+<tr>
+<td><code>&amp;</code></td>
+<td>bitwise and</td>
+</tr>
+<tr>
+<td><code>^</code></td>
+<td>bitwise exclusive or</td>
+</tr>
+<tr>
+<td><code>|</code></td>
+<td>bitwise or</td>
+</tr>
+<tr>
+<td><code>==</code> <code>!=</code> <code>&lt;</code> <code>&lt;=</code>
+<code>&gt;</code> <code>&gt;=</code></td>
+<td>comparisons, giving a <code>bool</code></td>
+</tr>
+<tr>
+<td><code>&amp;&amp;</code></td>
+<td>logical and, short-circuit</td>
+</tr>
+<tr>
+<td><code>||</code></td>
+<td>logical or, short-circuit</td>
+</tr>
+<tr>
+<td><em>space</em></td>
+<td>joining, as now</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Both sides of an arithmetic operator must have the same
+type,</strong> as in Rust; <code>as</code> converts. A literal takes the
+other side's type.</li>
+<li><strong>Overflow and division by zero are errors</strong> when they
+happen, ending the command as a failed <code>expect</code> does, as
+Rust's debug builds do. Wrapping arithmetic, which CRCs and counters
+sometimes want, can come later as functions.</li>
+<li><strong><code>if</code> takes a <code>bool</code>,</strong> so
+<code>if $n &gt; 3 { ... }</code> works, and today's
+<code>if $a == $b</code> is a comparison giving one. <code>true</code>
+and <code>false</code>, already keywords, are <code>bool</code>
+literals.</li>
+<li><strong>There is no <code>+</code> on bytes.</strong> Joining stays
+juxtaposition, and <code>+</code> only adds numbers, so
+<code>"a" + "b"</code> is an error rather than a second way to
+join.</li>
+</ul>
+<h3 id="joining-beside-operators">Joining beside operators</h3>
+<p>Joining by juxtaposition stays, with one rule: an operator always
+continues an expression, and a space separates pieces only between
+complete expressions. So</p>
+<pre><code>send &quot;id &quot; $n + 1 hex [0d 0a];</code></pre>
+<p>sends three pieces: <code>"id "</code>, the value of
+<code>$n + 1</code>, and <code>hex [0d 0a]</code>.</p>
+<ul>
+<li>Joining binds loosest of all, below <code>||</code>.</li>
+<li>The one clash is unary minus: <code>$a -1</code> is a subtraction.
+To join a negative number, write <code>$a (-1)</code>. An expression may
+start with <code>-</code> only as the first piece, or inside
+parentheses.</li>
+<li>Parentheses group as usual: <code>send ($n + 1) * 2;</code>.</li>
+<li>Joining is only allowed where bytes are wanted: in
+<code>send</code>, in an untyped assignment, in a call's argument and in
+print commands. Every piece must then be bytes, or a typed value that
+has a byte encoding, as the next section says.</li>
+</ul>
+<h2 id="numbers-as-bytes">Numbers as bytes</h2>
+<p>A number joined to bytes, or sent, needs a size and a byte order.</p>
+<ul>
+<li><strong>An XTCE type has both,</strong> from its encoding, so a
+value of one joins as its encoded bytes:
+<code>send ${/SC/Cmd/SetMode};</code> sends the parameter as XTCE
+encodes it.</li>
+<li><strong>A built-in type has a size but no byte order.</strong> The
+proposal is that joining or sending a built-in number other than
+<code>u8</code> or <code>bool</code> is an error until it says its
+order, written as a conversion to a byte type: <code>$n as be</code> or
+<code>$n as le</code>, giving its bytes. So
+<code>send "seq " $seq as be hex [0d 0a];</code> sends two bytes for a
+<code>u16</code>. <code>u8</code> and <code>bool</code> are one byte and
+need no order.</li>
+<li><strong>The other way,</strong> bytes become a number by conversion
+too: <code>$len = $hdr[2..4] as be u16;</code> reads two bytes as a
+big-endian <code>u16</code>. A byte string of the wrong length for the
+type is an error when the script is parsed, if its length is known then,
+and when it runs otherwise.</li>
+</ul>
+<h2 id="arrays-and-indexing">Arrays and indexing</h2>
+<ul>
+<li><strong>Array literals</strong> are Rust's: <code>[1, 2, 3]</code>,
+with commas. Their length is fixed, and every element has the same type,
+as in <code>[u16; 3]</code>, the type of a three-element
+<code>u16</code> array.</li>
+<li><strong>Indexing</strong> is <code>$a[i]</code>, and a range
+<code>$a[i..j]</code> gives a slice, with <code>..=</code> for an
+inclusive end. Bytes can be indexed too: <code>$buf[0]</code> is a
+<code>u8</code>, and <code>$buf[2..4]</code> is bytes.</li>
+<li><strong>An index out of range is an error</strong> when it happens,
+or when the script is parsed, if both the index and the length are known
+then.</li>
+<li><strong>XTCE arrays and aggregates</strong> use the same syntax:
+<code>${/SC/Tlm/Attitude.q}[2]</code>, or <code>$att.q[2]</code> for a
+script variable of that aggregate type.</li>
+<li>A slice's length must be known when the script is parsed, so its
+bounds are literals, or expressions of literals and variables given to
+the parser; a slice of a run-time length is written with a fixed longest
+length, as <code>$buf[0..$n; 64]</code>. That spelling is a proposal,
+and open below.</li>
+</ul>
+<h2 id="where-expressions-can-appear">Where expressions can appear</h2>
+<table>
+<thead>
+<tr>
+<th>Place</th>
+<th>What it takes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>$x = ...;</code>, <code>$x: T = ...;</code></td>
+<td>any expression; joined pieces if untyped</td>
+</tr>
+<tr>
+<td><code>send</code>, print commands</td>
+<td>joined pieces, each an expression</td>
+</tr>
+<tr>
+<td><code>if</code>, <code>else if</code></td>
+<td>a <code>bool</code> expression</td>
+</tr>
+<tr>
+<td>a call's arguments</td>
+<td>expressions, joined pieces for byte arguments</td>
+</tr>
+<tr>
+<td><code>break value;</code></td>
+<td>any expression</td>
+</tr>
+<tr>
+<td><code>within</code>, <code>max</code>, <code>sleep</code>,
+<code>{n,m}</code> in patterns</td>
+<td>a constant expression: literals, and variables given to the
+parser</td>
+</tr>
+</tbody>
+</table>
+<p>Constant expressions are worked out when the script is parsed, so
+<code>max $limit * 2</code> is fine when <code>$limit</code> comes from
+<code>--var</code>, and keeps memory fixed.</p>
+<p>Patterns don't take expressions: a name in a pattern still matches
+the bytes it holds, or the pattern it holds. Matching a computed value
+means computing it first:
+<code>$want = $seq as be; expect $want;</code>.</p>
+<h2 id="memory">Memory</h2>
+<p>Every built-in type has a fixed size, an XTCE type's size is known
+from its encoding or bounded by its length field, and every array has a
+fixed length, so each name's room is known when the script is parsed, as
+<a href="allocation.md">allocation.md</a> needs. Expressions are worked
+out into room made before the run: a value too big for its type is an
+overflow error, never a bigger buffer.</p>
+<h2 id="grammar-sketch">Grammar sketch</h2>
+<pre><code>assignment ::= name [ &quot;:&quot; type ] &quot;=&quot; source &quot;;&quot;
+type       ::= builtin-type | path | &quot;[&quot; type &quot;;&quot; number &quot;]&quot;
+path       ::= [ &quot;/&quot; ] word ( &quot;/&quot; word )*
+expr       ::= expr binop expr | unop expr | expr &quot;as&quot; type-or-order
+             | expr &quot;[&quot; expr [ &quot;..&quot; [ &quot;=&quot; ] expr ] &quot;]&quot; | expr &quot;.&quot; word
+             | &quot;(&quot; expr &quot;)&quot; | literal | name | xtce-name | byte-string
+             | text-string | &quot;[&quot; [ expr ( &quot;,&quot; expr )* ] &quot;]&quot;
+pieces     ::= expr+</code></pre>
+<p><code>type-or-order</code> is a type, <code>be</code> or
+<code>le</code>, or <code>be T</code> or <code>le T</code> for bytes to
+a number.</p>
+<h2 id="open-questions">Open questions</h2>
+<ol type="1">
+<li><strong>Byte order for built-in numbers.</strong> The proposal above
+is <code>$n as be</code> and <code>bytes as be u16</code>. Alternatives:
+types that carry their order, as <code>u16be</code> and
+<code>u16le</code>, which read shorter in a protocol definition; or
+Rust's own <code>$n.to_be_bytes()</code>, which would bring in method
+calls.</li>
+<li><strong>Calls in expressions.</strong> Functions are called only by
+a <code>call</code> statement today, by an earlier decision. Operators,
+<code>as</code> and indexing cover the needs above without calls; making
+<code>call</code> an expression, as in
+<code>$c = call crc16_ibm_3740($x, be) ^ 0xffff;</code>, could come
+later.</li>
+<li><strong>The literal type.</strong> An integer literal alone is an
+<code>i64</code> here; Rust uses <code>i32</code>. <code>i64</code>
+seemed the better default for protocol fields.</li>
+<li><strong>Run-time slice lengths.</strong>
+<code>$buf[0..$n; 64]</code> spells a slice whose length is known only
+when it runs, with its longest length. It is new syntax, with no Rust
+counterpart.</li>
+<li><strong>Assignment operators.</strong> <code>$seq += 1;</code> would
+be Rust-like, but each assignment binds a name anew, so <code>+=</code>
+would be the only assignment that changes a binding in place. Left out
+for now.</li>
+<li><strong>Calibrations.</strong> XTCE calibrations turn raw values
+into engineering units. Whether <code>as</code> applies them, or a
+separate keyword (<code>raw</code>, as <a href="xtce.md">xtce.md</a>
+proposes) chooses raw values, is for the XTCE work.</li>
+</ol>
+</body>
+</html>

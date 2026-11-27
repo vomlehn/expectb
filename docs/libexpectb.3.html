@@ -99,7 +99,7 @@ script = expectb.Script(text, max_match_memory=65536, variables=None,
                         overrides=&quot;allow&quot;)
 ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
                 log_user=True, verbose=False, interact=False,
-                mem_alloc=&quot;any&quot;)</pre>
+                mem_alloc=&quot;any&quot;, match_max=2000, expect_tty_max=None)</pre>
 </div>
 </section>
 <section class="Ss">
@@ -180,7 +180,12 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     <var class="Va">timeout</var> (seconds, negative for none),
     <var class="Va">max_retries</var> (negative for none),
     <var class="Va">log_user</var>, <var class="Va">verbose</var>,
-    <var class="Va">interact</var> and <var class="Va">mem_alloc</var>.</p>
+    <var class="Va">interact</var>, <var class="Va">mem_alloc</var>,
+    <var class="Va">match_max</var> (the most an <code class="Ic">expect</code>
+    or <code class="Ic">match</code> keeps of what came, 2000 unless set,
+    negative for no limit) and <var class="Va">expect_tty_max</var> (the longest
+    line <code class="Ic">expect_tty</code> takes, negative for none, the
+    default).</p>
 <p class="Pp" id="eb_script_parse"><a class="permalink" href="#eb_script_parse"><code class="Fn">eb_script_parse</code></a>()
     parses a script; <var class="Fa">max_match_memory</var> is 0 for expectb's
     default of 64K, or negative for no limit.
@@ -276,7 +281,10 @@ bool ok = script.run(&quot;socket:inet,stream,tcp&quot;, {&quot;device:23&quot;}
     <a class="permalink" href="#libexpectb::io::open"><code class="Fn" id="libexpectb::io::open">libexpectb::io::open</code></a>()
     opens an I/O object, and <code class="Fn">Expectb::new</code>() makes them
     ready to run on it, with a <var class="Vt">libexpectb::RunOptions</var>,
-    whose fields are the settings of expectb's command line options and whose
+    whose fields are the settings of expectb's command line options, among them
+    <var class="Va">match_max</var>, 2000 by default as in
+    <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>, and
+    <var class="Va">expect_tty_max</var>, and whose
     <a class="permalink" href="#default"><code class="Fn" id="default">default</code></a>()
     gives expectb's defaults; then
     <a class="permalink" href="#execute"><code class="Fn" id="execute">execute</code></a>()
@@ -289,7 +297,12 @@ bool ok = script.run(&quot;socket:inet,stream,tcp&quot;, {&quot;device:23&quot;}
     the script starts running, as expectb's
     <code class="Fl">--mem-alloc</code>=<code class="Cm">parsing-only</code>
     says: it fails, naming them, if the I/O object or any command can't run
-    without allocating. The run is then checked against the counts of
+    without allocating, or if something relies on
+    <var class="Va">match_max</var> or <var class="Va">expect_tty_max</var> when
+    it is <code class="Dv">None</code>. Room for each name's longest value is
+    worked out when the script is parsed, in terms of those two limits, and made
+    by <code class="Fn">Expectb::new</code>() once they are known. The run is
+    then checked against the counts of
     <var class="Vt">libexpectb::alloc::Counting</var>, which a program installs
     as its global allocator:</p>
 <div class="Bd Pp Bd-indent Li">

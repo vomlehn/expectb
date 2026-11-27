@@ -22,7 +22,10 @@
 
 set -eu
 
+# This script, fake-login and the responder are here; the examples, the
+# scripts from expect(1)'s manual page, are in examples/expect-man
 DIR="$(dirname "$0")"
+EXAMPLES="$DIR/../../examples/expect-man"
 
 # Build expectb and run-on-pty first, so the responder isn't waiting
 # through a compile
@@ -41,7 +44,7 @@ if [ "${1:-}" = --interact ]; then
 fi
 
 if [ $# -eq 0 ]; then
-    set -- $(cd "$DIR" && ls *.expectb | sed 's/\.expectb$//')
+    set -- $(cd "$EXAMPLES" && ls *.expectb | sed 's/\.expectb$//')
 fi
 
 # True if there is a terminal to ask for a password on
@@ -67,10 +70,10 @@ is no terminal"
         # The host and user are variables the script is given
         set -- "$DIR/fake-login" -- target/debug/expectb-all $interact \
             --var host=localhost --var "user=${USER:-user}" \
-            "$DIR/$example.expectb" fd 3
+            "$EXAMPLES/$example.expectb" fd 3
     else
         set -- python3 "$DIR/responder.py" "$example" "$log" -- \
-            target/debug/expectb-all $interact "$DIR/$example.expectb" fd 3
+            target/debug/expectb-all $interact "$EXAMPLES/$example.expectb" fd 3
     fi
 
     if target/debug/run-on-pty "$@"; then

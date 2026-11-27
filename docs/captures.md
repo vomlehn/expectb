@@ -31,7 +31,7 @@ A name starts with `$`. There are two forms:
 | `${` path `}` | `${/Spacecraft/Tlm/Header.SeqCount[2]}`, `${Tlm/Temp}` | an XTCE name: a container, meta-command or parameter |
 
 A bare name ends at the first character that isn't a letter, a digit or
-`_`. So `$buf[01]` is the name `buf` followed by the hex string `[01]`,
+`_`. So `$buf[01]` is the name `buf` followed by the hex string `hex [01]`,
 and `$x.{2}` is `$x` followed by `.{2}`. Inside `${...}`, the characters
 `/`, `.`, `[` and `]` belong to the name, so a path can use XTCE's
 spelling: `/` between SpaceSystems, `.` for members of an aggregate and
@@ -56,21 +56,25 @@ relative ones included, is in the [XTCE design](xtce.md#names).
 Text strings never interpolate names: in `"$x"`, the `$` is just a
 character. There is no need to interpolate, because values and strings
 written next to each other are joined, as in `println "seq " $seq;`
-or `send "ID " $id [0d 0a];`.
+or `send "ID " $id hex [0d 0a];`.
 
 ## Capturing
 
 A capture is always the whole match: the raw bytes of what an `expect`
-or a `try` matched. There are no capture groups. Parentheses only group,
+or a `try` matched, as expect(1)'s `$expect_out(0,string)`. A pattern is
+searched for, as in expect(1), and what was skipped before the match is
+consumed but not captured, so `try $p = "Password:"` captures
+`Password:`; putting `.*?` in front makes the skipped bytes part of the
+match. There are no capture groups. Parentheses only group,
 as they do now. Structure inside a match will come from XTCE, which
 says what the fields are and what they are called, so patterns don't
 add a second, overlapping hierarchy.
 
 ```
-$reply = expect "OK" .{0,64}? [0d 0a];
+$reply = expect "OK" .{0,64}? hex [0d 0a];
 
 match {
-    try $status = [10:f0] .{3} { println $status; }
+    try $status = hex [10:f0] .{3} { println $status; }
     try "ERR" { exit failure; }
 }
 ```
@@ -113,8 +117,8 @@ came, keep it". So a `match` can be assigned too:
 
 ```
 $reply = match {
-    try "OK" .{0,64}? [0d 0a] { }
-    try "ERR " [30-39]+ [0d 0a] { println "error"; }
+    try "OK" .{0,64}? hex [0d 0a] { }
+    try "ERR " hex [30-39]+ hex [0d 0a] { println "error"; }
 }
 if $reply == timeout {
     eprintln "no reply";
@@ -173,14 +177,14 @@ so they can fail outright.
 
 ### `nomatch`, `timeout` and `eof`
 
-- **They are words,** like `[]`, written where a value can go, mostly
+- **They are words,** like `hex []`, written where a value can go, mostly
   in conditions: `if $x == timeout { ... }`. They become keywords.
   Names start with `$`, so none can clash with a name, and no function
   can be given any of these names.
 - **Comparing tests the kind.** `$x == timeout` is true when `$x` is of
   kind `timeout`, whatever its bytes. A value of one of these kinds
   equals only its own word: `nomatch` is never equal to `timeout`, to
-  `[]` or to any bytes. Comparing bytes with bytes stays exact.
+  `hex []` or to any bytes. Comparing bytes with bytes stays exact.
 - **`received` gives the bytes of any kind.** `$b = call received($x);`
   binds `$b` to the bytes that go with `$x`, as a value of kind bytes,
   so they can be sent, printed or compared like any other. For a value
@@ -199,7 +203,7 @@ so they can fail outright.
   gain.
 - **Copying and printing work.** `$y = $x;` copies the kind and the
   bytes. `println $x;` and `text($x)` print the kind's word followed by
-  the bytes, as in `timeout [4f 4b]`.
+  the bytes, as in `timeout hex [4f 4b]`.
 
 `-r` retries running out counts as `timeout`. Both mean that expectb
 gave up waiting, and a script almost always does the same for each:
@@ -221,9 +225,9 @@ A `loop` can be assigned too. Its value is the one its `break` gives:
 $reply = loop {
     send "status\r\n";
     match {
-        try "READY" [0d 0a] { break "ready"; }
-        try "BUSY" [0d 0a] { sleep 1; }
-        try $e = "ERR " .{0,64}? [0d 0a] { break $e; }
+        try "READY" hex [0d 0a] { break "ready"; }
+        try "BUSY" hex [0d 0a] { sleep 1; }
+        try $e = "ERR " .{0,64}? hex [0d 0a] { break $e; }
     }
 }
 ```
@@ -254,7 +258,7 @@ signedness or multi-byte numbers is decided until the XTCE work.
 
 | Where | Meaning |
 |---|---|
-| `send $x;` | send the bytes. A name can be mixed with literals: `send [02] $x [03];` |
+| `send $x;` | send the bytes. A name can be mixed with literals: `send hex [02] $x hex [03];` |
 | `expect $x;`, or `$x` anywhere in a pattern | an atom matching exactly those bytes, like a literal |
 | `println $x;` | print the bytes in hex, as described below |
 | `$y = $x;` | copy a value |
@@ -309,13 +313,13 @@ strings, and print a value as its bytes in hex:
 - each byte is two lowercase digits, `0a` and not `a` or `0A`;
 - the bytes are separated by spaces and written inside brackets, as in
   script syntax and in expectb's error messages;
-- an empty value prints as `[]`.
+- an empty value prints as `hex []`.
 
 To print a value that is text as text, use `text()`, described in
 [conditions.md](conditions.md#printing-a-value-as-text).
 
 ```
-println "status " $status;    # prints: status [12 34 56]
+println "status " $status;    # prints: status hex [12 34 56]
 ```
 
 Much richer formatting is planned, probably in the style of either
@@ -364,47 +368,55 @@ out when the script is parsed, the same way program sizes are. Then:
 - **Counted against the limit:** both of these are added to
   `--max-match-memory`, and are reported by `-v` along with the rest.
 
-So `$reply = expect "OK" .{0,64}? [0d 0a];` costs a 68-byte capture
+So `$reply = expect "OK" .{0,64}? hex [0d 0a];` costs a 68-byte capture
 buffer and 68 bytes for `$reply`. A script with no captures costs
 nothing more than it does today.
 
-### Captures that may grow without limit
+### Captures of a pattern with no longest match
 
-`$line = expect .*? [0d 0a];` has no maximum length. It shouldn't
-silently get one, and it shouldn't be forced to name one. But it is the
-one thing that breaks the rule that memory is fixed before the script
-runs, so the script has to say that this is intended. The proposal is
-a keyword at the capture:
+`$line = expect .*? hex [0d 0a];` has no maximum length. As in
+expect(1), whose `$expect_out` keeps at most `match_max` bytes, such a
+capture keeps at most a limit, the newest bytes:
 
 ```
-$line = unbounded expect .*? [0d 0a];
-try $body = unbounded .*? [0d 0a 0d 0a] { ... }
-$reply = unbounded match { ... }
+$line = expect .*? hex [0d 0a];            # up to the default, 2000
+$line = expect max 200 .*? hex [0d 0a];    # up to 200
+$line = expect max unbounded .*? hex [0d 0a];
+try $body = .*? hex [0d 0a 0d 0a] { ... }  # the match's limit
+$reply = match max 4096 { ... }
 ```
 
-- Without `unbounded`, capturing a pattern with no maximum length is a
-  parse error. The error says to write `unbounded` or to bound the
-  pattern.
-- With `unbounded`, that capture's buffer and its name's storage start
-  small and grow as needed while the script runs. That is the only
-  memory allocated after parsing.
-- `-v` lists the unbounded captures, with the line each is on, so it is
-  clear where a script's memory isn't fixed.
-- Unbounded captures don't count against `--max-match-memory`, because
-  their size can't be known. If a cap at run time turns out to be
-  wanted, it can be added later as its own option.
+- The default is `RunOptions::match_max`, `--match-max` on the command
+  line, 2000 unless set, as expect(1)'s `match_max`. It applies only to
+  a pattern with no longest match; one with a longest match keeps all
+  it matches, unless the command's own `max n` is smaller.
+- `max n`, after `expect` or `match` with `within` and `peek`, sets the
+  command's own limit, for its value, its `try` captures and the names
+  its clauses bind. `max unbounded` keeps everything.
+- A capture that lost bytes is marked truncated, which
+  `call truncated($x)` gives as 1 or 0, so a script can tell rather than
+  be silently given less. A copy of it, or a value joined from it, is
+  marked too.
+- Under `--mem-alloc=parsing-only`, a limit is room made before the run,
+  so a capture with a limit runs without allocating, and one with
+  `max unbounded` is refused, with its line.
 
-Under `--mem-alloc=parsing-only`, proposed in
-[allocation.md](allocation.md), a command with an `unbounded` capture
-answers `false` to `runs_without_allocating`. So the script still runs
-under `--mem-alloc=any`, and under `parsing-only` it is refused before
-it runs, with the line of the capture. That is how allocation.md already
-treats an XTCE size with no maximum.
+The first version of this design made such a capture a parse error
+unless marked `unbounded`. That kept memory fixed, but every script
+scanning with `.*?` had to say so, where expect(1) just works; a
+default limit, with `truncated()` to tell, keeps memory fixed and the
+simple case simple.
 
-Marking the capture itself, rather than giving a command-line option,
-keeps the decision next to the pattern it is about. A reader of the
-script sees where memory can grow, and the rest of the script keeps its
-guarantee.
+### What a clause sees
+
+A `timeout`, `eof` or `otherwise` clause may name what the command took
+in, as `timeout $t { ... }`: `$t` is of the kind `timeout`, `eof` or
+`nomatch`, with the bytes that came, which `call received($t)` gives.
+That is what expect(1) keeps in `$expect_out(buffer)`. An assigned
+`match` binds its own name before its clauses, so they can use it too.
+There is no `received()` with no argument: what the last command took
+in isn't kept anywhere a later command can find it, so nothing is
+shared between commands.
 
 ## XTCE
 
@@ -423,13 +435,15 @@ How captured bytes are decoded into XTCE parameters, with `pack`,
   orders and calibrations, belongs to the XTCE work, not to patterns.
 - **Lengths.** A capture of a container whose length comes from a
   length field will be bounded by that field's size. That fits the
-  first kind of capture above without needing `unbounded`.
+  first kind of capture above, with no limit needed.
 
 ## Settled in review
 
 - There is no `yield`. The value of an assigned `match` is the bytes the
   winning try matched.
-- `unbounded` marks a capture that may grow without limit.
+- A capture with no longest match keeps up to `max n`, or the default
+  `match_max`, the newest bytes, and `truncated()` says if bytes were
+  dropped; `max unbounded` keeps them all.
 - Values print as lowercase two-digit hex bytes, for now. Richer
   formatting will come later, in the style of either Rust's `print!()`
   or C's `printf()`.
