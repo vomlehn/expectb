@@ -73,17 +73,26 @@ used to allocate besides, and what was done about it:
 | `if` copied both sides to compare them | single pieces are compared where they are |
 | `match` collected its tries, and their patterns, into `Vec`s | without `expect_before` and `expect_after`, its own tries are used as they are, and the patterns only gathered for a program compiled while running |
 | standard output's and input's buffers are made the first time they are used | they are used in `Expectb::new` |
+| An assignment, or a capture, made a new `Vec` for each value | each name has a buffer, made before the run from the longest value the name can hold, which the parser knows; a value is copied into it, and the name keeps it while it holds a number or `none` |
+| A value of several pieces, and a joined `send`, were built in a new `Vec` | they are joined in a scratch buffer, made before the run for the longest of them |
+| What `expect` and `match` captured was moved out of the capture buffer | it is copied from it, into the name and for `received()`, so the buffer, made for the longest capture, is kept |
+| `config` gave a setting after describing the I/O object, which copies its addresses | the I/O object is described only for the settings about it |
 | The `-v` and `-d` traces format each command | not counted: the trace is expectb's output, not the script's |
 
 These run without allocating, as expectb(1) lists them:
 
 - every I/O object: `file`, `fifo`, `pipe`, `fd`, `stdio`, `tty` and
   `socket`;
-- `send` of bytes written in the script, or of a single name;
+- assignments of values, `expect`, `match`, `env` and the settings
+  `config` gives as numbers, and captures in a `try`, whose longest
+  length is known;
+- `send` of bytes written in the script, of a single name, or of pieces
+  whose longest length is known;
 - `print`, `println`, `eprint` and `eprintln` of text written in the
   script;
-- `expect` and `match` with patterns that use no names, with no capture
-  and no `peek`, and, for `match`, no clause that calls `received()`;
+- `expect` and `match` with patterns that use no names, no `peek`,
+  captures only of known longest length, and, for `match`, no clause
+  that calls `received()`;
 - `if` comparing single pieces; `loop` and `break` with no value;
 - `config` of any setting but `log_file`;
 - `sleep`, `exit`, `expect continue`, `control io`, `crc` and `memory`.
@@ -93,18 +102,21 @@ These still allocate, so a script using them is refused under
 
 | Command | Why |
 |---|---|
-| assignments, captures, `break` with a value, `loop` with a value | a value is a `Vec` |
-| `peek`, and a `match` whose clause calls `received()` | they keep what came |
+| anything `unbounded`, and a value joined from one | its longest length isn't known, so its buffer can't be made before the run |
+| `break` with a value, `loop` with a value | the loop's value has no longest length yet |
+| `pattern` | a pattern is copied |
+| `peek`, and a `match` whose clause calls `received()` | they keep what came, the input buffer growing for `peek` |
 | `expect` and `match` with names in their patterns | the program is compiled when they run |
 | `call` | functions return a `Vec` |
-| `send` and `print` of several pieces with names, or of values | the pieces are joined or formatted |
+| `print` of values | they are formatted |
+| `config` of the host, user, ports and log file | they are text, or need the I/O object described |
 | `send_tty`, `expect_tty`, `expect_tty_secret` | they open `/dev/tty`, and a line read is a `Vec` |
 | `expect_before`, `expect_after` | their tries are collected, and what came is kept |
 | `config log_file` | it opens a file |
 
-Making these run without allocating needs storage for each value whose
-size is known when the script is parsed, as a capture's length already
-is; see [Looking ahead](#looking-ahead-xtce-and-captures).
+The buffers are only made under `parsing-only`. Under `any`, a name's
+buffer grows as values need, as before, so a script with a long longest
+value doesn't take its memory unless it is asked to.
 
 Only allocations by Rust code are seen. Memory the C library allocates
 for itself, as `getaddrinfo` does, isn't, but the C calls made while
@@ -125,7 +137,15 @@ already does.
 
 ## The library interface
 
-**The policy.** `Expectb::new` takes it, and returns a `Result`:
+**How to run.** `Expectb::new(io, cmds, &RunOptions)` takes the settings
+of expectb's command line options in a `RunOptions`, whose `Default` is
+expectb's, and returns a `Result`. Its fields are the read size, the
+most reads, the timeout, the trace, `log_user`, the longest line
+`expect_tty` takes, the allocation policy and whether the run is
+checked. The memory limit the script was compiled with comes with its
+commands.
+
+**The policy** is `RunOptions::mem_alloc`:
 
 ```rust
 /// When libexpectb may allocate memory.
@@ -165,22 +185,21 @@ while the script runs: the assignment to $x at line 3; the call at line 7
 **Checking is for the run, not for `new`.** `Expectb::new` itself never
 checks allocation: it is the last step of making the script ready, and
 allocating is what it is there for. Whether the run is checked is
-decided by which constructor made the `Expectb`:
+decided by `RunOptions::check_allocation`:
 
-| Constructor | Under `ParsingOnly`, the run is |
+| `check_allocation` | Under `ParsingOnly`, the run is |
 |---|---|
-| `Expectb::new` | checked: every command's allocations are counted, and one that allocates fails |
-| `Expectb::new_nocheck` | not checked: kept free of allocation by design, as promised by `runs_without_allocating`, but nothing is counted |
+| `true`, the default | checked: every command's allocations are counted, and one that allocates fails |
+| `false` | not checked: kept free of allocation by design, as promised by `runs_without_allocating`, but nothing is counted |
 
-Both refuse what can't promise. `new_nocheck` is for programs that use
-libexpectb without installing its allocator, described next, as the C,
-C++ and Python interfaces do. Under `Any` there is nothing to check, and
-the two constructors behave alike.
+Either way, what can't promise is refused. `false` is for programs that
+use libexpectb without installing its allocator, described next, as the
+C, C++ and Python interfaces do. Under `Any` there is nothing to check.
 
 **The other languages.** C and C++ give the policy in `eb_options`'s
 `mem_alloc`, `EB_MEM_ALLOC_ANY` or `EB_MEM_ALLOC_PARSING_ONLY`, and
-Python as `run(mem_alloc="any")` or `"parsing-only"`. Their runs are made
-with `new_nocheck`.
+Python as `run(mem_alloc="any")` or `"parsing-only"`. Their runs aren't
+checked.
 
 ## Checking the run
 
@@ -215,7 +234,7 @@ static ALLOCATOR: libexpectb::alloc::Counting = libexpectb::alloc::Counting;
 
 ```
 expectb: the run can't be checked: install libexpectb::alloc::Counting
-as the global allocator, or make the Expectb with new_nocheck
+as the global allocator, or set RunOptions::check_allocation false
 ```
 
 **Checked after every command.** `Cmds::execute` reads the count of
@@ -275,8 +294,8 @@ run, none since; 43534 bytes in use, at most 54760
 - It allocates nothing, so it can be used under `parsing-only`.
 - Put inside a `loop`, it shows whether memory use grows from one
   iteration to the next.
-- Without the counting allocator, as in a program using `new_nocheck`,
-  it says that memory isn't being counted.
+- Without the counting allocator, as in a program that doesn't check
+  the run, it says that memory isn't being counted.
 
 ## Errors
 
@@ -298,11 +317,10 @@ expectb, and ends the run anyway, so it isn't checked.
 
 This fits the decisions already made for captures and for XTCE:
 
-- A captured match is kept whole, and its storage can be sized at parse
-  time, from the pattern's maximum length. Allocating it in
-  `Expectb::new`, and keeping values in storage of their own sized the
-  same way, is what would let assignments, captures and `peek` run
-  without allocating.
+- A captured match is kept whole, and its storage is sized at parse
+  time, from the pattern's maximum length, and made by `Expectb::new`,
+  as each name's is. `peek` could be made to work the same way, with an
+  input buffer made for the longest match it gives back.
 - XTCE sizes that come from other fields, such as length fields, need a
   maximum known at parse time for the same reason. A size with no
   maximum makes `runs_without_allocating` answer `false` for that
@@ -316,9 +334,10 @@ This fits the decisions already made for captures and for XTCE:
 | File | What it has |
 |---|---|
 | `libexpectb/src/alloc.rs` | `MemAlloc`; the `Counting` allocator, its thread-local counts and its installed flag; reading the counts and writing a report |
-| `libexpectb/src/lib.rs` | `Expectb::new` and `new_nocheck`, which take a `MemAlloc` and return a `Result`; `execute`, which keeps the commands in an `Rc` and fails a checked run without the allocator; the check after each command; the memory report; the new error variants |
+| `libexpectb/src/lib.rs` | `RunOptions`; `Expectb::new`, which takes it and returns a `Result`, and makes each name's buffer and the scratch and capture buffers; storing values in those buffers; `execute`, which keeps the commands in an `Rc` and fails a checked run without the allocator; the check after each command; the memory report; the new error variants |
 | `libexpectb/src/cmd.rs` | `Cmd::runs_without_allocating` and `Cmd::blocks`; each command's line and what it is, kept by `Cmds`; `Cmds::execute` checking each command; the `Memory` command; the paths of `send`, `print`, `if` and `match` that don't allocate |
-| `libexpectb/src/value.rs` | comparing single pieces, and a value's bytes when it is written in the script |
+| `libexpectb/src/value.rs` | comparing single pieces; a value's bytes when it is written in the script; storing a value in a name's buffer, and joining its pieces |
+| `libexpectb/src/resolve.rs` | the longest value of each name, and of each joined `send`, for the buffers |
 | `libexpectb/src/io.rs`, `socket.rs`, `fdio.rs` | `Io::runs_without_allocating`, `true` for every I/O object |
 | `libexpectb/src/lexer.rs`, `parser.lalrpop` | the `memory` keyword and command; each command's line passed to `Cmds::push_at` |
 | `libexpectb/capi`, `libexpectb/python` | `mem_alloc` in `eb_options` and in `run()` |
@@ -332,18 +351,17 @@ This fits the decisions already made for captures and for XTCE:
   runs.
 - An allocation while a checked run is running fails the command that
   made it, with an error; the process isn't aborted.
-- `Expectb::new` takes the policy and returns a `Result`. It doesn't
-  check allocation itself. A run is checked unless the `Expectb` was
-  made with `new_nocheck`.
+- `Expectb::new` takes the policy, with the other settings of a run, in
+  `RunOptions`, and returns a `Result`. It doesn't check allocation
+  itself. A run is checked unless `check_allocation` is false.
 - Every command carries its line in the script. A column, which the
   proposal had in a `Location`, isn't kept.
 - `-v` reports the memory allocated, and the `memory` command reports it
   anywhere in a script.
-- The default stays `any`, even though every I/O object and the most
-  used commands now run without allocating, since assignments and
-  captures don't yet.
+- The default stays `any`, so that a script that uses what still
+  allocates, such as `expect_tty` or `call`, runs without a change.
 - The command is `memory;`.
-- expectb has no option to run unchecked; `new_nocheck` is for programs
-  without the counting allocator.
+- expectb has no option to run unchecked; `check_allocation` is for
+  programs without the counting allocator.
 - The traces of `-v` and `-d`, and the error of a command that fails,
   aren't counted.

@@ -182,14 +182,20 @@
         <code class="Cm">file</code>, <code class="Cm">fifo</code>,
         <code class="Cm">pipe</code>, <code class="Cm">fd</code>,
         <code class="Cm">stdio</code>, <code class="Cm">tty</code> and
-        <code class="Cm">socket</code> I/O objects; <code class="Ic">send</code>
-        of bytes written in the script, or of a single name;
-        <code class="Ic">print</code>, <code class="Ic">println</code>,
-        <code class="Ic">eprint</code> and <code class="Ic">eprintln</code> of
-        text written in the script; <code class="Ic">expect</code> and
-        <code class="Ic">match</code> with patterns that use no names, no
-        capture, no <code class="Ic">peek</code>, and, for
-        <code class="Ic">match</code>, no clause calling
+        <code class="Cm">socket</code> I/O objects; assignments of values,
+        <code class="Ic">expect</code>, <code class="Ic">match</code>,
+        <code class="Ic">env</code> and the settings
+        <code class="Ic">config</code> gives as numbers, and captures in a
+        <code class="Ic">try</code>, whose longest length is known, since each
+        name's room is made before the run; <code class="Ic">send</code> of
+        bytes written in the script, of a single name, or of pieces whose
+        longest length is known; <code class="Ic">print</code>,
+        <code class="Ic">println</code>, <code class="Ic">eprint</code> and
+        <code class="Ic">eprintln</code> of text written in the script;
+        <code class="Ic">expect</code> and <code class="Ic">match</code> with
+        patterns that use no names, no <code class="Ic">peek</code>, captures
+        only of known longest length, and, for <code class="Ic">match</code>, no
+        clause calling
         <a class="permalink" href="#received"><code class="Fn">received</code></a>();
         <code class="Ic">if</code> comparing single pieces;
         <code class="Ic">loop</code> with no value;
@@ -198,8 +204,12 @@
         <code class="Cm">log_file</code>; <code class="Ic">sleep</code>,
         <code class="Ic">exit</code>, <code class="Ic">expect continue</code>,
         <code class="Ic">control io</code>, <code class="Ic">crc</code> and
-        <code class="Ic">memory</code>. Assignments,
-        <code class="Ic">call</code>, <code class="Ic">send_tty</code>,
+        <code class="Ic">memory</code>. Anything
+        <code class="Ic">unbounded</code>, <code class="Ic">loop</code> and
+        <code class="Ic">break</code> with values, patterns bound with
+        <code class="Ic">pattern</code>, <code class="Ic">call</code>,
+        <code class="Ic">send_tty</code>, <code class="Ic">expect_tty</code>,
+        <code class="Ic">expect_tty_secret</code>,
         <code class="Ic">expect_before</code> and
         <code class="Ic">expect_after</code> allocate.</p>
   </dd>

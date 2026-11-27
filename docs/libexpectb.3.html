@@ -274,14 +274,17 @@ bool ok = script.run(&quot;socket:inet,stream,tcp&quot;, {&quot;device:23&quot;}
     variables hold, patterns included, giving a <var class="Vt">Compiled</var>
     with the commands, the memory budget and the warnings;
     <a class="permalink" href="#libexpectb::io::open"><code class="Fn" id="libexpectb::io::open">libexpectb::io::open</code></a>()
-    opens an I/O object, and <code class="Fn">Expectb::new</code>() then
+    opens an I/O object, and <code class="Fn">Expectb::new</code>() makes them
+    ready to run on it, with a <var class="Vt">libexpectb::RunOptions</var>,
+    whose fields are the settings of expectb's command line options and whose
+    <a class="permalink" href="#default"><code class="Fn" id="default">default</code></a>()
+    gives expectb's defaults; then
     <a class="permalink" href="#execute"><code class="Fn" id="execute">execute</code></a>()
     runs them, returning an <var class="Vt">Ending</var>:
     <code class="Dv">Completed</code>, or <code class="Dv">Exited</code> with
     the status of an <code class="Ic">exit</code>.</p>
 <p class="Pp" id="Expectb::new"><a class="permalink" href="#Expectb::new"><code class="Fn">Expectb::new</code></a>()
-    takes a <var class="Vt">libexpectb::alloc::MemAlloc</var>, and returns a
-    <var class="Vt">Result</var>. With
+    returns a <var class="Vt">Result</var>. With <var class="Va">mem_alloc</var>
     <code class="Dv">MemAlloc::ParsingOnly</code>, nothing may be allocated once
     the script starts running, as expectb's
     <code class="Fl">--mem-alloc</code>=<code class="Cm">parsing-only</code>
@@ -294,23 +297,23 @@ bool ok = script.run(&quot;socket:inet,stream,tcp&quot;, {&quot;device:23&quot;}
 static ALLOCATOR: libexpectb::alloc::Counting =
     libexpectb::alloc::Counting;</pre>
 </div>
-<p class="Pp" id="Expectb::new_nocheck">A command that allocates stops the run
-    with <code class="Dv">ExpectbExecutorError::Allocated</code>, naming it and
-    its line, and a checked run without the allocator fails with
-    <code class="Dv">NotCounting</code> before its first command.
-    <a class="permalink" href="#Expectb::new_nocheck"><code class="Fn">Expectb::new_nocheck</code></a>()
-    makes an <var class="Vt">Expectb</var> whose run isn't checked, for a
-    program that doesn't install the allocator.
-    <a class="permalink" href="#Expectb::write_memory_report"><code class="Fn" id="Expectb::write_memory_report">Expectb::write_memory_report</code></a>()
+<p class="Pp" id="Expectb::write_memory_report">A command that allocates stops
+    the run with <code class="Dv">ExpectbExecutorError::Allocated</code>, naming
+    it and its line, and a checked run without the allocator fails with
+    <code class="Dv">NotCounting</code> before its first command. With
+    <var class="Va">check_allocation</var> false, the run isn't checked, for a
+    program that doesn't install the allocator; its commands and I/O object
+    still are.
+    <a class="permalink" href="#Expectb::write_memory_report"><code class="Fn">Expectb::write_memory_report</code></a>()
     writes the counts, as the <code class="Ic">memory</code> command does. In C,
     C++ and Python the policy is <var class="Va">mem_alloc</var>:
     <code class="Dv">EB_MEM_ALLOC_ANY</code> or
     <code class="Dv">EB_MEM_ALLOC_PARSING_ONLY</code> in
     <var class="Vt">eb_options</var>, and &quot;any&quot; or
-    &quot;parsing-only&quot; for <code class="Fn">run</code>(); those runs are
-    made with
-    <a class="permalink" href="#new_nocheck"><code class="Fn" id="new_nocheck">new_nocheck</code></a>(),
-    since such programs don't install the allocator.</p>
+    &quot;parsing-only&quot; for
+    <a class="permalink" href="#run~2"><code class="Fn" id="run~2">run</code></a>();
+    those runs aren't checked, since such programs don't install the
+  allocator.</p>
 </section>
 </section>
 <section class="Sh">
