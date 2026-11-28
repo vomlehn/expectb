@@ -87,11 +87,12 @@
     encoding, byte order and position, and the values that tell one message from
     another. The script builds, matches and reads messages by their XTCE names,
     as described in <a class="Sx" href="#XTCE">XTCE</a> below, and every name
-    and value is checked against the document when the script is parsed. Bit
-    error injection is being added: a bit error rate, set with
-    <code class="Ic">config</code> separately for input and output, under which
-    a datagram that would hold an error, judged by its whole size, is dropped,
-    and bits of a stream are flipped.</p>
+    and value is checked against the document when the script is parsed. It also
+    injects bit errors, at a bit error rate set with
+    <code class="Ic">config</code> separately for input and output, as described
+    under <code class="Cm">input_ber</code>: a datagram that would hold an
+    error, judged by its whole length, is dropped, and the bits of a stream are
+    flipped.</p>
 <p class="Pp">As with <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>, the
     script is the <code class="Fl">-c</code> commands, in the order given,
     followed by the contents of <var class="Ar">cmdfile</var>.
@@ -939,7 +940,31 @@ comment          ::= &quot;#&quot; to end of line</pre>
           <code class="Ic">log_file</code> does: what is read, and what
           <code class="Ic">print</code> and <code class="Ic">println</code>
           print; or <code class="Cm">none</code> to stop.</dd>
+      <dt id="input_ber"><a class="permalink" href="#input_ber"><code class="Cm">input_ber</code></a></dt>
+      <dd>a bit error rate, the chance that any one bit is wrong, from 0, the
+          default, for none, to 1, as <code class="Li">1e-6</code>, injected
+          into what is read. On an I/O object that reads messages, such as a
+          datagram socket, a message that would hold one or more errors, a
+          chance of 1 - (1 - rate)^bits for its whole length, is dropped, as a
+          link that checks its frames would drop it; the length is the
+          datagram's real one, which the read gives with it, even when the read
+          is cut short. On a stream, each bit is flipped with that chance,
+          before the bytes are matched or logged.</dd>
+      <dt id="output_ber"><a class="permalink" href="#output_ber"><code class="Cm">output_ber</code></a></dt>
+      <dd>the same, for what is written: a message that would hold an error
+          isn't sent, though the <code class="Ic">send</code> succeeds, and the
+          bits of a stream are flipped before they are sent.</dd>
+      <dt id="ber_seed"><a class="permalink" href="#ber_seed"><code class="Cm">ber_seed</code></a></dt>
+      <dd>a whole number, up to 2^53, that seeds the random numbers the injected
+          errors come from, so that a run can be repeated; unless it is set,
+          they differ from run to run.</dd>
     </dl>
+    <p class="Pp">Error injection suits protocols with no error detection or
+        correction of their own to hide it: those on raw datagrams, or on
+        streams over links that don't check their frames. A stream over TCP, or
+        another protocol that detects and corrects errors, is very unlikely to
+        see an error that gets through, so injecting one shows little of how the
+        software copes with a real link.</p>
     <p class="Pp">An unknown setting, or a value it can't take, is a syntax
         error. <code class="Li">$x = config</code>
         <var class="Ar">setting</var>; gives a setting's value, which is a

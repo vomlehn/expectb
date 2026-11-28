@@ -35,8 +35,10 @@ Two things make it suited to verifying protocols:
   XTCE names instead of writing their bytes out by hand, and every name
   and value is checked against the document when the script is parsed.
   See [the XTCE design](docs/xtce.md).
-- **Bit error injection,** being added: a bit error rate, set with
-  `config` separately for input and output, as a floating-point value.
+- **Bit error injection:** a bit error rate, set with `config input_ber`
+  and `config output_ber`, separately for input and output, as a
+  floating-point value such as `1e-6`, and `config ber_seed` to repeat a
+  run's errors.
   A datagram that would hold an error, judged by its whole size, is
   dropped, and on a stream bits are flipped with that probability. It
   shows how the software under test copes with a noisy link, where the
@@ -46,7 +48,8 @@ Two things make it suited to verifying protocols:
 ## Documentation
 
 [The documentation index](docs/index.html) links to the manual pages and
-holds the implementation notes and design documents. The manual pages are:
+holds the implementation notes and design documents, starting with
+[the overall design](docs/design.md). The manual pages are:
 
 - [expectb(1)](docs/expectb.1.html): the `expectb` command, its options,
   I/O objects and the syntax of its scripts

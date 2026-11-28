@@ -210,18 +210,21 @@ from another. The script then builds, matches and reads messages by
 their XTCE names instead of writing their bytes out by hand, and every
 name and value is checked against the document when the script is
 parsed. See <a href="docs/xtce.md">the XTCE design</a>.</li>
-<li><strong>Bit error injection,</strong> being added: a bit error rate,
-set with <code>config</code> separately for input and output, as a
-floating-point value. A datagram that would hold an error, judged by its
-whole size, is dropped, and on a stream bits are flipped with that
-probability. It shows how the software under test copes with a noisy
-link, where the protocol has no error detection or correction of its own
-to hide the errors.</li>
+<li><strong>Bit error injection:</strong> a bit error rate, set with
+<code>config input_ber</code> and <code>config output_ber</code>,
+separately for input and output, as a floating-point value such as
+<code>1e-6</code>, and <code>config ber_seed</code> to repeat a run's
+errors. A datagram that would hold an error, judged by its whole size,
+is dropped, and on a stream bits are flipped with that probability. It
+shows how the software under test copes with a noisy link, where the
+protocol has no error detection or correction of its own to hide the
+errors.</li>
 </ul>
 <h2 id="documentation">Documentation</h2>
 <p><a href="docs/index.html">The documentation index</a> links to the
-manual pages and holds the implementation notes and design documents.
-The manual pages are:</p>
+manual pages and holds the implementation notes and design documents,
+starting with <a href="docs/design.md">the overall design</a>. The
+manual pages are:</p>
 <ul>
 <li><a href="docs/expectb.1.html">expectb(1)</a>: the
 <code>expectb</code> command, its options, I/O objects and the syntax of

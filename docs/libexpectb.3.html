@@ -146,10 +146,20 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     &#x2018;<code class="Li">/dev/ttyUSB0</code>&#x2019;. Scripts and I/O
     objects are described in
   <a class="Xr" href="expectb.1.html">expectb(1)</a>.</p>
-<p class="Pp">The library suits protocol verification. A script may use an XTCE
-    document, which specifies each piece of a protocol bit for bit, to build,
-    match and read messages by name, as below; and bit error injection, at a bit
-    error rate set for input and output, is being added.</p>
+<p class="Pp" id="Expectb::set_input_ber">The library suits protocol
+    verification. A script may use an XTCE document, which specifies each piece
+    of a protocol bit for bit, to build, match and read messages by name, as
+    below; and inject bit errors, at a bit error rate set for input and output
+    with <code class="Ic">config</code>, or with
+    <a class="permalink" href="#Expectb::set_input_ber"><code class="Fn">Expectb::set_input_ber</code></a>(),
+    <a class="permalink" href="#Expectb::set_output_ber"><code class="Fn" id="Expectb::set_output_ber">Expectb::set_output_ber</code></a>()
+    and
+    <a class="permalink" href="#Expectb::set_ber_seed"><code class="Fn" id="Expectb::set_ber_seed">Expectb::set_ber_seed</code></a>().
+    An I/O object that reads messages, such as datagrams, says so with
+    <a class="permalink" href="#Input::messages"><code class="Fn" id="Input::messages">Input::messages</code></a>()
+    and gives each one's real length with
+    <a class="permalink" href="#Input::message_len"><code class="Fn" id="Input::message_len">Input::message_len</code></a>(),
+    so that a message is judged by its whole length.</p>
 <p class="Pp">The library is written in Rust. C and C++ use it through one
     header, <code class="In">&lt;<a class="In">expectb.h</a>&gt;</code>, whose
     declarations compile as both C11 and C++; for C++ the same header adds

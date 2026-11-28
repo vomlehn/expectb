@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>expectb: design</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<h1 id="design-expectb">Design: expectb</h1>
+<p>Status: describes expectb as it is built. The other design documents,
+listed at the end, go into each part in depth; this one says how the
+parts fit together, and records the decisions that belong to no one of
+them.</p>
+<h2 id="what-expectb-is-for">What expectb is for</h2>
+<p>expectb holds a conversation over an I/O object, as expect(1) does: a
+script sends bytes, expects a reply that matches a pattern, and acts on
+what comes back. Its first goal is to match expect(1), so that what an
+expect(1) user knows carries over; it adds what expect(1) lacks only
+where that is worth a new concept, and keeps simple things simple.</p>
+<p>It differs from expect(1) where its purpose does:</p>
+<ul>
+<li><strong>Bytes, not terminal text.</strong> Patterns, values and
+sends are bytes, so a script can speak a binary protocol as easily as a
+line-based one.</li>
+<li><strong>Protocol verification.</strong> A script plays the other end
+of a protocol and checks, exchange by exchange, that an implementation
+does what the protocol requires, failing as soon as it doesn't.</li>
+<li><strong>Bit-for-bit protocol definitions.</strong> A script may use
+an XTCE document, which specifies each piece of a protocol bit for bit,
+and build, match and read messages by name. See <a
+href="xtce.md">xtce.md</a>.</li>
+<li><strong>Bit error injection,</strong> to see how an implementation
+copes with a noisy link, as below.</li>
+<li><strong>Memory fixed before the run.</strong> Everything a script
+needs is worked out when it is parsed and allocated before it runs. See
+<a href="allocation.md">allocation.md</a>.</li>
+</ul>
+<h2 id="how-it-is-built">How it is built</h2>
+<ul>
+<li><strong>Repositories.</strong> <code>expectb</code> holds the build,
+the tests, the examples and these documents, with two submodules:
+<code>expectb-cmd</code>, the <code>expectb</code> command, and
+<code>libexpectb</code>, the library everything else is built on.</li>
+<li><strong>libexpectb</strong> holds the lexer, the parser (LALRPOP),
+the resolver, which checks names and types and sizes everything, and the
+run time. Under it are the C library (<code>capi</code>, with one header
+for C and C++), the Python package (<code>python</code>), and
+<code>xtce</code>, which reads XTCE documents with tcs-xtce. Those three
+build on their own, so that the command and the library don't depend on
+tcs-xtce until it is published.</li>
+<li><strong>A script's life.</strong> Its text is lexed and parsed into
+commands; the resolver looks every name up, checks every type, and works
+out the most memory each value and the matcher can need; then
+<code>Expectb</code> runs the commands on an I/O object, allocating
+nothing it didn't allocate at the start. Each language binding parses
+and runs scripts the same way, through the same Rust code. See <a
+href="bindings.md">bindings.md</a>.</li>
+</ul>
+<h2 id="io-objects">I/O objects</h2>
+<p>An I/O object is what a script talks to: a socket, a terminal, a
+program on a pipe or pseudo-terminal, a file, or a file descriptor a
+program gives it. Each is written on the command line as a type and its
+arguments, as <code>socket:inet,stream,tcp 127.0.0.1:9999</code>, and
+implements the <code>Io</code> trait, reading with a timeout and
+writing.</p>
+<p>An object reads either a stream of bytes or messages. A datagram, raw
+or sequenced-packet socket, whether opened by expectb or given as a
+descriptor, reads messages: each read gives one message, and each write
+sends one. <code>Input::messages()</code> says which, and
+<code>Input::message_len()</code> gives the real length of the last
+message read, which may be longer than what fit in the buffer. Error
+injection depends on the difference.</p>
+<h2 id="settings-belong-to-config">Settings belong to config</h2>
+<p>Everything that configures a run, such as the timeout,
+<code>log_user</code>, a log file or a bit error rate, is set with
+<code>config</code>, as in <code>config timeout = 5;</code>, and read
+back with <code>$t = config timeout;</code>.</p>
+<p>expect(1) keeps its settings in Tcl variables, such as
+<code>timeout</code> and <code>send_slow</code>, in the same name space
+as the script's own, so a script can change a setting by accident by
+naming a variable of its own the same way, and a new setting can break a
+script that already uses its name. Keeping the settings in
+<code>config</code> keeps all of them out of the variable name space:
+<code>$timeout</code> in an expectb script is only ever the script's own
+variable, and a setting added later can't collide with anything a script
+names. It fits the rule that only names the user defines, or a program
+passes in, start with <code>$</code>, while built-ins are bare
+words.</p>
+<p>Each setting and its value is checked when the script is parsed, so a
+misspelt setting or a value out of range is a syntax error, not a
+surprise in the middle of a run.</p>
+<h2 id="bit-error-injection">Bit error injection</h2>
+<p><code>config input_ber</code> and <code>config output_ber</code> set
+a bit error rate, the chance that any one bit is wrong, as a
+floating-point value from 0, for none, the default, to 1, such as
+<code>1e-6</code>. They are set apart because a link's two directions
+often differ.</p>
+<ul>
+<li><strong>Messages in.</strong> A message that would hold one or more
+errors is dropped, as a link layer that checks its frames would drop it.
+The chance is 1 − (1 − rate)^bits, over the message's whole length: its
+real length, not the part that fit in the buffer, nor the part a pattern
+matched. A dropped message is read and thrown away, and the
+<code>expect</code> or <code>match</code> waits on, its timeout
+running.</li>
+<li><strong>Messages out.</strong> A message that would hold an error
+isn't sent, though the <code>send</code> succeeds, as a frame lost on
+the wire would be.</li>
+<li><strong>Streams in.</strong> Each bit is flipped with the rate's
+chance, before the bytes are matched or logged.</li>
+<li><strong>Streams out.</strong> Each bit is flipped with the rate's
+chance before the bytes are sent.</li>
+</ul>
+<h3 id="when-it-is-worth-using">When it is worth using</h3>
+<p>Injection shows how software copes with errors that reach it. A
+protocol that detects and corrects errors itself, such as TCP, or a
+stream over a link that checks its frames, is very unlikely to pass an
+undetected, uncorrected error on, so flipping bits in such a stream
+tests a case that hardly happens. It suits raw datagrams, protocols with
+no checks of their own, and links that don't check their frames.</p>
+<h3 id="finding-a-datagrams-real-length">Finding a datagram's real
+length</h3>
+<p>On Linux, <code>recv()</code> with <code>MSG_TRUNC</code> on an
+Internet datagram, raw, Unix datagram or sequenced-packet socket returns
+the datagram's real length even when the buffer is shorter, while it
+reads the datagram, as recv(2) describes. expectb reads every message
+that way, so judging a message by its whole length takes no extra system
+call: one <code>recv()</code> gives both the bytes and the length.</p>
+<p>The alternative, peeking at the next datagram's length with
+<code>MSG_PEEK | MSG_TRUNC</code> and then reading it, would double the
+system calls for each datagram read. It would only be needed to size a
+buffer before reading, which expectb never does: its buffer is fixed
+before the run, and a datagram too long for it is cut short, with a
+warning giving the size needed. If a peek-first read is ever needed, for
+an I/O object that can't give the length with the read, the doubling is
+its cost, and applies only while injection is on.</p>
+<p>Other systems differ: not every one gives the real length with
+<code>MSG_TRUNC</code> on a read. On one that doesn't, the length must
+come from a peek first, which doubles the calls, or from a buffer big
+enough for any datagram, so that none is cut short.</p>
+<h3 id="its-other-costs">Its other costs</h3>
+<ul>
+<li><strong>Off, it costs nothing.</strong> A rate of 0 skips every
+step.</li>
+<li><strong>A descriptor's kind is found once.</strong> An
+<code>fd</code> I/O object asks the socket its type with
+<code>getsockopt(SO_TYPE)</code> the first time it is needed, and
+remembers it.</li>
+<li><strong>Flipping output takes more writes.</strong> The bits of a
+stream are flipped in a copy, so that the script's values stay as they
+are and nothing is allocated. The copy is made 256 bytes at a time, on
+the stack, so a <code>send</code> of more than 256 bytes takes one
+<code>write()</code> for each 256, instead of one in all.</li>
+<li><strong>Random numbers are cheap.</strong> The gap to the next bit
+error is drawn from a geometric distribution, so a low rate costs one
+random number for each error, not one for each bit.</li>
+</ul>
+<h3 id="repeating-a-run">Repeating a run</h3>
+<p>The errors come from a small random number generator, SplitMix64,
+kept in expectb so that it adds no dependency and allocates nothing.
+Unless <code>config ber_seed</code> sets its seed, a whole number up to
+2^53, it is seeded from the time and the process, so runs differ. With a
+seed, a run that reads and writes the same bytes gets the same errors,
+so a failure can be reproduced. Setting the seed, or a rate, starts the
+stream of errors again.</p>
+<h2 id="the-other-design-documents">The other design documents</h2>
+<ul>
+<li><a href="matching.md">Matching</a>: grep-style patterns, matched by
+a streaming automaton whose memory is fixed when the script is
+parsed.</li>
+<li><a href="allocation.md">Allocation</a>:
+<code>--mem-alloc=parsing-only</code>, and allocating everything before
+the run.</li>
+<li><a href="expressions.md">Typed variables and expressions</a>.</li>
+<li><a href="captures.md">Captures and names</a>.</li>
+<li><a href="conditions.md">Conditions and functions</a>.</li>
+<li><a href="script-options.md">Values from outside the script</a>.</li>
+<li><a href="xtce.md">XTCE types</a>: bit-for-bit protocol
+definitions.</li>
+<li><a href="bindings.md">Language bindings</a>: Rust, C, C++ and
+Python.</li>
+</ul>
+</body>
+</html>
