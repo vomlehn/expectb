@@ -251,8 +251,12 @@ built from <code>libexpectb/python</code> with maturin.</li>
 <li><strong>Rust</strong> uses the <code>libexpectb</code> crate
 itself.</li>
 </ul>
-<p><code>make test-bindings</code> builds them and tests each
-language.</p>
+<p><code>make test-bindings</code> builds them and tests each language.
+<code>make test</code> runs every test: expectb's and libexpectb's, the
+bindings', test/ping's and test/ping-xtce's, which are skipped without
+tcs-xtce beside expectb, and the examples', whose http tests need the
+Internet. <code>make test TESTS=name</code> runs only the expectb tests
+named, showing their output.</p>
 <h2 id="installation-packages">Installation packages</h2>
 <p><code>make deb</code> builds a <code>.deb</code> for Ubuntu (and
 Debian), <code>make rpm</code> an <code>.rpm</code> for Fedora, and

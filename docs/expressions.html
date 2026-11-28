@@ -504,8 +504,10 @@ of arrays is an error for now.</li>
 parentheses,</strong> as <code>within (2 * 60)</code>, because a pattern
 follows them and <code>^</code> would otherwise be both an anchor and
 exclusive or. <code>sleep</code> takes one bare. A constant is made of
-numbers and operators; variables given to the parser, and
-<code>{n,m}</code> counts, aren't constants yet.</li>
+numbers, operators and the variables given to the script, a variable
+given as text being a number if its text is one. A repetition count is a
+constant in parentheses, as <code>.{($n), ($n * 2)}</code>, as a block
+never starts with <code>(</code>.</li>
 <li><strong>Dividing a float by zero isn't an error,</strong> as in
 Rust: it gives an infinity or NaN. Only integer division by zero
 is.</li>

@@ -6,13 +6,15 @@
 # connects it to the host, and gives it to this script as its I/O object,
 # so each send is one message and each read one reply.
 #
-# $request: /ICMP/V4/EchoRequest = { ... } gives the request its fields;
-# the codec fills in the Type and Code the XTCE fixes, and the kernel the
-# Checksum and Identifier. $reply: /ICMP/V4/EchoReply = expect ...;,
+# Inside space_system ${/ICMP/V4}, types are written relative to that
+# SpaceSystem. $request: EchoRequest = { ... } gives the request its
+# fields; the codec fills in the Type and Code the XTCE fixes, and the
+# kernel the Checksum and Identifier. $reply: EchoReply = expect ...;,
 # with no pattern, expects that container: its size, and the Type and
-# Code the XTCE fixes; the reply, or nomatch if what came isn't one, has
-# its fields read as $reply.SequenceNumber and $reply.Data. Each request's Data is different,
-# so a reply that echoes it wrongly, or an old reply, is caught.
+# Code the XTCE fixes. The reply, or nomatch if what came isn't one, has
+# its fields read as $reply.SequenceNumber and $reply.Data. Each
+# request's Data is different, so a reply that echoes it wrongly, or an
+# old reply, is caught.
 #
 # test/ping-xtce gives the script:
 #
@@ -31,45 +33,48 @@ $received = 0;
 $seq: u16be = 1;
 
 println "PING " text($host);
-loop {
-    # The payload is the sequence number, eight times over, to fill Data's
-    # 16 bytes with what changes from one request to the next
-    $request: /ICMP/V4/EchoRequest = {
-        Checksum = 0;
-        Identifier = 0;
-        SequenceNumber = $seq;
-        Data = $seq $seq $seq $seq $seq $seq $seq $seq;
-    };
-    send $request;
-    $sent += 1;
+# The types in the block are taken from the SpaceSystem /ICMP/V4
+space_system ${/ICMP/V4} {
+    loop {
+        # The payload is the sequence number, eight times over, to fill Data's
+        # 16 bytes with what changes from one request to the next
+        $request: EchoRequest = {
+            Checksum = 0;
+            Identifier = 0;
+            SequenceNumber = $seq;
+            Data = $seq $seq $seq $seq $seq $seq $seq $seq;
+        };
+        send $request;
+        $sent += 1;
 
-    # An EchoReply, as icmp.xtce describes it
-    $reply: /ICMP/V4/EchoReply = expect within 1;
-    if $reply == timeout || $reply == eof {
-        println "no reply to icmp_seq=" $seq;
-    } else if $reply == nomatch {
-        println "not an echo reply: " $reply;
-    } else if $reply.SequenceNumber != $request.SequenceNumber {
-        println "a late reply, to icmp_seq=" $reply.SequenceNumber;
-    } else if $reply.Data != $request.Data {
-        println "icmp_seq=" $seq ": the payload came back as " $reply.Data
-            ", not " $request.Data;
-    } else {
-        $received += 1;
-        println "reply from " text($host) ": icmp_seq=" $seq
-            ", payload " $reply.Data " as sent";
-    }
+        # An EchoReply, as icmp.xtce describes it
+        $reply: EchoReply = expect within 1;
+        if $reply == timeout || $reply == eof {
+            println "no reply to icmp_seq=" $seq;
+        } else if $reply == nomatch {
+            println "not an echo reply: " $reply;
+        } else if $reply.SequenceNumber != $request.SequenceNumber {
+            println "a late reply, to icmp_seq=" $reply.SequenceNumber;
+        } else if $reply.Data != $request.Data {
+            println "icmp_seq=" $seq ": the payload came back as " $reply.Data
+                ", not " $request.Data;
+        } else {
+            $received += 1;
+            println "reply from " text($host) ": icmp_seq=" $seq
+                ", payload " $reply.Data " as sent";
+        }
 
-    if $count != none && $sent == $count {
-        break;
+        if $count != none && $sent == $count {
+            break;
+        }
+        # The next request's sequence number, which wraps, as ping's does
+        if $seq == 65535 {
+            $seq = 0;
+        } else {
+            $seq += 1;
+        }
+        sleep 1;
     }
-    # The next request's sequence number, which wraps, as ping's does
-    if $seq == 65535 {
-        $seq = 0;
-    } else {
-        $seq += 1;
-    }
-    sleep 1;
 }
 
 println "--- " text($host) " ping statistics ---";

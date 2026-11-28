@@ -71,7 +71,11 @@ libexpectb(3) describes it for each language:
   `libexpectb/python` with maturin.
 - **Rust** uses the `libexpectb` crate itself.
 
-`make test-bindings` builds them and tests each language.
+`make test-bindings` builds them and tests each language. `make test`
+runs every test: expectb's and libexpectb's, the bindings', test/ping's
+and test/ping-xtce's, which are skipped without tcs-xtce beside expectb,
+and the examples', whose http tests need the Internet. `make test
+TESTS=name` runs only the expectb tests named, showing their output.
 
 ## Installation packages
 

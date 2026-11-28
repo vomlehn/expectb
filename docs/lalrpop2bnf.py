@@ -36,6 +36,7 @@ PUNCTUATION = {
 	"Question":		"?",
 	"QuestionLazy":		"??",
 	"RBrace":		"}",
+	"RepeatOpen":		"{(",
 	"RBracket":		"]",
 	"RParen":		")",
 	"Semicolon":		";",

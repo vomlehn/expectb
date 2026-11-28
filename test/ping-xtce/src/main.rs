@@ -29,7 +29,9 @@ use std::net::{SocketAddr, ToSocketAddrs};
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::path::PathBuf;
 use tcs_xtce::buffer::Buffer;
-use tcs_xtce_dynamic::{Datum, Mission, NodeId, Scratch, SlotId, Store};
+use tcs_xtce_dynamic::{
+    Datum, Mission, NodeId, Scratch, SlotId, SpaceSystemId, Store,
+};
 use tcs_xtce_model::model::{self, Encoding};
 
 /// The status ping(8) exits with when it can't ping at all
@@ -145,6 +147,8 @@ enum Handle {
     Parameter(SlotId, XtceType),
     /// A container
     Container(NodeId),
+    /// A SpaceSystem
+    SpaceSystem(SpaceSystemId),
 }
 
 impl Codec {
@@ -204,7 +208,30 @@ impl Codec {
     fn parameter_of(&self, id: XtceId) -> Option<(SlotId, XtceType)> {
         match self.handles.borrow().get(id.0)? {
             Handle::Parameter(slot, ty) => Some((*slot, *ty)),
-            Handle::Container(_) => None,
+            Handle::Container(_) | Handle::SpaceSystem(_) => None,
+        }
+    }
+
+    /// Give the SpaceSystem a relative path is taken from.
+    ///
+    /// # Arguments
+    ///
+    /// * `base` - Its handle, or None for the top
+    ///
+    /// # Returns
+    ///
+    /// The SpaceSystem.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if the handle isn't a SpaceSystem's.
+    fn base_of(&self, base: Option<XtceId>) -> Result<SpaceSystemId, String> {
+        match base {
+            None => Ok(self.mission.top()),
+            Some(id) => match self.handles.borrow().get(id.0) {
+                Some(Handle::SpaceSystem(space)) => Ok(*space),
+                _ => Err("not a SpaceSystem".to_string()),
+            },
         }
     }
 
@@ -304,6 +331,30 @@ fn script_type(vt: &model::VType) -> Result<XtceType, String> {
             num(prim, order(&e.order, e.bits)?)
         }
         ("bool", Encoding::Int(e)) if e.bits == 8 => num(Prim::Bool, None),
+        // An enumeration is its value, an integer of its encoding's size
+        ("enum", Encoding::Int(e)) => {
+            let prim = match (e.bits, e.signed()) {
+                (8, false) => Prim::U8,
+                (16, false) => Prim::U16,
+                (32, false) => Prim::U32,
+                (64, false) => Prim::U64,
+                (8, true) => Prim::I8,
+                (16, true) => Prim::I16,
+                (32, true) => Prim::I32,
+                (64, true) => Prim::I64,
+                (bits, _) => {
+                    return Err(format!(
+                        "{}: {} bits has no expectb type",
+                        vt.key, bits
+                    ))
+                }
+            };
+            num(prim, order(&e.order, e.bits)?)
+        }
+        // A string is its bytes, at most as many as it may hold
+        ("string", Encoding::String(e)) => Ok(XtceType::Bytes(
+            (e.fixed_bits.unwrap_or(e.max_bits).max(0) as usize).div_ceil(8),
+        )),
         ("binary", Encoding::Binary(e)) => {
             Ok(XtceType::Bytes((e.bits as usize).div_ceil(8)))
         }
@@ -336,27 +387,48 @@ fn value_of(
         XtceType::Bytes(_) => None,
     };
     match store.get(slot)? {
-        Datum::Int(n) => num(Num::int(n)),
+        Datum::Int(n) | Datum::Enum(n) => num(Num::int(n)),
         Datum::Float(x) => num(Num::float(x)),
         Datum::Bool(b) => Some(XtceValue::Num(Num::bool(b))),
         Datum::Binary(b) => Some(XtceValue::Bytes(b)),
+        Datum::Str(s) => Some(XtceValue::Bytes(s.as_bytes())),
         _ => None,
     }
 }
 
 impl Xtce for Codec {
-    fn parameter(&self, path: &str) -> Result<(XtceId, XtceType), String> {
+    fn space_system(
+        &self,
+        base: Option<XtceId>,
+        path: &str,
+    ) -> Result<XtceId, String> {
+        let space = self
+            .mission
+            .space_system(self.base_of(base)?, path)
+            .map_err(|e| format!("{:?}", e))?;
+        Ok(self.handle(Handle::SpaceSystem(space)))
+    }
+
+    fn parameter(
+        &self,
+        base: Option<XtceId>,
+        path: &str,
+    ) -> Result<(XtceId, XtceType), String> {
         let slot = self
             .mission
-            .parameter(self.mission.top(), path)
+            .parameter(self.base_of(base)?, path)
             .map_err(|e| format!("{:?}", e))?;
         self.slot_handle(slot)
     }
 
-    fn container(&self, path: &str) -> Result<(XtceId, Option<usize>), String> {
+    fn container(
+        &self,
+        base: Option<XtceId>,
+        path: &str,
+    ) -> Result<(XtceId, Option<usize>), String> {
         let node = self
             .mission
-            .container(self.mission.top(), path)
+            .container(self.base_of(base)?, path)
             .map_err(|e| format!("{:?}", e))?;
         let max = self.mission.max_bytes(node);
         Ok((self.handle(Handle::Container(node)), max))
@@ -388,15 +460,22 @@ impl Xtce for Codec {
         let (slot, _) = self
             .parameter_of(parameter)
             .ok_or("not a parameter".to_string())?;
+        // An enumeration is set by its value, and a string from text
+        let kind = self.mission.slot_type(slot).kind().to_string();
         let datum = match value {
             XtceValue::Num(n) => match (n.kind, n.raw) {
                 (NumKind::Typed(t), Raw::Bool(b)) if t.prim == Prim::Bool => {
                     Datum::Bool(b)
                 }
+                (_, Raw::Int(i)) if kind == "enum" => Datum::Enum(i),
                 (_, Raw::Int(i)) => Datum::Int(i),
                 (_, Raw::Float(x)) => Datum::Float(x),
                 (_, Raw::Bool(b)) => Datum::Bool(b),
             },
+            XtceValue::Bytes(b) if kind == "string" => Datum::Str(
+                std::str::from_utf8(b)
+                    .map_err(|_| "a string is UTF-8 text".to_string())?,
+            ),
             XtceValue::Bytes(b) => Datum::Binary(b),
         };
         self.store.set(slot, datum).map_err(|e| format!("{:?}", e))
@@ -417,9 +496,12 @@ impl Xtce for Codec {
         Ok(())
     }
 
-    /// The bytes the XTCE fixes are found by packing the container twice,
-    /// once with every field it leaves free all zeros and once all ones:
-    /// the bits that are the same in both are fixed.
+    /// The bytes the XTCE fixes are found by packing the container more
+    /// than once, with different values of every field it leaves free:
+    /// integers and binary fields all zeros and then all ones, strings
+    /// empty, then filled with two characters whose bits between them
+    /// differ from 0 in every place, and enumerations each of their
+    /// values. The bits that are the same in every packing are fixed.
     fn pattern(&self, container: XtceId) -> Result<Vec<(u8, u8)>, String> {
         let node = self.container_of(container)?;
         let key = self.mission.path_of_node(node);
@@ -430,37 +512,67 @@ impl Xtce for Codec {
             .iter()
             .find(|n| n.get().key == key)
             .ok_or_else(|| format!("{} isn't in the model", key))?;
-        let mut packed = Vec::new();
-        for ones in [false, true] {
+        // Every scalar the container leaves free, with its type
+        let mut slots = Vec::new();
+        for (_, local) in &model.get().fields {
+            let name = &local.get().name;
+            let found = self
+                .mission
+                .entry_slots(node, name)
+                .map_err(|e| format!("{:?}", e))?;
+            slots.extend(found.iter());
+        }
+        let labels: Vec<Vec<i64>> = slots
+            .iter()
+            .map(|s| {
+                let t = self.mission.slot_type(*s);
+                t.labels().iter().map(|(_, v)| *v).collect()
+            })
+            .collect();
+        let variants = labels.iter().map(Vec::len).max().unwrap_or(0).max(3);
+        let mut packed: Vec<Vec<u8>> = Vec::new();
+        for k in 0..variants {
             let mut store = self.mission.store();
-            for (_, local) in &model.get().fields {
-                let local = local.get();
-                let slot = self
-                    .mission
-                    .entry(node, &local.name)
-                    .map_err(|e| format!("{:?}", e))?;
-                let vt = self.mission.slot_type(slot);
+            for (slot, labels) in slots.iter().zip(&labels) {
+                let vt = self.mission.slot_type(*slot);
+                let text;
                 let bytes;
-                let datum = match &vt.model().enc {
-                    Encoding::Int(e) => Datum::Int(match (ones, e.signed()) {
-                        (false, _) => 0,
-                        (true, true) => -1,
-                        (true, false) => (1i128 << e.bits) - 1,
-                    }),
-                    Encoding::Binary(e) => {
-                        let fill = if ones { 0xff } else { 0 };
+                let datum = match (vt.kind(), &vt.model().enc) {
+                    ("enum", _) => {
+                        Datum::Enum(labels[k % labels.len()] as i128)
+                    }
+                    ("bool", _) => Datum::Bool(k % 2 == 1),
+                    ("int", Encoding::Int(e)) => {
+                        Datum::Int(match (k % 2 == 1, e.signed()) {
+                            (false, _) => 0,
+                            (true, true) => -1,
+                            (true, false) => (1i128 << e.bits) - 1,
+                        })
+                    }
+                    ("binary", Encoding::Binary(e)) => {
+                        let fill = if k % 2 == 1 { 0xff } else { 0 };
                         bytes = vec![fill; (e.bits as usize).div_ceil(8)];
                         Datum::Binary(&bytes)
                     }
-                    _ => {
+                    ("string", Encoding::String(e)) => {
+                        let n = (e.fixed_bits.unwrap_or(e.max_bits).max(0)
+                            as usize)
+                            / 8;
+                        text = match k % 3 {
+                            0 => String::new(),
+                            1 => "\x7f".repeat(n),
+                            _ => "\u{ff}".repeat(n / 2),
+                        };
+                        Datum::Str(&text)
+                    }
+                    (kind, _) => {
                         return Err(format!(
-                            "{}: only integer and binary fields are \
-                             supported in a pattern",
-                            local.name
+                            "a {} field isn't supported in a pattern",
+                            kind
                         ))
                     }
                 };
-                store.set(slot, datum).map_err(|e| format!("{:?}", e))?;
+                store.set(*slot, datum).map_err(|e| format!("{:?}", e))?;
             }
             let mut out = Buffer::with_capacity(
                 self.mission.max_bytes(node).unwrap_or(0),
@@ -471,13 +583,16 @@ impl Xtce for Codec {
                 .map_err(|e| format!("{:?}", e))?;
             packed.push(bytes.to_vec());
         }
-        if packed[0].len() != packed[1].len() {
+        let first = &packed[0];
+        if packed.iter().any(|p| p.len() != first.len()) {
             return Err("its size isn't fixed".to_string());
         }
-        Ok(packed[0]
-            .iter()
-            .zip(&packed[1])
-            .map(|(a, b)| (*a, !(a ^ b)))
+        Ok((0..first.len())
+            .map(|i| {
+                let differ =
+                    packed.iter().fold(0u8, |d, p| d | (p[i] ^ first[i]));
+                (first[i], !differ)
+            })
             .collect())
     }
 
@@ -723,24 +838,25 @@ mod tests {
         let xtce = std::fs::read(examples().join("ping/icmp.xtce")).unwrap();
         let codec = Codec::new(&xtce).unwrap();
         let word = |w| XtceType::Num(NumType::parse(w).unwrap());
-        assert_eq!(codec.parameter("/ICMP/Type").unwrap().1, word("u8"));
+        assert_eq!(codec.parameter(None, "/ICMP/Type").unwrap().1, word("u8"));
         assert_eq!(
-            codec.parameter("/ICMP/SequenceNumber").unwrap().1,
+            codec.parameter(None, "/ICMP/SequenceNumber").unwrap().1,
             word("u16be")
         );
         assert_eq!(
-            codec.parameter("/ICMP/Data").unwrap().1,
+            codec.parameter(None, "/ICMP/Data").unwrap().1,
             XtceType::Bytes(16)
         );
-        let (request, max) = codec.container("/ICMP/V4/EchoRequest").unwrap();
+        let (request, max) =
+            codec.container(None, "/ICMP/V4/EchoRequest").unwrap();
         assert_eq!(max, Some(24));
         assert!(codec.entry(request, "Checksum").is_ok());
-        assert!(codec.parameter("/ICMP/Nothing").is_err());
+        assert!(codec.parameter(None, "/ICMP/Nothing").is_err());
         // Type and Code, the first two bytes, are what the criteria fix
         for (path, ty) in
             [("/ICMP/V4/EchoReply", 0), ("/ICMP/V6/EchoReply", 129)]
         {
-            let (reply, _) = codec.container(path).unwrap();
+            let (reply, _) = codec.container(None, path).unwrap();
             let bytes = codec.pattern(reply).unwrap();
             assert_eq!(bytes.len(), 24);
             assert_eq!(bytes[..2], [(ty, 0xff), (0, 0xff)]);
@@ -846,6 +962,58 @@ mod tests {
         assert!(!run_on(&reply(0, 9, &data), "late"));
         // Not an echo reply: a request, as the XTCE's Type tells
         assert!(!run_on(&reply(8, 1, &data), "request"));
+    }
+
+    #[test]
+    fn test_other_kinds() {
+        // Enumerations, strings, and the members and elements of
+        // aggregates and arrays, set, packed, matched and read back
+        let xtce = std::fs::read(
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("types.xtce"),
+        )
+        .unwrap();
+        let codec = Codec::new(&xtce).unwrap();
+        let script = "${/T/Mode} = 2; ${/T/Name} = \"abcd\"; \
+            ${/T/Att.x} = 1; ${/T/Att.y} = 2; \
+            ${/T/Arr[0]} = 3; ${/T/Arr[1]} = 4; ${/T/Arr[2]} = 5; \
+            $r = pack ${/T/Rec}; send $r; \
+            space_system ${/T} { \
+                $v: Rec = expect; \
+                send $v.Mode $v.Name $v.Att.y $v.Arr[2]; \
+                if ${Mode} == 2 { send \"e\"; } \
+            }";
+        let compiled = compile_with_xtce(
+            script,
+            &CompileOptions::default(),
+            &Functions::builtin(),
+            &[],
+            Some(&codec),
+        )
+        .unwrap_or_else(|e| panic!("{}", e));
+        let dir = std::env::temp_dir()
+            .join(format!("expectb-ping-xtce-kinds-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (input, output) = (dir.join("in"), dir.join("out"));
+        std::fs::write(
+            &input,
+            b"\x01wxyz\x00\x07\x00\x08\x00\x09\x00\x0a\x00\x0b",
+        )
+        .unwrap();
+        let (i, o) = (input.to_str().unwrap(), output.to_str().unwrap());
+        let io = libexpectb::io::open("file", &[i, o]).unwrap();
+        let mut expectb =
+            Expectb::new(io, compiled.cmds, &RunOptions::default()).unwrap();
+        expectb.set_xtce(Box::new(codec));
+        let ending = expectb.execute();
+        drop(expectb);
+        let sent = std::fs::read(&output).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(ending.is_ok(), "{:?}", ending);
+        assert_eq!(
+            sent,
+            b"\x02abcd\x00\x01\x00\x02\x00\x03\x00\x04\x00\x05\
+              \x01wxyz\x00\x08\x00\x0be"
+        );
     }
 
     /// Ping a loopback address twice, if this system lets an unprivileged

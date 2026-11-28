@@ -252,8 +252,10 @@ with these differences and gaps:
 - **`within` and `max` take a constant in parentheses,** as
   `within (2 * 60)`, because a pattern follows them and `^` would
   otherwise be both an anchor and exclusive or. `sleep` takes one bare.
-  A constant is made of numbers and operators; variables given to the
-  parser, and `{n,m}` counts, aren't constants yet.
+  A constant is made of numbers, operators and the variables given to
+  the script, a variable given as text being a number if its text is
+  one. A repetition count is a constant in parentheses, as
+  `.{($n), ($n * 2)}`, as a block never starts with `(`.
 - **Dividing a float by zero isn't an error,** as in Rust: it gives an
   infinity or NaN. Only integer division by zero is.
 - **A joined comparison needs parentheses.** Joining binds loosest, so

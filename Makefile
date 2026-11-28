@@ -1,25 +1,51 @@
+# make test runs every test. To run only some of expectb's own, name them,
+# as in make test TESTS=test_send_text_string_execute, or uncomment them:
 #TESTS += test_send_text_string
 #TESTS += test_send_hex_string
 #TESTS += test_expect_text_string
 #TESTS += test_expect_hex_string
-TESTS += test_send_text_string_execute
-#TESTS =
+#TESTS += test_send_text_string_execute
+TESTS ?=
 
 TEST_JOBS = --jobs 1
 #TEST_JOBS =
 
 TEST_OPTS = $(TEST_JOBS) $(TESTS)
 
-TEST_BIN_OPTS = -- --nocapture
-#TEST_BIN_OPTS =
+# Each test's output is shown as it runs only when some are named
+TEST_BIN_OPTS = $(if $(strip $(TESTS)),-- --nocapture)
+
+# tcs-xtce, checked out beside this, which test/ping and test/ping-xtce
+# build against until what they need is on crates.io
+TCS_XTCE = ../tcs-xtce/rust
 
 all: test
 
 .PHONY: test
 test:	.submodule-inited rust-current
-	clear && cargo test -p expectb-all $(TEST_OPTS) $(TEST_BIN_OPTS)
+	if [ -t 1 ]; then clear; fi
+	cargo test -p expectb-all $(TEST_OPTS) $(TEST_BIN_OPTS)
 	cargo test -p libexpectb
 	$(MAKE) test-bindings
+	$(MAKE) test-ping
+	$(MAKE) test-examples
+
+# test/ping and test/ping-xtce, which build on their own, against the
+# tcs-xtce checked out beside this; skipped without one
+.PHONY: test-ping
+test-ping:
+	@if [ -d $(TCS_XTCE) ]; then \
+	    cargo test --manifest-path test/ping/Cargo.toml && \
+	    cargo test --manifest-path test/ping-xtce/Cargo.toml; \
+	else \
+	    echo "test-ping: skipped, as there is no tcs-xtce at $(TCS_XTCE)"; \
+	fi
+
+# The tests of the examples, test/bin/run-tests. The socket tests start
+# local responders, and the http tests need the Internet
+.PHONY: test-examples
+test-examples:
+	test/bin/run-tests
 
 # libexpectb from C and C++, through the one header, and from Python
 .PHONY: test-bindings

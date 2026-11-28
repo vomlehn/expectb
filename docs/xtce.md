@@ -462,11 +462,17 @@ It differs from this design in these ways:
   with `Expectb::set_xtce()`.
 - **The expectb command has no `-x` yet,** for the same reason; it will
   once the codec is published.
-- **Not yet:** relative paths and `space_system`, `raw`, `match` over a
-  value against containers, printing a container, `xtce_digest()`,
-  aggregates, arrays, enumerations, strings and calibrated parameters.
-  A name is taken from the top, so a path such as `SC/Tlm/Temp` works
-  as `/SC/Tlm/Temp` does.
+- **Implemented besides:** relative paths and `space_system`, as above;
+  containers in a `try`'s pattern, whose capture then has the
+  container's type, which tells containers apart in a `match`;
+  enumerations, as their values, strings, as their bytes, and the
+  members of aggregates and elements of arrays, named in the path or as
+  fields, as `$v.Att.x` and `$v.Arr[2]`.
+- **Not yet:** `match` over a value already read (`match $raw { ... }`),
+  printing a container's parameters, `xtce_digest()`, and aggregates and
+  arrays as whole values.
+- **Deferred, with no need for them now:** calibrators, and so `raw`, as
+  settled in review below; a calibrated parameter is refused.
 
 ## Phases
 

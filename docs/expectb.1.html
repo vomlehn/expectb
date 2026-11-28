@@ -561,6 +561,7 @@ command          ::= name [ &quot;:&quot; decl-type ] &quot;=&quot; source
                    | ( &quot;print&quot; | &quot;println&quot; | &quot;eprint&quot; | &quot;eprintln&quot; | &quot;send_tty&quot; | &quot;send&quot; | &quot;sleep&quot; ) item+ &quot;;&quot;
                    | &quot;control&quot; &quot;io&quot; word ( &quot;|&quot; word )* ( word | &quot;break&quot; ) control-argument* &quot;;&quot;
                    | xtce-name &quot;=&quot; item+ &quot;;&quot;
+                   | &quot;space_system&quot; xtce-name block
 unpack-expr      ::= &quot;unpack&quot; xtce-name item+
 pack-entry       ::= word &quot;=&quot; item+ &quot;;&quot;
 block            ::= &quot;{&quot; command* &quot;}&quot;
@@ -568,8 +569,8 @@ extra-clause     ::= try-clause
                    | ( &quot;timeout&quot; | &quot;eof&quot; ) [ bound-name ] block
 type             ::= word
                    | &quot;[&quot; type &quot;;&quot; number &quot;]&quot;
-decl-type        ::= type
-                   | &quot;/&quot; word ( &quot;/&quot; word )*
+decl-type        ::= [ &quot;/&quot; ] word ( &quot;/&quot; word )*
+                   | &quot;[&quot; type &quot;;&quot; number &quot;]&quot;
 source           ::= item+ &quot;;&quot;
                    | &quot;expect&quot; match-opt* expect-expr &quot;;&quot;
                    | &quot;match&quot; match-opt* &quot;{&quot; try-clause+ match-end* &quot;}&quot;
@@ -606,6 +607,8 @@ expect-expr      ::= quantified* [ ( &quot;|&quot; quantified* )+ ]
 quantified       ::= atom | &quot;..&quot;
                    | ( &quot;..&quot; | atom ) quantifier
 quantifier       ::= &quot;*&quot; | &quot;*?&quot; | &quot;+&quot; | &quot;+?&quot; | &quot;?&quot; | &quot;??&quot; | repeat | lazy-repeat
+                   | &quot;{(&quot; item+ &quot;)&quot; [ &quot;,&quot; ] &quot;}&quot; [ &quot;?&quot; ]
+                   | &quot;{(&quot; item+ &quot;)&quot; &quot;,&quot; &quot;(&quot; item+ &quot;)&quot; &quot;}&quot; [ &quot;?&quot; ]
 atom             ::= ( &quot;hex&quot; | &quot;dec&quot; | &quot;bin&quot; ) &quot;[&quot; expect-byte* &quot;]&quot;
                    | string | &quot;.&quot; | &quot;$&quot; | &quot;^&quot; | name | xtce-name
                    | &quot;(&quot; expect-expr &quot;)&quot;
@@ -713,10 +716,11 @@ comment          ::= &quot;#&quot; to end of line</pre>
       the last bytes looked at, up to 256 of them, and exits with a failure
       status.
     <p class="Pp" id="truncated~2"><code class="Ic">within</code>
-        <var class="Ar">seconds</var>, a positive number, or numbers and
-        operators in parentheses, as <code class="Li">within (2 * 60)</code>, is
-        the timeout for this command alone, in place of <code class="Cm">config
-        timeout</code>, as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+        <var class="Ar">seconds</var>, a positive number, or numbers, operators
+        and variables given to the script in parentheses, as
+        <code class="Li">within (2 * 60)</code>, is the timeout for this command
+        alone, in place of <code class="Cm">config timeout</code>, as
+        <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
         <code class="Fl">-timeout</code> is. <code class="Ic">peek</code> leaves
         what matched unconsumed, so the next command sees it again, as
         <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
@@ -727,10 +731,11 @@ comment          ::= &quot;#&quot; to end of line</pre>
         matched, so a pattern with no longest match, such as one starting
         &#x2018;<code class="Li">.*?</code>&#x2019;, needs <code class="Ic">max
         unbounded</code>. <code class="Ic">max</code>
-        <var class="Ar">bytes</var>, a positive whole number, or numbers and
-        operators in parentheses, as <code class="Li">max (4 * 1024)</code>, is
-        the most the command keeps of what came, for its value, its captures and
-        the names its clauses bind: beyond it, the oldest bytes are dropped, and
+        <var class="Ar">bytes</var>, a positive whole number, or numbers,
+        operators and variables given to the script in parentheses, as
+        <code class="Li">max (4 * 1024)</code>, is the most the command keeps of
+        what came, for its value, its captures and the names its clauses bind:
+        beyond it, the oldest bytes are dropped, and
         <a class="permalink" href="#truncated~2"><code class="Fn">truncated</code></a>()
         says so, as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
         <code class="Ic">match_max</code> does. Without it, a pattern with a
@@ -1023,9 +1028,12 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     <var class="Ar">seconds</var>;</dt>
   <dd>Pause for <var class="Ar">seconds</var>, which may be a whole number such
       as &#x2018;<code class="Li">2</code>&#x2019;, include a fraction such as
-      &#x2018;<code class="Li">0.5</code>&#x2019;, or be worked out from numbers
-      and operators when the script is parsed, as &#x2018;<code class="Li">60.0
-      * 1.5</code>&#x2019;. It must not be negative.</dd>
+      &#x2018;<code class="Li">0.5</code>&#x2019;, or be worked out when the
+      script is parsed from numbers, operators and the variables given to the
+      script, as &#x2018;<code class="Li">60.0 * 1.5</code>&#x2019; or
+      &#x2018;<code class="Li">$delay * 2.0</code>&#x2019;, where a variable
+      given as text, as <code class="Fl">--var</code> gives it, is a number if
+      its text is one. It must not be negative.</dd>
 </dl>
 </section>
 <section class="Ss">
@@ -1339,7 +1347,31 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       with them if they don't decode, and carries on.</dd>
 </dl>
 <p class="Pp">Each name is looked up when the script is parsed, and one the
-    document doesn't have, or a value known not to fit, is a syntax error.</p>
+    document doesn't have, or a value known not to fit, is a syntax error. A
+    path may be absolute, as <code class="Li">${/ICMP/SequenceNumber}</code>, or
+    relative, resolved by XTCE's own rules: from the top, or, in
+    <code class="Ic">space_system</code>
+    <code class="Li">${</code><var class="Ar">path</var><code class="Li">}</code>
+    <span class="No">{</span> <var class="Ar">commands</var>
+    <span class="No">}</span>, from that SpaceSystem, so that in
+    <code class="Li">space_system ${/ICMP/V4} { ... }</code> a container's type
+    may be written <code class="Li">EchoReply</code> and a parameter
+    <code class="Li">${SequenceNumber}</code>. A container's type that isn't a
+    single built-in type's name, as <code class="Li">V4/EchoReply</code>, is
+    relative in the same way.</p>
+<p class="Pp">A parameter may be an integer, a float, a boolean, an enumeration,
+    which is its value, an integer of its encoding's size, a string, which is
+    its bytes, or binary. The member of an aggregate and the element of an array
+    are named in the path, as <code class="Li">${/SC/Tlm/Att.x}</code> and
+    <code class="Li">${/SC/Tlm/Arr[2]}</code>, and as fields, as
+    <code class="Li">$v.Att.x</code> and <code class="Li">$v.Arr[2]</code>; to
+    index the bytes of a binary field, write it in parentheses, as
+    <code class="Li">($v.Data)[0]</code>.</p>
+<p class="Pp">The value a <code class="Ic">try</code> or an
+    <code class="Ic">expect</code> matches with a container's pattern alone, as
+    in <code class="Li">match { try($r) ${/ICMP/V4/EchoReply} { ... } }</code>,
+    has the container's type, so its fields can be read, as
+    <code class="Li">$r.SequenceNumber</code>.</p>
 </section>
 </section>
 <section class="Sh">
@@ -1432,6 +1464,10 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
   <dd>from <var class="Ar">n</var> to <var class="Ar">m</var> times</dd>
 </dl>
 </div>
+<p class="Pp">A count may instead be worked out when the script is parsed, in
+    parentheses, from numbers, operators and the variables given to the script,
+    as in &#x2018;<code class="Li">.{($n)}</code>&#x2019; or
+    &#x2018;<code class="Li">.{($n), ($n * 2)}?</code>&#x2019;.</p>
 <p class="Pp">A <code class="Ic">{</code> directly followed by a digit is a
     quantifier; with anything else after it, it starts a block, so
     &#x2018;<code class="Li">try($_) hex [01]{2} { ... }</code>&#x2019; needs no

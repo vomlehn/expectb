@@ -342,15 +342,18 @@ static ALLOCATOR: libexpectb::alloc::Counting =
     <a class="permalink" href="#execute"><code class="Fn" id="execute">execute</code></a>().
     libexpectb doesn't read XTCE itself, so as not to depend on an XTCE codec: a
     program implements the <var class="Vt">Xtce</var> trait with one, such as
-    tcs-xtce's run-time codec. Its methods look a parameter, a container, or one
-    of a container's entries up by its path, giving a handle, an
+    tcs-xtce's run-time codec. Its methods look a SpaceSystem, a parameter, a
+    container, or one of a container's entries up by its path, relative to a
+    SpaceSystem's handle or the top, giving a handle, an
     <var class="Vt">XtceId</var>, and a parameter's
     <var class="Vt">XtceType</var>, a built-in number type or bytes of a longest
     length; and, given a handle, get and set a parameter's current value, an
     <var class="Vt">XtceValue</var>, pack a container from the current values,
-    and unpack bytes as one, setting the current values of its parameters if
-    they decode. <span class="Pa">test/ping-xtce</span> in expectb's source
-    implements it with tcs-xtce.</p>
+    unpack bytes as one, setting the current values of its parameters if they
+    decode, check that bytes are one, and decode one field of them, without
+    setting any, and give the bytes a container's packets have, each with the
+    bits the XTCE fixes, for a pattern. <span class="Pa">test/ping-xtce</span>
+    in expectb's source implements it with tcs-xtce.</p>
 </section>
 </section>
 <section class="Sh">
