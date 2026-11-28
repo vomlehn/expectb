@@ -172,7 +172,10 @@ array.
   such as 21.5 degrees C. A parameter's value is its engineering value.
   `raw ${/SC/Tlm/Temp}` is its raw value, as in `$r = raw ${Temp};`.
   Writing a raw value is described under
-  [Packing](#packing-structure-to-bytes).
+  [Packing](#packing-structure-to-bytes). Calibrators, and so `raw`,
+  are deferred to phase 3: until then, a mission whose parameter has a
+  calibrator is refused when it is read, as an unsupported construct
+  is, and a parameter's value is its uncalibrated value.
 - **A parameter with no value.** Reading a parameter that nothing has
   set, and that has no initial value in the XTCE, is an error when it
   happens, giving the line and the path.
@@ -268,6 +271,8 @@ Parameters can also be set outside a `pack`, with the same assignment
 as a name: `${/SC/Tlm/Temp} = 21.5;`.
 
 ### Raw values
+
+Deferred, with calibrators, to phase 3; this is the design for then.
 
 Values given in a block or by assignment are engineering values, and
 the codec runs the calibrator backwards to get the raw value it packs.
@@ -419,7 +424,7 @@ called with `call` like any other:
 
 1. **Framed packets.** `-x`, `Mission`, names, typed values and
    literals, `pack`, `unpack`, `match` over a value, comparing,
-   printing, `raw` and `xtce_digest()`. Packets are found by framing,
+   printing and `xtce_digest()`. Packets are found by framing,
    with `expect`, which covers datagrams and framed streams.
 2. **Unframed streams.** `expect ${/SC/Tlm/HK};`, which matches a
    container as it arrives, as shorthand for `expect` then `unpack`.
@@ -428,8 +433,8 @@ called with `call` like any other:
    sized by a length field needs the counted repetition the matching
    design leaves room for.
 3. **The rest,** as scripts need it: XTCE streams and frame
-   synchronization, alarms, comparisons with tolerances, and
-   `container_of()`.
+   synchronization, alarms, comparisons with tolerances, calibrators
+   and `raw`, and `container_of()`.
 
 These are expectb's phases. What XTCE a script can use also depends on
 the run-time codec's phases: its first phase has packets of fixed
@@ -440,7 +445,8 @@ its line.
 
 ## Lexing and parsing
 
-- `pack`, `unpack`, `space_system` and `raw` become keywords, and
+- `pack`, `unpack` and `space_system` become keywords (and `raw`, in
+  phase 3), and
   `xtce_digest` a built-in function.
 - `<`, `<=`, `>` and `>=` become tokens. `<` and `>` were reserved for
   this.
@@ -454,8 +460,11 @@ its line.
 
 ## Settled in review
 
-- Values a script gives are engineering values, and `raw` before a name
-  gives a raw value, which is checked only against its encoding.
+- Calibrators are not supported for now, as there is no need for them
+  yet; a mission that uses one is refused when it is read. When they
+  come, in phase 3, values a script gives are engineering values, and
+  `raw` before a name gives a raw value, which is checked only against
+  its encoding.
 - XTCE memory has an optional limit, `--max-xtce-memory`, whose default
   is no limit. `report` gives no limit and a report of what is used.
 - Relative XTCE paths are allowed, resolved by XTCE's own rules against

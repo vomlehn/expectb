@@ -1,6 +1,6 @@
 # Typed variables and expressions
 
-Status: proposed, for review. Nothing here is implemented.
+Status: reviewed; nothing here is implemented yet.
 
 This design adds numbers with types, Rust-like operators, arrays and
 indexing to expectb scripts, so that a script can compute a sequence
@@ -39,7 +39,7 @@ The `$` already marks a binding, so no `let` is needed. A type follows
 the name after `:`, as in Rust:
 
 ```
-$seq: u16 = 0;
+$seq: u16be = 0;                  # big-endian when sent
 $temp: /SC/Tlm/TempType = 21.5;   # an absolute XTCE type
 $mode: ModeType = 2;              # relative, from the enclosing space_system
 $raw = hex [01 02];               # untyped: bytes, as now
@@ -53,20 +53,29 @@ $c = $temp as i32;                # a conversion, giving an i32
   expressions.
 - **Built-in types** are Rust's primitive names: `u8`, `u16`, `u32`,
   `u64`, `i8`, `i16`, `i32`, `i64`, `f32`, `f64` and `bool`, plus
-  `bytes`, for today's untyped values. A script that doesn't use XTCE
-  still has numbers.
+  `bytes`, for today's untyped values. Each number wider than a byte
+  also comes with a byte order, as `u16be` and `u16le`, `f32be` and
+  `f32le` and so on; see [Numbers as bytes](#numbers-as-bytes). A
+  script that doesn't use XTCE still has numbers.
 - **XTCE types** come from the XTCE document the script is run with, and
-  carry what XTCE says: size, encoding, byte order, range and
-  calibration.
+  carry what XTCE says: size, encoding, byte order and range.
+  Calibrations aren't supported for now; see [xtce.md](xtce.md).
 - **Each assignment binds the name anew,** as each does now, so a type
   belongs to that binding, as Rust's `let x: T` shadows an earlier `x`.
   An assignment without a type takes the type of its value: bytes stay
-  bytes, and `$n = $seq + 1;` is a `u16`.
+  bytes, and `$n = $seq + 1;` is a `u16be`.
 - **Literals:** integers in decimal, `0x` hex or `0b` binary, with `_`
   allowed between digits, as in Rust; floats as `21.5` or `1e-3`. An
-  integer literal fits the type it meets; alone, it is an `i64`, and a
-  float literal an `f64`. Rust's suffixes (`5u16`) aren't needed while
-  annotations do the job.
+  integer literal fits the type it meets; alone, as in `$x = 5;`, it is
+  an `i64`, and a float literal an `f64`. Rust makes a lone integer an
+  `i32`; expectb differs because protocol fields are often `u32`, which
+  an `i64` holds and an `i32` doesn't. Rust's suffixes (`5u16`) aren't
+  needed while annotations do the job.
+- **Assignment operators** are Rust's: `+=`, `-=`, `*=`, `/=`, `%=`,
+  `&=`, `|=`, `^=`, `<<=` and `>>=`. Each is shorthand for a fresh
+  assignment, so `$seq += 1;` means exactly `$seq = $seq + 1;`: it binds
+  `$seq` anew, with the same type, rather than changing it in place.
+  They are expect(1)'s `incr`, written the Rust way.
 
 ## Operators
 
@@ -89,7 +98,13 @@ Rust's operators, with Rust's precedence, highest first:
 | *space* | joining, as now |
 
 - **Both sides of an arithmetic operator must have the same type,** as
-  in Rust; `as` converts. A literal takes the other side's type.
+  in Rust; `as` converts. A literal takes the other side's type. Byte
+  order is part of the type, so `u16be + u16le` is an error, and
+  `$a + $b as u16be` converts one side.
+- **A call is an expression.** `call f(...)` gives a value wherever an
+  expression can go, as in `$c = call crc16_ibm_3740($x, be) ^ 0xffff;`.
+  The `call` keyword stays, so a function name is never mistaken for a
+  word or a type.
 - **Overflow and division by zero are errors** when they happen, ending
   the command as a failed `expect` does, as Rust's debug builds do.
   Wrapping arithmetic, which CRCs and counters sometimes want, can come
@@ -125,22 +140,32 @@ sends three pieces: `"id "`, the value of `$n + 1`, and `hex [0d 0a]`.
 
 ## Numbers as bytes
 
-A number joined to bytes, or sent, needs a size and a byte order.
+A number joined to bytes, or sent, needs a size and a byte order. Both
+are part of its type, so a value says how it is sent where it is
+declared, not at every `send`.
+
+```
+$seq: u16be = 0;
+send "seq " $seq hex [0d 0a];      # sends 2 bytes, big-endian
+$len = $hdr[2..4] as u16be;        # 2 bytes read as a big-endian u16
+```
 
 - **An XTCE type has both,** from its encoding, so a value of one joins
   as its encoded bytes: `send ${/SC/Cmd/SetMode};` sends the parameter
-  as XTCE encodes it.
-- **A built-in type has a size but no byte order.** The proposal is
-  that joining or sending a built-in number other than `u8` or `bool` is
-  an error until it says its order, written as a conversion to a byte
-  type: `$n as be` or `$n as le`, giving its bytes. So
-  `send "seq " $seq as be hex [0d 0a];` sends two bytes for a `u16`.
-  `u8` and `bool` are one byte and need no order.
-- **The other way,** bytes become a number by conversion too:
-  `$len = $hdr[2..4] as be u16;` reads two bytes as a big-endian `u16`.
-  A byte string of the wrong length for the type is an error when the
-  script is parsed, if its length is known then, and when it runs
-  otherwise.
+  as XTCE encodes it. A built-in type with an order works the same way.
+- **A built-in type without an order,** such as `u16`, is for numbers
+  that are only computed. Joining or sending one is an error, which
+  catches a forgotten byte order when the script is parsed. `u8`,
+  `i8` and `bool` are one byte, need no order and have no `be` or `le`
+  forms.
+- **Changing the order** is a conversion: `$n as u16le`.
+- **Bytes become a number** by conversion to a type with an order, as
+  `$hdr[2..4] as u16be`. A byte string of the wrong length for the
+  type is an error when the script is parsed, if its length is known
+  then, and when it runs otherwise.
+- This follows XTCE, where the byte order is part of a type's encoding,
+  so built-in and XTCE types behave alike. Rust's `to_be_bytes()` would
+  have brought in method calls for this alone.
 
 ## Arrays and indexing
 
@@ -155,11 +180,11 @@ A number joined to bytes, or sent, needs a size and a byte order.
 - **XTCE arrays and aggregates** use the same syntax:
   `${/SC/Tlm/Attitude.q}[2]`, or `$att.q[2]` for a script variable of
   that aggregate type.
-- A slice's length must be known when the script is parsed, so its
-  bounds are literals, or expressions of literals and variables given to
-  the parser; a slice of a run-time length is written with a fixed
-  longest length, as `$buf[0..$n; 64]`. That spelling is a proposal, and
-  open below.
+- **Slice bounds may be any expression,** as `$buf[0..$n]`. A slice is
+  never longer than the value it is cut from, whose size is known when
+  the script is parsed, so the slice's room is that value's room, and
+  no longest length needs to be written. Bounds out of range are an
+  error when the slice is taken.
 
 ## Where expressions can appear
 
@@ -169,6 +194,7 @@ A number joined to bytes, or sent, needs a size and a byte order.
 | `send`, print commands | joined pieces, each an expression |
 | `if`, `else if` | a `bool` expression |
 | a call's arguments | expressions, joined pieces for byte arguments |
+| inside other expressions | `call f(...)`, as a value |
 | `break value;` | any expression |
 | `within`, `max`, `sleep`, `{n,m}` in patterns | a constant expression: literals, and variables given to the parser |
 
@@ -178,7 +204,7 @@ memory fixed.
 
 Patterns don't take expressions: a name in a pattern still matches the
 bytes it holds, or the pattern it holds. Matching a computed value means
-computing it first: `$want = $seq as be; expect $want;`.
+computing it first: `$want = $n as u16be; expect $want;`.
 
 ## Memory
 
@@ -192,39 +218,35 @@ overflow error, never a bigger buffer.
 ## Grammar sketch
 
 ```
-assignment ::= name [ ":" type ] "=" source ";"
+assignment ::= name [ ":" type ] assign-op source ";"
+assign-op  ::= "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|="
+             | "^=" | "<<=" | ">>="
 type       ::= builtin-type | path | "[" type ";" number "]"
 path       ::= [ "/" ] word ( "/" word )*
-expr       ::= expr binop expr | unop expr | expr "as" type-or-order
+expr       ::= expr binop expr | unop expr | expr "as" type
              | expr "[" expr [ ".." [ "=" ] expr ] "]" | expr "." word
              | "(" expr ")" | literal | name | xtce-name | byte-string
              | text-string | "[" [ expr ( "," expr )* ] "]"
+             | "call" word "(" [ args ] ")"
 pieces     ::= expr+
 ```
 
-`type-or-order` is a type, `be` or `le`, or `be T` or `le T` for bytes
-to a number.
+`builtin-type` includes the ordered forms, such as `u16be`. A type is
+only allowed with `=`, since the other assignment operators keep the
+type the name has.
 
-## Open questions
+## Settled in review
 
-1. **Byte order for built-in numbers.** The proposal above is
-   `$n as be` and `bytes as be u16`. Alternatives: types that carry
-   their order, as `u16be` and `u16le`, which read shorter in a
-   protocol definition; or Rust's own `$n.to_be_bytes()`, which would
-   bring in method calls.
-2. **Calls in expressions.** Functions are called only by a `call`
-   statement today, by an earlier decision. Operators, `as` and indexing
-   cover the needs above without calls; making `call` an expression, as
-   in `$c = call crc16_ibm_3740($x, be) ^ 0xffff;`, could come later.
-3. **The literal type.** An integer literal alone is an `i64` here; Rust
-   uses `i32`. `i64` seemed the better default for protocol fields.
-4. **Run-time slice lengths.** `$buf[0..$n; 64]` spells a slice whose
-   length is known only when it runs, with its longest length. It is
-   new syntax, with no Rust counterpart.
-5. **Assignment operators.** `$seq += 1;` would be Rust-like, but each
-   assignment binds a name anew, so `+=` would be the only assignment
-   that changes a binding in place. Left out for now.
-6. **Calibrations.** XTCE calibrations turn raw values into engineering
-   units. Whether `as` applies them, or a separate keyword (`raw`, as
-   [xtce.md](xtce.md) proposes) chooses raw values, is for the XTCE
-   work.
+1. **Byte order for built-in numbers** is part of the type, as `u16be`
+   and `u16le`, rather than `$n as be` or Rust's `to_be_bytes()`.
+2. **Calls are expressions,** written with `call`.
+3. **A lone integer literal is an `i64`,** unlike Rust's `i32`.
+4. **Slices of run-time length** need no extra syntax: their room is
+   the room of the value they are cut from. The proposed
+   `$buf[0..$n; 64]` is dropped.
+5. **Assignment operators** are added, each shorthand for a fresh
+   assignment.
+6. **Calibrations** are not supported for now, as there is no need for
+   them yet. `as` only converts between types, and will never apply a
+   calibrator; [xtce.md](xtce.md) keeps its `raw` design for when
+   calibrations are added.
