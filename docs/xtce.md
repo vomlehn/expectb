@@ -1,6 +1,15 @@
 # Design: XTCE types
 
-Status: proposed, for review. Nothing here is implemented yet.
+Status: largely implemented; [Implementation](#implementation) says
+what is and isn't.
+
+XTCE specifies each piece of a protocol bit for bit: the size, encoding,
+byte order and position of every field, and the values that tell one
+message from another. That precision is what makes it the right
+description for expectb, a tool for protocol verification: a script
+that names an XTCE container sends and expects exactly the bits the
+protocol defines, and the document, not the script, is where they are
+written down.
 
 This builds on the XTCE notes of the [matching design](matching.md#looking-ahead-xtce-and-captures),
 on [captures and names](captures.md), on [conditions and functions](conditions.md)

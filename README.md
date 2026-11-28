@@ -17,11 +17,31 @@ It has two uses:
 
 - **As a test tool,** a script plays the other end of a protocol, and
   expectb exits with a failure status as soon as the software under test
-  says something unexpected, which suits it to CI.
+  says something unexpected, which suits it to CI. This makes expectb a
+  tool for protocol verification: a script can check, exchange by
+  exchange, that an implementation does what its protocol requires.
 - **As a communications tool,** the same scripts carry out canned
   exchanges, such as logging in, configuring a device or polling for a
   status. Through libexpectb, a Rust, C, C++ or Python program can run them
   as part of its own work, giving the scripts functions of its own to call.
+
+Two things make it suited to verifying protocols:
+
+- **Bit-for-bit protocol definitions.** A script can use an
+  [XTCE](https://www.omg.org/spec/XTCE/) document, which specifies each
+  piece of a protocol bit for bit: every field's size, encoding, byte
+  order and position, and the values that tell one message from
+  another. The script then builds, matches and reads messages by their
+  XTCE names instead of writing their bytes out by hand, and every name
+  and value is checked against the document when the script is parsed.
+  See [the XTCE design](docs/xtce.md).
+- **Bit error injection,** being added: a bit error rate, set with
+  `config` separately for input and output, as a floating-point value.
+  A datagram that would hold an error, judged by its whole size, is
+  dropped, and on a stream bits are flipped with that probability. It
+  shows how the software under test copes with a noisy link, where the
+  protocol has no error detection or correction of its own to hide the
+  errors.
 
 ## Documentation
 

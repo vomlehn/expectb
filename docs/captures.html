@@ -180,9 +180,12 @@ described in the expectb(1) man page once they are implemented.</p>
 <li>Let a script keep the bytes it received and use them later: send
 them back, expect them again or print them. Examples are a sequence
 number to echo, a session ID or a cookie.</li>
-<li>Keep simple things simple. A script with no names looks exactly as
-it does now, and capturing a whole match takes one
-<code>$name =</code>.</li>
+<li>Keep simple things simple. Capturing a whole match takes one
+<code>$name =</code>, or for a <code>try</code>, its name: every
+<code>try</code> names what it matched, as
+<code>try($p) "Password:"</code>, with <code>$_</code> when the script
+has no use for it, so that a group can follow the name without
+ambiguity.</li>
 <li>Preclude nothing that XTCE will need. That means hierarchical names
 above all, and structure that comes from XTCE rather than from
 patterns.</li>
@@ -216,13 +219,13 @@ limit.</li>
 </table>
 <p>A bare name ends at the first character that isn't a letter, a digit
 or <code>_</code>. So <code>$buf[01]</code> is the name <code>buf</code>
-followed by the hex string <code>[01]</code>, and <code>$x.{2}</code> is
-<code>$x</code> followed by <code>.{2}</code>. Inside
-<code>${...}</code>, the characters <code>/</code>, <code>.</code>,
-<code>[</code> and <code>]</code> belong to the name, so a path can use
-XTCE's spelling: <code>/</code> between SpaceSystems, <code>.</code> for
-members of an aggregate and <code>[n]</code> for elements of an
-array.</p>
+followed by the hex string <code>hex [01]</code>, and
+<code>$x.{2}</code> is <code>$x</code> followed by <code>.{2}</code>.
+Inside <code>${...}</code>, the characters <code>/</code>,
+<code>.</code>, <code>[</code> and <code>]</code> belong to the name, so
+a path can use XTCE's spelling: <code>/</code> between SpaceSystems,
+<code>.</code> for members of an aggregate and <code>[n]</code> for
+elements of an array.</p>
 <p>A <code>$</code> that isn't followed by a letter, a digit,
 <code>_</code> or <code>{</code> isn't a name. In a pattern it is the
 end anchor of the <a
@@ -242,18 +245,23 @@ href="xtce.md#names">XTCE design</a>.</p>
 <code>$</code> is just a character. There is no need to interpolate,
 because values and strings written next to each other are joined, as in
 <code>println "seq " $seq;</code> or
-<code>send "ID " $id [0d 0a];</code>.</p>
+<code>send "ID " $id hex [0d 0a];</code>.</p>
 <h2 id="capturing">Capturing</h2>
 <p>A capture is always the whole match: the raw bytes of what an
-<code>expect</code> or a <code>try</code> matched. There are no capture
-groups. Parentheses only group, as they do now. Structure inside a match
-will come from XTCE, which says what the fields are and what they are
-called, so patterns don't add a second, overlapping hierarchy.</p>
-<pre><code>$reply = expect &quot;OK&quot; .{0,64}? [0d 0a];
+<code>expect</code> or a <code>try</code> matched, as expect(1)'s
+<code>$expect_out(0,string)</code>. A pattern is searched for, as in
+expect(1), and what was skipped before the match is consumed but not
+captured, so <code>try($p) "Password:"</code> captures
+<code>Password:</code>; putting <code>.*?</code> in front makes the
+skipped bytes part of the match. There are no capture groups.
+Parentheses only group, as they do now. Structure inside a match will
+come from XTCE, which says what the fields are and what they are called,
+so patterns don't add a second, overlapping hierarchy.</p>
+<pre><code>$reply = expect &quot;OK&quot; .{0,64}? hex [0d 0a];
 
 match {
-    try $status = [10:f0] .{3} { println $status; }
-    try &quot;ERR&quot; { exit failure; }
+    try($status) hex [10:f0] .{3} { println $status; }
+    try($_) &quot;ERR&quot; { exit failure; }
 }</code></pre>
 <ul>
 <li><code>$name = expect pattern;</code> matches as <code>expect</code>
@@ -262,7 +270,7 @@ matched, <code>$name</code> is <code>nomatch</code>,
 <code>timeout</code> or <code>eof</code> instead (see <a
 href="#the-value-of-an-expect-or-a-match">The value of an expect or a
 match</a>).</li>
-<li><code>try $name = pattern { ... }</code> binds <code>$name</code> to
+<li><code>try($name) pattern { ... }</code> binds <code>$name</code> to
 the bytes the try matched, if that try wins.</li>
 </ul>
 <p>A capture holds the bytes the pattern <em>matched</em>, not the bytes
@@ -276,11 +284,13 @@ the script is parsed:</p>
 <ul>
 <li>A name bound by <code>$name = ...;</code> lives from that command to
 the end of the block it is in.</li>
-<li>A name bound by <code>try $name = ...</code> lives only in that
-try's block.</li>
-<li>Binding a name that already exists in the same block replaces it. In
-an inner block, the new binding hides the outer one until that block
-ends.</li>
+<li>A name bound by <code>try($name) ...</code> lives only in that try's
+block.</li>
+<li>Assigning to a name that is already bound, in the same block or one
+around it, changes that binding, as expect(1) sets a variable. A
+<code>try($name)</code>, a clause's name, or an assignment with a type,
+binds the name anew instead; in an inner block, the new binding hides
+the outer one until that block ends.</li>
 <li>Using a name that isn't bound at that point is a parse error.</li>
 </ul>
 <p>This follows from your rule that a try that doesn't win is discarded.
@@ -294,8 +304,8 @@ though, the script needs the result after the <code>match</code>:
 "whichever reply came, keep it". So a <code>match</code> can be assigned
 too:</p>
 <pre><code>$reply = match {
-    try &quot;OK&quot; .{0,64}? [0d 0a] { }
-    try &quot;ERR &quot; [30-39]+ [0d 0a] { println &quot;error&quot;; }
+    try($_) &quot;OK&quot; .{0,64}? hex [0d 0a] { }
+    try($_) &quot;ERR &quot; hex [30-39]+ hex [0d 0a] { println &quot;error&quot;; }
 }
 if $reply == timeout {
     eprintln &quot;no reply&quot;;
@@ -387,8 +397,8 @@ assigning, so it is choosing to handle them.</li>
 <h3 id="nomatch-timeout-and-eof"><code>nomatch</code>,
 <code>timeout</code> and <code>eof</code></h3>
 <ul>
-<li><strong>They are words,</strong> like <code>[]</code>, written where
-a value can go, mostly in conditions:
+<li><strong>They are words,</strong> like <code>hex []</code>, written
+where a value can go, mostly in conditions:
 <code>if $x == timeout { ... }</code>. They become keywords. Names start
 with <code>$</code>, so none can clash with a name, and no function can
 be given any of these names.</li>
@@ -396,7 +406,7 @@ be given any of these names.</li>
 <code>$x == timeout</code> is true when <code>$x</code> is of kind
 <code>timeout</code>, whatever its bytes. A value of one of these kinds
 equals only its own word: <code>nomatch</code> is never equal to
-<code>timeout</code>, to <code>[]</code> or to any bytes. Comparing
+<code>timeout</code>, to <code>hex []</code> or to any bytes. Comparing
 bytes with bytes stays exact.</li>
 <li><strong><code>received</code> gives the bytes of any kind.</strong>
 <code>$b = call received($x);</code> binds <code>$b</code> to the bytes
@@ -419,7 +429,7 @@ complexity for little gain.</li>
 <li><strong>Copying and printing work.</strong> <code>$y = $x;</code>
 copies the kind and the bytes. <code>println $x;</code> and
 <code>text($x)</code> print the kind's word followed by the bytes, as in
-<code>timeout [4f 4b]</code>.</li>
+<code>timeout hex [4f 4b]</code>.</li>
 </ul>
 <p><code>-r</code> retries running out counts as <code>timeout</code>.
 Both mean that expectb gave up waiting, and a script almost always does
@@ -439,9 +449,9 @@ even from inside a <code>try</code>. A <code>match</code> inside a
 <pre><code>$reply = loop {
     send &quot;status\r\n&quot;;
     match {
-        try &quot;READY&quot; [0d 0a] { break &quot;ready&quot;; }
-        try &quot;BUSY&quot; [0d 0a] { sleep 1; }
-        try $e = &quot;ERR &quot; .{0,64}? [0d 0a] { break $e; }
+        try($_) &quot;READY&quot; hex [0d 0a] { break &quot;ready&quot;; }
+        try($_) &quot;BUSY&quot; hex [0d 0a] { sleep 1; }
+        try($e) &quot;ERR &quot; .{0,64}? hex [0d 0a] { break $e; }
     }
 }</code></pre>
 <ul>
@@ -482,7 +492,7 @@ signedness or multi-byte numbers is decided until the XTCE work.</p>
 <tr>
 <td><code>send $x;</code></td>
 <td>send the bytes. A name can be mixed with literals:
-<code>send [02] $x [03];</code></td>
+<code>send hex [02] $x hex [03];</code></td>
 </tr>
 <tr>
 <td><code>expect $x;</code>, or <code>$x</code> anywhere in a
@@ -507,8 +517,8 @@ as expect(1) scripts keep a pattern in a variable and match with
 
 expect .*? $prompt;
 match {
-    try .*? $prompt { break; }
-    try .*? &quot;incorrect&quot; { exit failure; }
+    try($_) .*? $prompt { break; }
+    try($_) .*? &quot;incorrect&quot; { exit failure; }
 }
 
 $prompt = pattern &quot;&gt; &quot;;              # from here on, this one is used
@@ -549,12 +559,12 @@ value as its bytes in hex:</p>
 <code>a</code> or <code>0A</code>;</li>
 <li>the bytes are separated by spaces and written inside brackets, as in
 script syntax and in expectb's error messages;</li>
-<li>an empty value prints as <code>[]</code>.</li>
+<li>an empty value prints as <code>hex []</code>.</li>
 </ul>
 <p>To print a value that is text as text, use <code>text()</code>,
 described in <a
 href="conditions.md#printing-a-value-as-text">conditions.md</a>.</p>
-<pre><code>println &quot;status &quot; $status;    # prints: status [12 34 56]</code></pre>
+<pre><code>println &quot;status &quot; $status;    # prints: status hex [12 34 56]</code></pre>
 <p>Much richer formatting is planned, probably in the style of either
 Rust's <code>print!()</code> or C's <code>printf()</code>, but not both.
 To keep that open without changing what existing scripts do:</p>
@@ -608,44 +618,54 @@ some pattern could still match it, so they need no more storage.</li>
 to <code>--max-match-memory</code>, and are reported by <code>-v</code>
 along with the rest.</li>
 </ul>
-<p>So <code>$reply = expect "OK" .{0,64}? [0d 0a];</code> costs a
+<p>So <code>$reply = expect "OK" .{0,64}? hex [0d 0a];</code> costs a
 68-byte capture buffer and 68 bytes for <code>$reply</code>. A script
 with no captures costs nothing more than it does today.</p>
-<h3 id="captures-that-may-grow-without-limit">Captures that may grow
-without limit</h3>
-<p><code>$line = expect .*? [0d 0a];</code> has no maximum length. It
-shouldn't silently get one, and it shouldn't be forced to name one. But
-it is the one thing that breaks the rule that memory is fixed before the
-script runs, so the script has to say that this is intended. The
-proposal is a keyword at the capture:</p>
-<pre><code>$line = unbounded expect .*? [0d 0a];
-try $body = unbounded .*? [0d 0a 0d 0a] { ... }
-$reply = unbounded match { ... }</code></pre>
+<h3 id="captures-of-a-pattern-with-no-longest-match">Captures of a
+pattern with no longest match</h3>
+<p><code>$line = expect .*? hex [0d 0a];</code> has no maximum length.
+As in expect(1), whose <code>$expect_out</code> keeps at most
+<code>match_max</code> bytes, such a capture keeps at most a limit, the
+newest bytes:</p>
+<pre><code>$line = expect .*? hex [0d 0a];            # up to the default, 2000
+$line = expect max 200 .*? hex [0d 0a];    # up to 200
+$line = expect max unbounded .*? hex [0d 0a];
+try($body) .*? hex [0d 0a 0d 0a] { ... }  # the match&#39;s limit
+$reply = match max 4096 { ... }</code></pre>
 <ul>
-<li>Without <code>unbounded</code>, capturing a pattern with no maximum
-length is a parse error. The error says to write <code>unbounded</code>
-or to bound the pattern.</li>
-<li>With <code>unbounded</code>, that capture's buffer and its name's
-storage start small and grow as needed while the script runs. That is
-the only memory allocated after parsing.</li>
-<li><code>-v</code> lists the unbounded captures, with the line each is
-on, so it is clear where a script's memory isn't fixed.</li>
-<li>Unbounded captures don't count against
-<code>--max-match-memory</code>, because their size can't be known. If a
-cap at run time turns out to be wanted, it can be added later as its own
-option.</li>
+<li>The default is <code>RunOptions::match_max</code>,
+<code>--match-max</code> on the command line, 2000 unless set, as
+expect(1)'s <code>match_max</code>. It applies only to a pattern with no
+longest match; one with a longest match keeps all it matches, unless the
+command's own <code>max n</code> is smaller.</li>
+<li><code>max n</code>, after <code>expect</code> or <code>match</code>
+with <code>within</code> and <code>peek</code>, sets the command's own
+limit, for its value, its <code>try</code> captures and the names its
+clauses bind. <code>max unbounded</code> keeps everything.</li>
+<li>A capture that lost bytes is marked truncated, which
+<code>call truncated($x)</code> gives as <code>true</code> or
+<code>false</code>, so a script can tell rather than be silently given
+less. A copy of it, or a value joined from it, is marked too.</li>
+<li>Under <code>--mem-alloc=parsing-only</code>, a limit is room made
+before the run, so a capture with a limit runs without allocating, and
+one with <code>max unbounded</code> is refused, with its line.</li>
 </ul>
-<p>Under <code>--mem-alloc=parsing-only</code>, proposed in <a
-href="allocation.md">allocation.md</a>, a command with an
-<code>unbounded</code> capture answers <code>false</code> to
-<code>runs_without_allocating</code>. So the script still runs under
-<code>--mem-alloc=any</code>, and under <code>parsing-only</code> it is
-refused before it runs, with the line of the capture. That is how
-allocation.md already treats an XTCE size with no maximum.</p>
-<p>Marking the capture itself, rather than giving a command-line option,
-keeps the decision next to the pattern it is about. A reader of the
-script sees where memory can grow, and the rest of the script keeps its
-guarantee.</p>
+<p>The first version of this design made such a capture a parse error
+unless marked <code>unbounded</code>. That kept memory fixed, but every
+script scanning with <code>.*?</code> had to say so, where expect(1)
+just works; a default limit, with <code>truncated()</code> to tell,
+keeps memory fixed and the simple case simple.</p>
+<h3 id="what-a-clause-sees">What a clause sees</h3>
+<p>A <code>timeout</code>, <code>eof</code> or <code>otherwise</code>
+clause may name what the command took in, as
+<code>timeout($t) { ... }</code>: <code>$t</code> is of the kind
+<code>timeout</code>, <code>eof</code> or <code>nomatch</code>, with the
+bytes that came, which <code>call received($t)</code> gives. That is
+what expect(1) keeps in <code>$expect_out(buffer)</code>. An assigned
+<code>match</code> binds its own name before its clauses, so they can
+use it too. There is no <code>received()</code> with no argument: what
+the last command took in isn't kept anywhere a later command can find
+it, so nothing is shared between commands.</p>
 <h2 id="xtce">XTCE</h2>
 <p>How captured bytes are decoded into XTCE parameters, with
 <code>pack</code>, <code>unpack</code> and <code>match</code> over a
@@ -664,15 +684,16 @@ sizes, orders and calibrations, belongs to the XTCE work, not to
 patterns.</li>
 <li><strong>Lengths.</strong> A capture of a container whose length
 comes from a length field will be bounded by that field's size. That
-fits the first kind of capture above without needing
-<code>unbounded</code>.</li>
+fits the first kind of capture above, with no limit needed.</li>
 </ul>
 <h2 id="settled-in-review">Settled in review</h2>
 <ul>
 <li>There is no <code>yield</code>. The value of an assigned
 <code>match</code> is the bytes the winning try matched.</li>
-<li><code>unbounded</code> marks a capture that may grow without
-limit.</li>
+<li>A capture with no longest match keeps up to <code>max n</code>, or
+the default <code>match_max</code>, the newest bytes, and
+<code>truncated()</code> says if bytes were dropped;
+<code>max unbounded</code> keeps them all.</li>
 <li>Values print as lowercase two-digit hex bytes, for now. Richer
 formatting will come later, in the style of either Rust's
 <code>print!()</code> or C's <code>printf()</code>.</li>

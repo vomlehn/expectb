@@ -146,6 +146,10 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     &#x2018;<code class="Li">/dev/ttyUSB0</code>&#x2019;. Scripts and I/O
     objects are described in
   <a class="Xr" href="expectb.1.html">expectb(1)</a>.</p>
+<p class="Pp">The library suits protocol verification. A script may use an XTCE
+    document, which specifies each piece of a protocol bit for bit, to build,
+    match and read messages by name, as below; and bit error injection, at a bit
+    error rate set for input and output, is being added.</p>
 <p class="Pp">The library is written in Rust. C and C++ use it through one
     header, <code class="In">&lt;<a class="In">expectb.h</a>&gt;</code>, whose
     declarations compile as both C11 and C++; for C++ the same header adds

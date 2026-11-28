@@ -48,7 +48,8 @@ $(EXPECTB_MAN): lalrpop2bnf.py $(GRAMMAR_SRC) $(LEXER_SRC)
 # The HTML pages
 .PHONY: html
 html: expectb.1.html libexpectb.3.html matching.html allocation.html \
-	bindings.html expressions.html ../README.html
+	bindings.html expressions.html xtce.html captures.html \
+	conditions.html script-options.html ../README.html
 
 # Beside README.md, so the README's relative links work unchanged
 ../README.html: ../README.md Makefile
@@ -73,6 +74,22 @@ expressions.html: expressions.md Makefile
 	pandoc --from gfm --to html5 --standalone \
 		--metadata pagetitle="expectb: typed variables and expressions design" \
 		--output $@ $<
+
+xtce.html: xtce.md Makefile
+	pandoc --from gfm --to html5 --standalone \
+		--metadata pagetitle="expectb: XTCE types design" --output $@ $<
+
+captures.html: captures.md Makefile
+	pandoc --from gfm --to html5 --standalone \
+		--metadata pagetitle="expectb: captures and names design" --output $@ $<
+
+conditions.html: conditions.md Makefile
+	pandoc --from gfm --to html5 --standalone \
+		--metadata pagetitle="expectb: conditions and functions design" --output $@ $<
+
+script-options.html: script-options.md Makefile
+	pandoc --from gfm --to html5 --standalone \
+		--metadata pagetitle="expectb: values from outside the script design" --output $@ $<
 
 expectb.1.html: $(EXPECTB_MAN) Makefile
 	$(MANDOC) $(MANDOC_OPTS) $< >$@.tmp
@@ -100,5 +117,5 @@ install-hooks:
 .PHONY: clean
 clean:
 	rm -f expectb.1.html libexpectb.3.html matching.html allocation.html \
-		bindings.html expressions.html \
-		../README.html *.tmp
+		bindings.html expressions.html xtce.html captures.html \
+		conditions.html script-options.html ../README.html *.tmp

@@ -263,7 +263,7 @@ that <code>pack</code> and <code>unpack</code> can share it later.</li>
     println &quot;no reply&quot;;
 } else if $reply == nomatch {
     println &quot;unexpected reply&quot;;
-} else if $reply == &quot;OK&quot; [0d 0a] {
+} else if $reply == &quot;OK&quot; hex [0d 0a] {
     println &quot;ok&quot;;
 } else {
     send $reply;
@@ -281,7 +281,7 @@ else. Nested <code>if</code>s cover "and" and "or" for now.
 for later and aren't valid today.</li>
 <li><strong>A value is one or more pieces, joined,</strong> exactly as
 in <code>send</code>. A piece is a hex string, a text string, a name or
-a function call. So <code>$reply == "OK" [0d 0a]</code> compares
+a function call. So <code>$reply == "OK" hex [0d 0a]</code> compares
 <code>$reply</code> with the four bytes <code>4f 4b 0d 0a</code>.</li>
 <li><strong>Comparison is exact.</strong> Two values are equal if they
 have the same length and the same bytes. There are no masks, ranges or
@@ -299,10 +299,11 @@ input stopped. Such a value equals only its own word, whatever its
 bytes, and is never equal to bytes, so each test is unambiguous. The
 bytes that came with it are given by <code>call received($reply)</code>,
 described below.</li>
-<li><strong>Emptiness is <code>== []</code>.</strong> <code>[]</code> is
-the empty hex string, so <code>if $x == [] { ... }</code> asks whether
-<code>$x</code> is empty. No <code>empty</code> or <code>notempty</code>
-word is needed.</li>
+<li><strong>Emptiness is <code>== hex []</code>.</strong>
+<code>hex []</code> is the empty hex string, so
+<code>if $x == hex [] { ... }</code> asks whether <code>$x</code> is
+empty. No <code>empty</code> or <code>notempty</code> word is
+needed.</li>
 <li><strong>Scope.</strong> Each block of an <code>if</code> is a block
 like any other: a name bound inside it lives until the block ends.</li>
 <li><strong>Ordering is not defined.</strong> There is no
@@ -326,8 +327,8 @@ so nothing in a condition clashes with pattern syntax.</li>
 <h2 id="functions">Functions</h2>
 <p>A function computes a value from its arguments. It is called with the
 <code>call</code> statement:</p>
-<pre><code>$check = call crc16_ibm_3740([02] $body [03], be);
-send [02] $body [03] $check;
+<pre><code>$check = call crc16_ibm_3740([02] $body hex [03], be);
+send hex [02] $body hex [03] $check;
 
 $crc = expect .{2};
 $want = call crc32_iso_hdlc($frame, le);
@@ -345,7 +346,7 @@ call log_event(&quot;login&quot;);       # a call whose result isn&#39;t needed<
 middle of a value, a condition or a pattern; its result is used through
 the name it is bound to. So every value in a script is a name or a
 literal, and everything that computes or does something is a statement:
-<code>expect</code>, <code>match</code>, <code>expect_user</code>,
+<code>expect</code>, <code>match</code>, <code>expect_tty</code>,
 <code>env</code>, <code>config</code>, <code>pack</code>,
 <code>unpack</code> and <code>call</code>.</li>
 <li><strong>The function's name</strong> is a bare word after
@@ -454,20 +455,20 @@ signatures XTCE defines, so they are given to tcs-xtce, not put in this
 table.</p>
 <h3 id="printing-a-value-as-text">Printing a value as text</h3>
 <p>For now a value prints as hex bytes, as
-<code>[61 6c 69 63 65]</code>, as <a
+<code>hex [61 6c 69 63 65]</code>, as <a
 href="captures.md#printing">captures.md</a> describes. That is right for
 binary data, but a user name, a host name or an HTTP header is text, and
 should print as text. <code>text()</code> says to print a value that
 way:</p>
 <pre><code>println &quot;logged in as &quot; text($user);  # logged in as alice
-$status = expect &quot;HTTP/1.1 &quot; .{3} .{0,64}? [0d 0a];
+$status = expect &quot;HTTP/1.1 &quot; .{3} .{0,64}? hex [0d 0a];
 eprintln &quot;got: &quot; text($status);       # got: HTTP/1.1 404 Not Found</code></pre>
 <ul>
 <li><strong>It only says how to print.</strong> <code>text($x)</code> is
 allowed only among the things printed by <code>print</code>,
 <code>println</code>, <code>eprint</code> and <code>eprintln</code>, and
-in the prompts of <code>expect_user</code> and
-<code>expect_user_secret</code> (see <a
+in the prompts of <code>expect_tty</code> and
+<code>expect_tty_secret</code> (see <a
 href="script-options.md#asking-the-user">script-options.md</a>).
 Anywhere else, such as in <code>send</code>, a pattern, a condition or
 an assignment, it is a parse error. Those places already use a value's
@@ -499,7 +500,7 @@ to print in an error message, or what to look at to find out why. A
 value of kind <code>nomatch</code>, <code>timeout</code> or
 <code>eof</code> keeps them, and the built-in function
 <code>received</code> gives them:</p>
-<pre><code>$reply = expect &quot;OK&quot; [0d 0a];
+<pre><code>$reply = expect &quot;OK&quot; hex [0d 0a];
 if $reply == eof {
     $got = call received($reply);
     eprintln &quot;connection to host failed: &quot; text($got);
@@ -538,8 +539,8 @@ see <a href="script-options.md#config">script-options.md</a>.</p>
 read it as the number <code>0</code> followed by an unknown word, so
 this is a small lexer change.</li>
 </ul>
-<p>A hex string such as <code>[10 21]</code> is bytes, not a number, and
-stays so. Numbers aren't values: they can't be sent or compared.</p>
+<p>A hex string such as <code>hex [10 21]</code> is bytes, not a number,
+and stays so. Numbers aren't values: they can't be sent or compared.</p>
 <h2 id="crcs">CRCs</h2>
 <h3 id="the-model">The model</h3>
 <p>CRCs are described with the parameters XTCE uses: those of the
@@ -620,7 +621,7 @@ parameter named, and then calls it exactly as it would a preset:</p>
 }
 
 $check = call my_crc([02] $body, be);
-send [02] $body $check;</code></pre>
+send hex [02] $body $check;</code></pre>
 <ul>
 <li><strong>Every call is positional.</strong> A declared CRC takes the
 value and then the byte order, like a preset, so nothing marks it out at
@@ -887,7 +888,7 @@ neither takes anything from the namespace XTCE paths need.</li>
 </ul>
 <h2 id="settled-in-review">Settled in review</h2>
 <ul>
-<li>Emptiness is tested with <code>== []</code>; there is no
+<li>Emptiness is tested with <code>== hex []</code>; there is no
 <code>empty</code> or <code>notempty</code>.</li>
 <li>CRCs follow XTCE's model, with an extra parameter for the result's
 byte order.</li>

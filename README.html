@@ -190,13 +190,33 @@ href="https://github.com/vomlehn/expectb/issues">https://github.com/vomlehn/expe
 <ul>
 <li><strong>As a test tool,</strong> a script plays the other end of a
 protocol, and expectb exits with a failure status as soon as the
-software under test says something unexpected, which suits it to
-CI.</li>
+software under test says something unexpected, which suits it to CI.
+This makes expectb a tool for protocol verification: a script can check,
+exchange by exchange, that an implementation does what its protocol
+requires.</li>
 <li><strong>As a communications tool,</strong> the same scripts carry
 out canned exchanges, such as logging in, configuring a device or
 polling for a status. Through libexpectb, a Rust, C, C++ or Python
 program can run them as part of its own work, giving the scripts
 functions of its own to call.</li>
+</ul>
+<p>Two things make it suited to verifying protocols:</p>
+<ul>
+<li><strong>Bit-for-bit protocol definitions.</strong> A script can use
+an <a href="https://www.omg.org/spec/XTCE/">XTCE</a> document, which
+specifies each piece of a protocol bit for bit: every field's size,
+encoding, byte order and position, and the values that tell one message
+from another. The script then builds, matches and reads messages by
+their XTCE names instead of writing their bytes out by hand, and every
+name and value is checked against the document when the script is
+parsed. See <a href="docs/xtce.md">the XTCE design</a>.</li>
+<li><strong>Bit error injection,</strong> being added: a bit error rate,
+set with <code>config</code> separately for input and output, as a
+floating-point value. A datagram that would hold an error, judged by its
+whole size, is dropped, and on a stream bits are flipped with that
+probability. It shows how the software under test copes with a noisy
+link, where the protocol has no error detection or correction of its own
+to hide the errors.</li>
 </ul>
 <h2 id="documentation">Documentation</h2>
 <p><a href="docs/index.html">The documentation index</a> links to the

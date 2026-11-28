@@ -235,7 +235,15 @@
 </head>
 <body>
 <h1 id="design-xtce-types">Design: XTCE types</h1>
-<p>Status: proposed, for review. Nothing here is implemented yet.</p>
+<p>Status: largely implemented; <a
+href="#implementation">Implementation</a> says what is and isn't.</p>
+<p>XTCE specifies each piece of a protocol bit for bit: the size,
+encoding, byte order and position of every field, and the values that
+tell one message from another. That precision is what makes it the right
+description for expectb, a tool for protocol verification: a script that
+names an XTCE container sends and expects exactly the bits the protocol
+defines, and the document, not the script, is where they are written
+down.</p>
 <p>This builds on the XTCE notes of the <a
 href="matching.md#looking-ahead-xtce-and-captures">matching design</a>,
 on <a href="captures.md">captures and names</a>, on <a
@@ -430,13 +438,9 @@ then has <code>Temp</code>'s type until it is bound again.</li>
 parameter depend on its container, so they come from <code>pack</code>.
 A parameter of a binary type is the exception, and can be used as
 bytes.</li>
-<li><strong>Engineering and raw values.</strong> A parameter has a
-<em>raw</em> value, what is in the packet, such as a 12-bit sensor
-reading of 0 to 4095, and an <em>engineering</em> value, the raw value
-after the parameter's calibrator, such as 21.5 degrees C. A parameter's
-value is its engineering value. <code>raw ${/SC/Tlm/Temp}</code> is its
-raw value, as in <code>$r = raw ${Temp};</code>. Writing a raw value is
-described under <a href="#packing-structure-to-bytes">Packing</a>.</li>
+<li><strong>A parameter's value is as its encoding gives it,</strong>
+with no calibrator: see <a href="#no-calibrators">No
+calibrators</a>.</li>
 <li><strong>A parameter with no value.</strong> Reading a parameter that
 nothing has set, and that has no initial value in the XTCE, is an error
 when it happens, giving the line and the path.</li>
@@ -474,7 +478,7 @@ type:</p>
 </tr>
 <tr>
 <td>binary</td>
-<td>a hex string: <code>[de ad be ef]</code></td>
+<td>a hex string: <code>hex [de ad be ef]</code></td>
 </tr>
 <tr>
 <td>time</td>
@@ -527,7 +531,7 @@ with no I/O:</p>
     mode = &quot;SCIENCE&quot;;
     duration = 30;
 };
-send [7e] $frame [7e];</code></pre>
+send hex [7e] $frame hex [7e];</code></pre>
 <ul>
 <li><strong>Its value is bytes,</strong> the packed container, so it can
 be sent, matched or kept like any other.</li>
@@ -553,39 +557,16 @@ abstract one, is a parse error.</li>
 </ul>
 <p>Parameters can also be set outside a <code>pack</code>, with the same
 assignment as a name: <code>${/SC/Tlm/Temp} = 21.5;</code>.</p>
-<h3 id="raw-values">Raw values</h3>
-<p>Values given in a block or by assignment are engineering values, and
-the codec runs the calibrator backwards to get the raw value it packs. A
-test sometimes needs a raw value that no engineering value gives: one
-outside the valid range, to see that the other end rejects it, or one
-where the calibrator can't be run backwards, such as a spline that isn't
-monotonic. <code>raw</code> before the name gives the raw value
-instead:</p>
-<pre><code>$frame = pack ${HK} {
-    temp = 21.5;           # engineering: packs the raw value for 21.5
-    raw pressure = 4095;   # raw: packs 4095 as it is
-};
-raw ${Temp} = 0;</code></pre>
-<ul>
-<li><strong>A raw value is checked against its encoding only:</strong>
-it must fit the encoding's bits, so <code>4095</code> fits 12 bits and
-<code>4096</code> doesn't, but it needn't be in the parameter's valid
-range. That is the point of it.</li>
-<li><strong>Its literal is the raw type's,</strong> usually an integer,
-whatever the engineering type is.</li>
-<li><strong><code>raw</code> reads the same way:</strong>
-<code>raw ${Temp}</code>, written where a value goes, is the raw value,
-after a <code>raw ${Temp} = ...</code> or an <code>unpack</code>.
-<code>raw</code> is a keyword that goes before an XTCE name, on either
-side of <code>=</code>, not a function.</li>
-</ul>
-<p>The block isn't a function call, so the rule in conditions.md that
-calls never take named arguments still holds: names in a block, as in a
-CRC declaration, and positions in a call.</p>
+<h3 id="no-calibrators">No calibrators</h3>
+<p>A parameter's value is the value its encoding gives. XTCE
+calibrators, which turn raw values into engineering units, aren't
+needed, as expectb works at lower protocol layers, which don't exchange
+physical values, and a calibrated parameter is refused. So there is no
+<code>raw</code> keyword either.</p>
 <h2 id="unpacking-bytes-to-structure">Unpacking: bytes to structure</h2>
 <p><code>unpack</code> decodes bytes as a container and sets its
 parameters, with no I/O:</p>
-<pre><code>$raw = expect [7e] .{0,512}? [7e];
+<pre><code>$raw = expect hex [7e] .{0,512}? hex [7e];
 unpack ${/SC/Tlm/HK} $raw;
 println &quot;temperature &quot; ${/SC/Tlm/Temp};
 
@@ -624,11 +605,11 @@ the value.</strong></p></li>
 containers</h2>
 <p><code>match</code> over a value chooses which container some bytes
 are, and decodes them:</p>
-<pre><code>$raw = expect [7e] .{0,512}? [7e];
+<pre><code>$raw = expect hex [7e] .{0,512}? hex [7e];
 match $raw {
-    try ${/SC/Tlm/HK}  { println &quot;temperature &quot; ${/SC/Tlm/Temp}; }
-    try ${/SC/Tlm/Evt} { println &quot;event &quot; ${/SC/Tlm/EventId}; }
-    try [00 00]        { println &quot;keep-alive&quot;; }
+    try($_) ${/SC/Tlm/HK}  { println &quot;temperature &quot; ${/SC/Tlm/Temp}; }
+    try($_) ${/SC/Tlm/Evt} { println &quot;event &quot; ${/SC/Tlm/EventId}; }
+    try($_) hex [00 00]        { println &quot;keep-alive&quot;; }
     otherwise          { eprintln &quot;unknown packet &quot; $raw; }
 }</code></pre>
 <ul>
@@ -657,6 +638,9 @@ matched, or <code>nomatch</code> and the value. <code>timeout</code> and
 <code>eof</code> can't happen.</li>
 </ul>
 <h2 id="functions">Functions</h2>
+<p>Dropped in review: there are no two systems sharing an XTCE document
+with an expectb script for it to check, so there is no need for it. What
+follows is kept as the design, should that change.</p>
 <p>One built-in function, in the table of functions that <a
 href="conditions.md#where-functions-come-from">conditions.md</a>
 describes, and called with <code>call</code> like any other:</p>
@@ -702,14 +686,90 @@ known exactly then, since every size comes from the mission.</li>
 the rest. It isn't matching memory, so it doesn't count against
 <code>--max-match-memory</code>.</li>
 </ul>
+<h2 id="implementation">Implementation</h2>
+<p>Part of phase 1 is implemented, for a program that gives libexpectb
+its XTCE, as <code>test/ping-xtce</code> does: <code>${...}</code> names
+of parameters, read in expressions and set with
+<code>${...} = value;</code>, <code>pack</code> with a block, and
+<code>unpack</code>, bare and assigned. Beyond this design, a script's
+own name can have a container's type, as <a
+href="expressions.md#declaring-a-type-and-assigning">expressions.md</a>
+proposes for XTCE types:</p>
+<pre><code>$request: /ICMP/V4/EchoRequest = { SequenceNumber = $seq; Data = $d; };
+send $request;
+$reply: /ICMP/V4/EchoReply = expect within 1;
+if $reply != nomatch &amp;&amp; $reply.Data == $request.Data { ... }</code></pre>
+<ul>
+<li><strong>A block of fields builds one,</strong> as <code>pack</code>
+with a block does.</li>
+<li><strong>Any other value is checked</strong> to be the container, or
+one that restricts it, and is <code>nomatch</code>, with its bytes, if
+it isn't; checking sets no parameter's current value, as
+<code>unpack</code> does.</li>
+<li><strong><code>$v.Field</code> reads one field</strong> of the value,
+decoded by the field's type, as expressions.md proposes for
+aggregates.</li>
+<li><strong>The value is the container's bytes,</strong> sent and
+matched as any other.</li>
+<li><strong><code>${container}</code> in a pattern</strong> matches the
+container's bytes, as phase 2 below proposes for a container of fixed
+size: the bits the XTCE fixes, such as its restriction criteria's,
+exactly, and the others as any byte. An <code>expect</code> of a
+container's type with no pattern expects the container. An
+<code>Xtce</code> gives each byte's value and mask with
+<code>pattern()</code>; tcs-xtce's is found by packing the container
+with its free fields all zeros and then all ones.</li>
+</ul>
+<p>It differs from this design in these ways:</p>
+<ul>
+<li><strong>libexpectb doesn't read XTCE itself.</strong> Rather than
+taking a <code>Mission</code>, it takes an <code>Xtce</code>, a trait a
+program implements with an XTCE codec, so that libexpectb doesn't depend
+on tcs-xtce, whose run-time codec, tcs-xtce-dynamic, isn't on crates.io
+yet. A script is compiled with <code>compile_with_xtce()</code>, which
+looks its names up, and run with <code>Expectb::set_xtce()</code>.</li>
+<li><strong>The expectb command has no <code>-x</code> yet,</strong> for
+the same reason; it will once the codec is published.</li>
+<li><strong>Implemented besides:</strong> relative paths and
+<code>space_system</code>, as above; containers in a <code>try</code>'s
+pattern, whose capture then has the container's type, which tells
+containers apart in a <code>match</code>; enumerations, as their values,
+strings, as their bytes, and the members of aggregates and elements of
+arrays, named in the path or as fields, as <code>$v.Att.x</code> and
+<code>$v.Arr[2]</code>.</li>
+<li><strong>Printing a container's fields:</strong> a value of a
+container's type, printed on its own, shows its fields, as
+<code>EchoReply { Type: 0, Code: 0, ... }</code>.</li>
+<li><strong>Arrays and aggregates whole:</strong> an array of numbers of
+one type and a fixed size is an array value, read, set and given to a
+field whole, as <code>${/T/Arr} = [3, 4, 5];</code> and
+<code>{ Arr = $a; }</code>. An aggregate is set whole by its members, as
+<code>${/T/Att} = { x = 1; y = 2; };</code> or
+<code>{ Att = { x = 1; y = 2; }; }</code>, and printed whole, as
+<code>{ x: 1, y: 2 }</code>, but isn't otherwise a value, as expectb has
+no record type. Arrays of more than one dimension, of a size another
+value gives, or of anything but numbers aren't values whole.</li>
+<li><strong>From C, C++ and Python,</strong> as from Rust: the program
+gives the document's text, which the crate <code>libexpectb/xtce</code>
+reads and resolves with tcs-xtce, and the result is given to the script
+parser. Giving none says the script has no XTCE, and any
+<code>${...}</code> in it is an error.</li>
+<li><strong>Not yet:</strong> <code>match</code> over a value already
+read (<code>match $raw { ... }</code>).</li>
+<li><strong>Not needed:</strong> calibrators, and so <code>raw</code>,
+as expectb works at lower protocol layers, which don't exchange physical
+values; a calibrated parameter is refused.</li>
+<li><strong>Dropped:</strong> <code>xtce_digest()</code>, as there are
+no two systems sharing an XTCE document with an expectb script for it to
+check.</li>
+</ul>
 <h2 id="phases">Phases</h2>
 <ol type="1">
 <li><strong>Framed packets.</strong> <code>-x</code>,
 <code>Mission</code>, names, typed values and literals,
 <code>pack</code>, <code>unpack</code>, <code>match</code> over a value,
-comparing, printing, <code>raw</code> and <code>xtce_digest()</code>.
-Packets are found by framing, with <code>expect</code>, which covers
-datagrams and framed streams.</li>
+comparing, printing. Packets are found by framing, with
+<code>expect</code>, which covers datagrams and framed streams.</li>
 <li><strong>Unframed streams.</strong>
 <code>expect ${/SC/Tlm/HK};</code>, which matches a container as it
 arrives, as shorthand for <code>expect</code> then <code>unpack</code>.
@@ -729,9 +789,8 @@ it is read, before the script is parsed, with the construct and its
 line.</p>
 <h2 id="lexing-and-parsing">Lexing and parsing</h2>
 <ul>
-<li><code>pack</code>, <code>unpack</code>, <code>space_system</code>
-and <code>raw</code> become keywords, and <code>xtce_digest</code> a
-built-in function.</li>
+<li><code>pack</code>, <code>unpack</code> and <code>space_system</code>
+become keywords.</li>
 <li><code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code> and
 <code>&gt;=</code> become tokens. <code>&lt;</code> and
 <code>&gt;</code> were reserved for this.</li>
@@ -745,9 +804,10 @@ and <code>0x</code> hex as for CRC declarations.</li>
 </ul>
 <h2 id="settled-in-review">Settled in review</h2>
 <ul>
-<li>Values a script gives are engineering values, and <code>raw</code>
-before a name gives a raw value, which is checked only against its
-encoding.</li>
+<li>Calibrators, and so <code>raw</code>, aren't needed, as expectb
+works at lower protocol layers, which don't exchange physical values,
+and that is expected to hold for the foreseeable future; a calibrated
+parameter is refused.</li>
 <li>XTCE memory has an optional limit, <code>--max-xtce-memory</code>,
 whose default is no limit. <code>report</code> gives no limit and a
 report of what is used.</li>
@@ -758,9 +818,8 @@ bare.</li>
 <li>A failed <code>unpack</code> gives <code>nomatch</code> when it is
 assigned, as <code>expect</code> and <code>match</code> do, and exits
 when it is bare.</li>
-<li><code>raw</code> goes before an XTCE name, to read or to write a raw
-value. It is a keyword, not a function, since functions are called with
-<code>call</code>.</li>
+<li><code>xtce_digest()</code> is dropped: there are no two systems
+sharing an XTCE document with an expectb script for it to check.</li>
 </ul>
 </body>
 </html>

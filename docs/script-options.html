@@ -174,7 +174,11 @@ outside the script</h1>
 <p>Status: implemented, as expectb(1) describes. <code>ask_user</code>
 and <code>ask_user_secret</code> were renamed <code>expect_user</code>
 and <code>expect_user_secret</code>, after expect(1)'s commands, and
-<code>--ask-user-max</code> <code>--expect-user-max</code>.</p>
+<code>--ask-user-max</code> <code>--expect-user-max</code>; then, since
+they use the terminal, <code>expect_tty</code> and
+<code>expect_tty_secret</code>, as expect(1)'s <code>expect_tty</code>,
+with <code>--expect-tty-max</code>, and <code>send_user</code>
+<code>send_tty</code>.</p>
 <p>This builds on the <a href="captures.md">captures design</a>, which
 introduces names and values, and the <a href="conditions.md">conditions
 design</a>, which introduces functions. How these statements work, as a
@@ -220,12 +224,12 @@ bound to a name, as <code>$reply = expect ...;</code> binds a match:</p>
 <td>an environment variable</td>
 </tr>
 <tr>
-<td><code>expect_user ["prompt"]</code></td>
+<td><code>expect_tty ["prompt"]</code></td>
 <td>a line typed at the terminal, after a prompt, which may be left
 out</td>
 </tr>
 <tr>
-<td><code>expect_user_secret ["prompt"]</code></td>
+<td><code>expect_tty_secret ["prompt"]</code></td>
 <td>the same, with echo off</td>
 </tr>
 <tr>
@@ -238,7 +242,7 @@ out</td>
 the command line with <code>--var name=value</code> or by a program
 through libexpectb's variable list. Each holds a value of the same kinds
 a name the script binds itself holds, and is bound in a block around the
-script's own, so the script may bind the name again, overriding it;
+script's own, so the script may set the name again, changing it;
 <code>--overrides</code>, or the parse options, can make that a warning
 or an error. There are no positional script arguments like expect(1)'s
 <code>argv</code>: the arguments after the script name name the I/O
@@ -255,9 +259,9 @@ $prompt = pattern ( &quot;%&quot; | &quot;#&quot; | &quot;$&quot; ) &quot; &quot
 
 loop {
     $r = match {
-        try .*? &quot;Password:&quot; { send $password &quot;\r&quot;; }
-        try .*? &quot;incorrect&quot; { exit failure; }
-        try .*? $prompt { break; }
+        try($_) .*? &quot;Password:&quot; { send $password &quot;\r&quot;; }
+        try($_) .*? &quot;incorrect&quot; { exit failure; }
+        try($_) .*? $prompt { break; }
     }
     if $r == timeout {
         eprintln &quot;connection to &quot; text($host) &quot; timed out&quot;;
@@ -266,7 +270,7 @@ loop {
 }</code></pre>
 <pre><code>RLOGIN_PASSWORD=... expectb rlogin.expectb socket:inet,stream,tcp host:513</code></pre>
 <p>Or it can ask, with
-<code>$password = expect_user_secret "Password: ";</code>.</p>
+<code>$password = expect_tty_secret "Password: ";</code>.</p>
 <h2 id="the-environment">The environment</h2>
 <p><code>env</code> gives the value of an environment variable:</p>
 <pre><code>$home = env &quot;HOME&quot;;
@@ -297,7 +301,7 @@ at the other end:</p>
 <pre><code>config timeout = 30;                 # a slow step ahead
 config max_retries = none;
 $host = config peer_host;            # read only
-expect_user_secret &quot;password on &quot; text($host) &quot;: &quot;;</code></pre>
+expect_tty_secret &quot;password on &quot; text($host) &quot;: &quot;;</code></pre>
 <table>
 <thead>
 <tr>
@@ -323,10 +327,10 @@ expect_user_secret &quot;password on &quot; text($host) &quot;: &quot;;</code></
 <tr>
 <td><code>log_user</code></td>
 <td>yes</td>
-<td><code>1</code> to copy everything read from the I/O object to
+<td><code>true</code> to copy everything read from the I/O object to
 standard output as it arrives, as expect(1)'s <code>log_user</code>
-does, or <code>0</code></td>
-<td><code>1</code>, as in expect(1)</td>
+does, or <code>false</code></td>
+<td><code>true</code>, as in expect(1)</td>
 </tr>
 <tr>
 <td><code>read_size</code></td>
@@ -341,10 +345,10 @@ does, or <code>0</code></td>
 <td><code>--max-match-memory</code></td>
 </tr>
 <tr>
-<td><code>expect_user_max</code></td>
+<td><code>expect_tty_max</code></td>
 <td>no</td>
 <td>bytes, or <code>none</code></td>
-<td><code>--expect-user-max</code></td>
+<td><code>--expect-tty-max</code></td>
 </tr>
 <tr>
 <td><code>peer_host</code></td>
@@ -416,13 +420,13 @@ each with its own line in the table.</p></li>
 with no <code>config</code> runs as it does now.</p>
 <h2 id="asking-the-user">Asking the user</h2>
 <p>Two statements ask the person at the terminal for a value:</p>
-<pre><code>$user = expect_user &quot;User name: &quot;;
-$password = expect_user_secret &quot;Password: &quot;;</code></pre>
+<pre><code>$user = expect_tty &quot;User name: &quot;;
+$password = expect_tty_secret &quot;Password: &quot;;</code></pre>
 <ul>
-<li><strong><code>expect_user</code></strong> prints its prompt, reads
+<li><strong><code>expect_tty</code></strong> prints its prompt, reads
 one line, and binds the name to that line without its newline. What the
 user types is echoed as usual.</li>
-<li><strong><code>expect_user_secret</code></strong> does the same with
+<li><strong><code>expect_tty_secret</code></strong> does the same with
 echo turned off, then prints a newline, since the user's Enter wasn't
 echoed. That is all it does differently: its value is an ordinary value,
 shown like any other in <code>-v</code> and <code>-d</code> traces and
@@ -461,22 +465,22 @@ storage is allocated with everything else, and running the script
 allocates nothing for it. Long values count against
 <code>--max-match-memory</code> when they are used in patterns, the same
 way literals do.</p>
-<p>A line read by <code>expect_user</code> or
-<code>expect_user_secret</code> isn't known until the statement runs. By
-default it may be any length, as <code>expect_user</code> reads a line
-of any length in expect(1):</p>
+<p>A line read by <code>expect_tty</code> or
+<code>expect_tty_secret</code> isn't known until the statement runs. By
+default it may be any length, as <code>expect_tty</code> reads a line of
+any length in expect(1):</p>
 <ul>
 <li><strong>With no maximum,</strong> the line's storage starts small
 and grows as the line is read, so it is memory allocated while the
-script runs, as for a capture marked <code>unbounded</code> in <a
-href="captures.md#captures-that-may-grow-without-limit">captures.md</a>.
+script runs, as for a capture with <code>max unbounded</code> in <a
+href="captures.md#captures-of-a-pattern-with-no-longest-match">captures.md</a>.
 Under <code>--mem-alloc=parsing-only</code>, a script that asks is
 refused before it runs, giving the line of the first ask, and the error
-suggests <code>--expect-user-max</code>.</li>
-<li><strong><code>--expect-user-max=n</code></strong> sets the longest
-line <code>expect_user</code> and <code>expect_user_secret</code> take,
-in bytes, with <code>K</code> and <code>M</code> suffixes as for
-<code>--max-match-memory</code>. <code>--expect-user-max=none</code>
+suggests <code>--expect-tty-max</code>.</li>
+<li><strong><code>--expect-tty-max=n</code></strong> sets the longest
+line <code>expect_tty</code> and <code>expect_tty_secret</code> take, in
+bytes, with <code>K</code> and <code>M</code> suffixes as for
+<code>--max-match-memory</code>. <code>--expect-tty-max=none</code>
 gives no maximum, the same as leaving the option out, as
 <code>-t none</code> and <code>-r none</code> do for their limits. The
 storage is then allocated with everything else, so asking allocates
@@ -487,7 +491,7 @@ read, with the line of the ask and the maximum.</li>
 <code>Option</code>, with <code>None</code> for no maximum.</li>
 </ul>
 <h2 id="lexing-and-parsing">Lexing and parsing</h2>
-<p><code>expect_user</code>, <code>expect_user_secret</code>,
+<p><code>expect_tty</code>, <code>expect_tty_secret</code>,
 <code>env</code>, <code>config</code> and <code>none</code> become
 keywords. Each of the first four starts a statement whose value is bound
 with <code>$name =</code>; <code>config</code> also starts a statement
@@ -506,27 +510,27 @@ out.</li>
 <h2 id="settled-in-review">Settled in review</h2>
 <ul>
 <li>Values come from outside the script through statements:
-<code>env</code>, which only reads, <code>expect_user</code> and
-<code>expect_user_secret</code>, and <code>config</code>, which also
-sets expectb's own settings. A setting lasts until the end of the run,
-or until it is set again.</li>
+<code>env</code>, which only reads, <code>expect_tty</code> and
+<code>expect_tty_secret</code>, and <code>config</code>, which also sets
+expectb's own settings. A setting lasts until the end of the run, or
+until it is set again.</li>
 <li>There are no script options: no <code>option</code> declarations and
 no <code>--set</code> on the command line.</li>
 <li><code>env</code> of an unset variable is an error, reported when the
 script is parsed.</li>
-<li>A line read by <code>expect_user</code> or
-<code>expect_user_secret</code> may be any length, which allocates while
-the script runs. <code>--expect-user-max=n</code> sets a maximum, so the
+<li>A line read by <code>expect_tty</code> or
+<code>expect_tty_secret</code> may be any length, which allocates while
+the script runs. <code>--expect-tty-max=n</code> sets a maximum, so the
 storage is allocated before the script runs, and
-<code>--expect-user-max=none</code> gives no maximum, the default.</li>
-<li><code>expect_user</code> and <code>expect_user_secret</code> read
+<code>--expect-tty-max=none</code> gives no maximum, the default.</li>
+<li><code>expect_tty</code> and <code>expect_tty_secret</code> read
 <code>/dev/tty</code>, not standard input. Neither takes a pattern: what
 was typed is checked, if at all, with <code>if</code> or
 <code>match</code> over the value.</li>
 <li>Settings are changed only by the <code>config</code> statement. A
 command can't be given settings of its own.</li>
 <li>Nothing is kept secret, as in expect(1):
-<code>expect_user_secret</code> only turns echo off while the line is
+<code>expect_tty_secret</code> only turns echo off while the line is
 typed, and its value, like one from <code>env</code>, is shown wherever
 expectb shows values. There is no <code>env_secret</code> and no
 <code>secret</code> marker.</li>
