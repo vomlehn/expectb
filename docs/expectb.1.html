@@ -181,7 +181,9 @@
       &#x2018;<code class="Li">M</code>&#x2019;, or is
       <code class="Cm">unbounded</code>, to keep everything. The default is
       2000, as in <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>. A command
-      that gives its own <code class="Ic">max</code> keeps to that instead.</dd>
+      that gives its own <code class="Ic">max</code> keeps to that instead, and
+      <code class="Ic">config match_max</code> changes it as the script
+    runs.</dd>
   <dt id="max-match-memory"><a class="permalink" href="#max-match-memory"><code class="Fl">--max-match-memory</code></a>=<var class="Ar">size</var></dt>
   <dd>The most memory, in bytes, that the <code class="Ic">expect</code> and
       <code class="Ic">match</code> commands may use for matching.
@@ -562,6 +564,7 @@ command          ::= name [ &quot;:&quot; decl-type ] &quot;=&quot; source
                    | &quot;break&quot; [ item+ ] &quot;;&quot;
                    | ( call-expr | &quot;memory&quot; | unpack-expr ) &quot;;&quot;
                    | &quot;config&quot; config-name &quot;=&quot; config-value+ &quot;;&quot;
+                   | &quot;config&quot; config-name &quot;=&quot; &quot;{&quot; config-member* &quot;}&quot; &quot;;&quot;
                    | &quot;crc&quot; word &quot;{&quot; crc-param* &quot;}&quot;
                    | &quot;exit&quot; ( &quot;success&quot; | &quot;failure&quot; | number ) &quot;;&quot;
                    | &quot;exit&quot; &quot;-&quot; number &quot;;&quot;
@@ -569,9 +572,10 @@ command          ::= name [ &quot;:&quot; decl-type ] &quot;=&quot; source
                    | &quot;expect&quot; match-opt* expect-expr &quot;;&quot;
                    | ( &quot;expect_before&quot; | &quot;expect_after&quot; ) &quot;{&quot; extra-clause* &quot;}&quot;
                    | &quot;if&quot; item+ block [ else-part ]
-                   | &quot;loop&quot; &quot;{&quot; command* &quot;}&quot;
+                   | ( &quot;loop&quot; | &quot;on_exit&quot; ) &quot;{&quot; command* &quot;}&quot;
                    | &quot;match&quot; match-opt* &quot;{&quot; try-clause+ match-end* &quot;}&quot;
-                   | ( &quot;print&quot; | &quot;println&quot; | &quot;eprint&quot; | &quot;eprintln&quot; | &quot;send_tty&quot; | &quot;send&quot; | &quot;sleep&quot; ) item+ &quot;;&quot;
+                   | ( &quot;print&quot; | &quot;println&quot; | &quot;eprint&quot; | &quot;eprintln&quot; | &quot;send_tty&quot; | &quot;send_log&quot; | &quot;send&quot; | &quot;sleep&quot; ) item+ &quot;;&quot;
+                   | &quot;send&quot; word item+ &quot;;&quot;
                    | &quot;control&quot; &quot;io&quot; word ( &quot;|&quot; word )* ( word | &quot;break&quot; ) control-argument* &quot;;&quot;
                    | xtce-name &quot;=&quot; item+ &quot;;&quot;
                    | xtce-name &quot;=&quot; &quot;{&quot; pack-entry* &quot;}&quot; &quot;;&quot;
@@ -592,7 +596,7 @@ source           ::= item+ &quot;;&quot;
                    | &quot;loop&quot; block
                    | &quot;env&quot; string &quot;;&quot;
                    | ( &quot;expect_tty&quot; | &quot;expect_tty_secret&quot; ) [ max-opt ] [ item+ ] &quot;;&quot;
-                   | &quot;config&quot; config-name &quot;;&quot;
+                   | &quot;config&quot; config-name [ &quot;.&quot; word ] &quot;;&quot;
                    | &quot;pattern&quot; expect-expr &quot;;&quot;
                    | &quot;pack&quot; xtce-name [ &quot;{&quot; pack-entry* &quot;}&quot; ] &quot;;&quot;
                    | &quot;{&quot; pack-entry* &quot;}&quot; &quot;;&quot;
@@ -615,7 +619,7 @@ bracket-body     ::= [ item+ ( &quot;,&quot; item+ )* [ &quot;,&quot; ] ]
 crc-param        ::= word ( based-number | number | &quot;true&quot; | &quot;false&quot; ) &quot;;&quot;
 max-opt          ::= &quot;max&quot; ( number | &quot;unbounded&quot; )
                    | &quot;max&quot; &quot;(&quot; item+ &quot;)&quot;
-match-opt        ::= max-opt | &quot;peek&quot;
+match-opt        ::= max-opt | &quot;peek&quot; | word
                    | &quot;within&quot; number
                    | &quot;within&quot; &quot;(&quot; item+ &quot;)&quot;
 expect-expr      ::= quantified* [ ( &quot;|&quot; quantified* )+ ]
@@ -635,6 +639,8 @@ try-clause       ::= &quot;try&quot; bound-name expect-expr &quot;{&quot; comman
 control-argument ::= [ &quot;-&quot; ] number
                    | word | string
                    | ( &quot;hex&quot; | &quot;dec&quot; | &quot;bin&quot; ) &quot;[&quot; digits* &quot;]&quot;
+config-member    ::= word &quot;=&quot; config-number &quot;;&quot;
+config-number    ::= [ &quot;-&quot; ] number
 config-name      ::= word | &quot;timeout&quot;
 config-value     ::= [ &quot;-&quot; ] number
                    | &quot;none&quot; | &quot;true&quot; | &quot;false&quot; | string
@@ -681,13 +687,20 @@ comment          ::= &quot;#&quot; to end of line</pre>
       [02] $body hex [03];</code>&#x2019;, each number in its type's byte order;
       see <a class="Sx" href="#Expressions">Expressions</a>. A name whose value
       isn't bytes, such as one holding <code class="Cm">timeout</code>, is an
-      error when the command runs.
+      error when the command runs.</dd>
+  <dt><code class="Ic">send slow</code> <var class="Ar">value</var>;</dt>
+  <dd>send it a few bytes at a time, with a pause between, as
+      <code class="Cm">config slow</code> says, as
       <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
-      <code class="Ic">send</code> <code class="Fl">-s</code> and
-      <code class="Fl">-h</code>, which pace what is sent, have no counterpart
-      yet; they are to come as <code class="Ic">send slow</code> and
-      <code class="Ic">send human</code>, taking a value of several elements
-      once XTCE values give them.</dd>
+      <code class="Ic">send</code> <code class="Fl">-s</code> does with
+      <var class="Va">send_slow</var>.</dd>
+  <dt><code class="Ic">send human</code> <var class="Ar">value</var>;</dt>
+  <dd>send it like a person typing, as <code class="Cm">config human</code>
+      says, as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+      <code class="Ic">send</code> <code class="Fl">-h</code> does with
+      <var class="Va">send_human</var>: each pause is drawn at random around an
+      average, a longer one after a space. It is an error for either to run
+      before its setting is made.</dd>
   <dt id="control"><a class="permalink" href="#control"><code class="Ic">control
     io</code></a> <var class="Ar">type</var>[|<var class="Ar">type ...</var>]
     <var class="Ar">action</var> [<var class="Ar">arg ...</var>];</dt>
@@ -721,9 +734,9 @@ comment          ::= &quot;#&quot; to end of line</pre>
   </dd>
   <dt id="expect"><a class="permalink" href="#expect"><code class="Ic">expect</code></a>
     [<code class="Ic">within</code> <var class="Ar">seconds</var>]
-    [<code class="Ic">peek</code>] [<code class="Ic">max</code>
-    <var class="Ar">bytes</var> | <code class="Ic">unbounded</code>]
-    <var class="Ar">pattern</var>;</dt>
+    [<code class="Ic">peek</code>] [<code class="Ic">anycase</code>]
+    [<code class="Ic">max</code> <var class="Ar">bytes</var> |
+    <code class="Ic">unbounded</code>] <var class="Ar">pattern</var>;</dt>
   <dd>Wait for input that matches <var class="Ar">pattern</var> and consume it;
       see <a class="Sx" href="#MATCHING">MATCHING</a>. If the input doesn't
       match, or doesn't arrive before the command is cut short,
@@ -736,8 +749,11 @@ comment          ::= &quot;#&quot; to end of line</pre>
         <code class="Li">within (2 * 60)</code>, is the timeout for this command
         alone, in place of <code class="Cm">config timeout</code>, as
         <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
-        <code class="Fl">-timeout</code> is. <code class="Ic">peek</code> leaves
-        what matched unconsumed, so the next command sees it again, as
+        <code class="Fl">-timeout</code> is. <code class="Ic">anycase</code>
+        matches letters in either case, for this command alone, as
+        <code class="Cm">config anycase</code> does for every command.
+        <code class="Ic">peek</code> leaves what matched unconsumed, so the next
+        command sees it again, as
         <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
         <code class="Fl">-notransfer</code> does, but gives back only the match
         itself, not what was skipped before it, which is consumed; when nothing
@@ -865,6 +881,18 @@ comment          ::= &quot;#&quot; to end of line</pre>
       0</code> is success, and <code class="Ic">exit</code> with any other whole
       number failure; the status <code class="Nm">expectb</code> exits with is
       the system's for success or failure, not <var class="Ar">n</var>.</dd>
+  <dt id="on_exit"><a class="permalink" href="#on_exit"><code class="Ic">on_exit</code></a>
+    <span class="No">{</span> <var class="Ar">commands</var>
+    <span class="No">}</span></dt>
+  <dd>Give the commands to run when the script ends, as
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+      <code class="Ic">exit</code> <code class="Fl">-onexit</code> does: whether
+      it runs to its end, leaves it with <code class="Ic">break</code>, exits,
+      or fails. Running <code class="Ic">on_exit</code> records them, in place
+      of those an earlier <code class="Ic">on_exit</code> recorded, and they run
+      once. An <code class="Ic">exit</code> among them gives the script's
+      status; if the script failed, the failure stays its error. They run before
+      <code class="Fl">--interact</code> hands the I/O object over.</dd>
   <dt id="print"><a class="permalink" href="#print"><code class="Ic">print</code></a>
     <var class="Ar">string ...</var>;</dt>
   <dd>Print the text strings on standard output, joined together. A lone
@@ -927,19 +955,83 @@ comment          ::= &quot;#&quot; to end of line</pre>
           <code class="Cm">false</code> not to. It starts as
           <code class="Cm">true</code>; <code class="Cm">stdio</code> starts it
           as <code class="Cm">false</code>;</dd>
-      <dt id="nocase"><a class="permalink" href="#nocase"><code class="Cm">nocase</code></a></dt>
+      <dt id="anycase"><a class="permalink" href="#anycase"><code class="Cm">anycase</code></a></dt>
       <dd><a class="permalink" href="#true~3"><code class="Cm" id="true~3">true</code></a>
-          to match upper case letters in the input as if they were lower case,
-          as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
-          <code class="Fl">-nocase</code> does, or
-          <code class="Cm">false</code>; patterns are unaffected, so a pattern
-          written in lower case matches either;</dd>
-      <dt id="log_file"><a class="permalink" href="#log_file"><code class="Cm">log_file</code></a></dt>
-      <dd>a file name, to append the conversation to that file, as
+          for letters to match in either case in every
+          <code class="Ic">expect</code> and <code class="Ic">match</code> after
+          it, a letter of the input matching the pattern's whether it is written
+          in upper or lower case, so that
+          &#x2018;<code class="Li">&quot;Password:&quot;</code>&#x2019; matches
+          &#x2018;<code class="Li">PASSWORD:</code>&#x2019;, or
+          <code class="Cm">false</code>; only the letters A to Z change case,
+          however a pattern writes them, so &#x2018;<code class="Li">hex
+          [41]</code>&#x2019; matches &#x2018;<code class="Li">a</code>&#x2019;
+          too, but &#x2018;<code class="Li">hex [5b]</code>&#x2019;,
+          &#x2018;<code class="Li">[</code>&#x2019;, doesn't match
+          &#x2018;<code class="Li">{</code>&#x2019;.
           <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
-          <code class="Ic">log_file</code> does: what is read, and what
-          <code class="Ic">print</code> and <code class="Ic">println</code>
-          print; or <code class="Cm">none</code> to stop.</dd>
+          <code class="Fl">-nocase</code> does as much in one direction only,
+          the input as if lower case. <code class="Ic">anycase</code> among an
+          <code class="Ic">expect</code> or <code class="Ic">match</code>
+          command's options does it for that command alone;</dd>
+      <dt id="log_file"><a class="permalink" href="#log_file"><code class="Cm">log_file</code></a></dt>
+      <dd>a file name, to log the conversation to that file, as
+          <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+          <code class="Ic">log_file</code> does: what is read, while
+          <code class="Cm">log_user</code> shows it, and what
+          <code class="Ic">print</code>, <code class="Ic">println</code> and
+          <code class="Ic">send_log</code> print; or
+          <code class="Cm">none</code> to stop.</dd>
+      <dt id="log_append"><a class="permalink" href="#log_append"><code class="Cm">log_append</code></a></dt>
+      <dd><a class="permalink" href="#true~4"><code class="Cm" id="true~4">true</code></a>,
+          the default, for <code class="Cm">log_file</code> to append to the
+          file it opens, or <code class="Cm">false</code> to empty it first, as
+          <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+          <code class="Ic">log_file</code> <code class="Fl">-noappend</code>
+          does; it applies to the next <code class="Cm">log_file</code> that
+          opens a file.</dd>
+      <dt id="log_all"><a class="permalink" href="#log_all"><code class="Cm">log_all</code></a></dt>
+      <dd><a class="permalink" href="#true~5"><code class="Cm" id="true~5">true</code></a>
+          to log what is read even while <code class="Cm">log_user</code> is
+          off, as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+          <code class="Ic">log_file</code> <code class="Fl">-a</code> does, or
+          <code class="Cm">false</code>, the default.</dd>
+      <dt id="match_max"><a class="permalink" href="#match_max"><code class="Cm">match_max</code></a></dt>
+      <dd>the most an <code class="Ic">expect</code> or
+          <code class="Ic">match</code> that gives no
+          <code class="Ic">max</code> of its own keeps of what came, as a whole
+          number of bytes, as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+          <code class="Ic">match_max</code> does, or
+          <code class="Cm">none</code> for no limit; it starts as
+          <code class="Fl">--match-max</code> gives it. Memory is sized before
+          the run for the largest that any <code class="Ic">config
+          match_max</code> in the script sets.</dd>
+      <dt id="slow"><a class="permalink" href="#slow"><code class="Cm">slow</code></a></dt>
+      <dd>how <code class="Ic">send slow</code> paces what it sends, an
+          aggregate set by its members as an XTCE aggregate is, as in
+          <code class="Li">config slow = { Bytes = 10; Seconds = 0.5; };</code>:
+          <code class="Cm">Bytes</code>, a whole number, the bytes sent at a
+          time, and <code class="Cm">Seconds</code>, the pause between
+        them.</dd>
+      <dt id="human"><a class="permalink" href="#human"><code class="Cm">human</code></a></dt>
+      <dd>how <code class="Ic">send human</code> paces what it sends, an
+          aggregate in the same way, as in <code class="Li">config human = {
+          Average = 0.1; WordAverage = 0.3; Variability = 1; Min = 0.05; Max =
+          2; };</code>: <code class="Cm">Average</code>, the average pause
+          between characters, in seconds; <code class="Cm">WordAverage</code>,
+          the average pause after a space; <code class="Cm">Variability</code>,
+          how variable the pauses are, 0.1 very and 10 hardly at all;
+          <code class="Cm">Min</code> and <code class="Cm">Max</code>, the
+          shortest and longest pause. These are
+          <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+          <var class="Va">send_slow</var> and <var class="Va">send_human</var>,
+          with their elements named; the types are the XTCE aggregate types
+          <code class="Li">SlowType</code> and <code class="Li">HumanType</code>
+          of the document <span class="Pa">xtce/expectb.xtce</span> in
+          libexpectb's source, but no XTCE document is needed to set them. Every
+          member must be given. A member is read back on its own, as
+          <code class="Li">$a = config human.Average;</code>, which is
+          <code class="Cm">none</code> until the setting is made.</dd>
       <dt id="input_ber"><a class="permalink" href="#input_ber"><code class="Cm">input_ber</code></a></dt>
       <dd>a bit error rate, the chance that any one bit is wrong, from 0, the
           default, for none, to 1, as <code class="Li">1e-6</code>, injected
@@ -991,6 +1083,13 @@ comment          ::= &quot;#&quot; to end of line</pre>
       <code class="Ic">send_tty</code> does, so that it reaches the user
       whatever standard output is; if there is no terminal, on standard
     error.</dd>
+  <dt id="send_log"><a class="permalink" href="#send_log"><code class="Ic">send_log</code></a>
+    <var class="Ar">text ...</var>;</dt>
+  <dd>Like <code class="Ic">print</code>, but to the log file
+      <code class="Cm">log_file</code> names alone, as
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+      <code class="Ic">send_log</code> does; with no log file, it writes
+      nothing.</dd>
   <dt id="if"><a class="permalink" href="#if"><code class="Ic">if</code></a>
     <var class="Ar">condition</var> <span class="No">{</span>
     <var class="Ar">commands</var> <span class="No">}</span>

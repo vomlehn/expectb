@@ -437,7 +437,7 @@ It differs from this design in these ways:
 - **libexpectb doesn't read XTCE itself.** Rather than taking a
   `Mission`, it takes an `Xtce`, a trait a program implements with an
   XTCE codec, so that libexpectb doesn't depend on tcs-xtce, whose
-  run-time codec, tcs-xtce-dynamic, isn't on crates.io yet. A script is
+  run-time codec, tcs-dynxtce, isn't on crates.io yet. A script is
   compiled with `compile_with_xtce()`, which looks its names up, and run
   with `Expectb::set_xtce()`.
 - **The expectb command has no `-x` yet,** for the same reason; it will

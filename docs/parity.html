@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>expectb: parity with expect(1)</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<h1 id="parity-with-expect1">Parity with expect(1)</h1>
+<p>Status: an audit of expectb against expect(1) 5.45.4, as of November
+2026, for choosing what to do next. Matching expect(1) is expectb's
+first goal, so each gap here is a candidate, unless it is listed as a
+deliberate difference.</p>
+<p>The marks are: <strong>Yes</strong>, expectb has it;
+<strong>Partly</strong>, it has some of it; <strong>No</strong>, it
+hasn't; <strong>Different</strong>, it differs on purpose.</p>
+<h2 id="commands">Commands</h2>
+<table>
+<thead>
+<tr>
+<th>expect(1)</th>
+<th>expectb</th>
+<th>Mark</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>expect</code> with patterns and bodies</td>
+<td><code>expect</code> and <code>match { try ... }</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>-timeout</code></td>
+<td><code>within</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>-notransfer</code></td>
+<td><code>peek</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>-nocase</code></td>
+<td><code>config anycase</code>, and <code>anycase</code> on one
+<code>expect</code> or <code>match</code>, in both directions</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>-re</code>, <code>-gl</code>, <code>-ex</code></td>
+<td>one pattern language, grep-like, over bytes</td>
+<td>Different</td>
+</tr>
+<tr>
+<td><code>-indices</code>, <code>$expect_out(0,string)</code></td>
+<td>captures, <code>try($x)</code>, <code>$x = expect ...</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>$expect_out(1,string)</code> and other groups</td>
+<td>none: structure comes from XTCE</td>
+<td>Different</td>
+</tr>
+<tr>
+<td><code>$expect_out(buffer)</code></td>
+<td><code>received()</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>timeout</code>, <code>eof</code>, <code>default</code></td>
+<td><code>timeout</code>, <code>eof</code>, <code>otherwise</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>full_buffer</code></td>
+<td><code>max</code>, and <code>truncated()</code>; no pattern for
+it</td>
+<td>Partly</td>
+</tr>
+<tr>
+<td><code>null</code> pattern, <code>remove_nulls</code></td>
+<td>bytes are kept, and <code>hex [00]</code> matches a NUL</td>
+<td>Different</td>
+</tr>
+<tr>
+<td><code>exp_continue</code>, <code>-continue_timer</code></td>
+<td><code>expect continue</code>,
+<code>config continue_timer</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>expect_before</code>, <code>expect_after</code></td>
+<td>the same</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>expect_background</code></td>
+<td></td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>expect_user</code></td>
+<td><code>expect_tty</code>, which reads a line, not patterns</td>
+<td>Partly</td>
+</tr>
+<tr>
+<td><code>expect_tty</code></td>
+<td><code>expect_tty</code>, <code>expect_tty_secret</code>, reading a
+line</td>
+<td>Partly</td>
+</tr>
+<tr>
+<td><code>send</code></td>
+<td><code>send</code>, over bytes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>send -s</code>, <code>send_slow</code></td>
+<td><code>send slow</code>, with
+<code>config slow = { Bytes = ...; Seconds = ...; };</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>send -h</code>, <code>send_human</code></td>
+<td><code>send human</code>, with
+<code>config human = { Average = ...; ... };</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>send -break</code></td>
+<td><code>control io tty break;</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>send -null</code></td>
+<td><code>send hex [00];</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>send -i</code></td>
+<td>one I/O object</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>send_user</code>, <code>send_error</code></td>
+<td><code>print</code>, <code>eprint</code> and their <code>ln</code>
+forms</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>send_tty</code></td>
+<td><code>send_tty</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>send_log</code></td>
+<td><code>send_log</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>log_user</code></td>
+<td><code>config log_user</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>log_file file</code></td>
+<td><code>config log_file</code>, logging what <code>log_user</code>
+shows</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>log_file -noappend</code>, <code>-a</code></td>
+<td><code>config log_append = false</code>,
+<code>config log_all</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>log_file -info</code></td>
+<td><code>$f = config log_file;</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>log_file -open</code>, <code>-leaveopen</code></td>
+<td></td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>match_max</code></td>
+<td><code>config match_max</code>, <code>--match-max</code>, and
+<code>max</code> on one <code>expect</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>timeout</code></td>
+<td><code>config timeout</code>, <code>-t</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>interact</code></td>
+<td><code>--interact</code>, after the script, with no patterns</td>
+<td>Partly</td>
+</tr>
+<tr>
+<td><code>spawn program</code></td>
+<td>the <code>pipe</code> I/O type, with no terminal; a terminal through
+<code>run-on-pty</code></td>
+<td>Partly</td>
+</tr>
+<tr>
+<td><code>spawn -open</code></td>
+<td>the <code>fd</code> I/O type</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>spawn_id</code>, <code>-i</code>, <code>any_spawn_id</code>,
+<code>user_spawn_id</code></td>
+<td>one I/O object for a run</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>close</code></td>
+<td>at the end of the run</td>
+<td>Partly</td>
+</tr>
+<tr>
+<td><code>wait</code>, <code>exp_pid</code></td>
+<td></td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>exit status</code></td>
+<td><code>exit success</code>, <code>exit failure</code>,
+<code>exit n</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>exit -onexit</code></td>
+<td><code>on_exit { ... }</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>exit -noexit</code></td>
+<td></td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>sleep</code></td>
+<td><code>sleep</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>timestamp</code></td>
+<td><code>timestamp()</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>stty</code></td>
+<td>the <code>tty</code> I/O type's settings, and
+<code>control io</code></td>
+<td>Partly</td>
+</tr>
+<tr>
+<td><code>parity</code></td>
+<td></td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>trap</code></td>
+<td></td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>debug</code>, <code>exp_internal</code>,
+<code>strace</code></td>
+<td><code>-d</code> and <code>-v</code>, for the whole run</td>
+<td>Partly</td>
+</tr>
+<tr>
+<td><code>exp_version</code></td>
+<td><code>-V</code></td>
+<td>Partly</td>
+</tr>
+<tr>
+<td><code>system</code>, <code>exec</code></td>
+<td>functions a program gives, with <code>call</code></td>
+<td>Partly</td>
+</tr>
+<tr>
+<td><code>fork</code>, <code>disconnect</code>,
+<code>overlay</code></td>
+<td></td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>interpreter</code></td>
+<td></td>
+<td>No</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-command-line">The command line</h2>
+<table>
+<thead>
+<tr>
+<th>expect(1)</th>
+<th>expectb</th>
+<th>Mark</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-c cmds</code></td>
+<td><code>-c</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>-f file</code>, <code>-</code> for standard input</td>
+<td><code>-f</code>, and the first argument</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>-d</code></td>
+<td><code>-d</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>-D</code> (the debugger)</td>
+<td></td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>-i</code> (interactive)</td>
+<td></td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>-b</code> (read a line at a time)</td>
+<td></td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>-n</code>, <code>-N</code> (skip the rc files)</td>
+<td>no rc files are read; expectb's <code>-n</code> is "check, don't
+run"</td>
+<td>Different, and kept</td>
+</tr>
+<tr>
+<td><code>-v</code> (version)</td>
+<td><code>-V</code>; expectb's <code>-v</code> is verbose</td>
+<td>Different, and kept</td>
+</tr>
+<tr>
+<td><code>--</code></td>
+<td></td>
+<td>No</td>
+</tr>
+<tr>
+<td>the script's arguments, <code>argv</code></td>
+<td>the I/O object's arguments; values come from <code>--var</code></td>
+<td>Different</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-language">The language</h2>
+<p>expect(1) is Tcl, with all of Tcl's language. expectb's is its
+own.</p>
+<table>
+<thead>
+<tr>
+<th>Tcl</th>
+<th>expectb</th>
+<th>Mark</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>set</code>, <code>expr</code>, <code>incr</code></td>
+<td>assignment, typed expressions, <code>+=</code> and kin</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>if</code>, <code>else</code></td>
+<td>the same</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>while</code>, <code>for</code>, <code>foreach</code></td>
+<td><code>loop</code> with <code>if</code> and <code>break</code></td>
+<td>Partly</td>
+</tr>
+<tr>
+<td><code>proc</code></td>
+<td>functions a program gives; no procedures in scripts</td>
+<td>No</td>
+</tr>
+<tr>
+<td>string commands: <code>string length</code>, <code>format</code>,
+<code>scan</code></td>
+<td>slices, <code>as</code>, <code>text()</code></td>
+<td>Partly</td>
+</tr>
+<tr>
+<td><code>regexp</code>, <code>regsub</code> on a value</td>
+<td>patterns match only input</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>open</code>, <code>puts</code>, <code>gets</code>, files</td>
+<td>only the log, <code>config log_file</code></td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>env(NAME)</code></td>
+<td><code>env "NAME"</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>catch</code>, <code>error</code></td>
+<td></td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td></td>
+<td>No</td>
+</tr>
+<tr>
+<td>lists, arrays, dicts</td>
+<td>arrays of numbers; XTCE containers</td>
+<td>Partly</td>
+</tr>
+<tr>
+<td>global variables, <code>timeout</code> among them</td>
+<td>settings in <code>config</code>, apart from variables</td>
+<td>Different</td>
+</tr>
+</tbody>
+</table>
+<h2 id="deliberate-differences">Deliberate differences</h2>
+<p>These are expectb's design, not gaps, and are listed so that they
+aren't taken for ones.</p>
+<ul>
+<li><strong>Bytes, not text.</strong> NUL bytes are kept and matched
+like any other, so there is no <code>remove_nulls</code> or
+<code>null</code> pattern.</li>
+<li><strong>One pattern language,</strong> grep-like over bytes, in
+place of <code>-gl</code>, <code>-re</code> and <code>-ex</code>; a glob
+or exact pattern is written in it.</li>
+<li><strong>No capture groups.</strong> A capture is the whole match.
+Structure inside a message comes from XTCE.</li>
+<li><strong>Settings in <code>config</code>,</strong> out of the
+variable name space; see <a href="design.md">design.md</a>.</li>
+<li><strong>Memory fixed before the run,</strong> so
+<code>match_max</code> is a limit known when the script is parsed. See
+<a href="allocation.md">allocation.md</a>.</li>
+</ul>
+<h2 id="what-could-come-next">What could come next</h2>
+<p>In the order recommended, with a rough size.</p>
+<p>Done since the audit: <code>send slow</code> and
+<code>send human</code>, with <code>config slow</code> and
+<code>config human</code> set as XTCE aggregates are, their types
+defined in libexpectb's <code>xtce/expectb.xtce</code>; and
+<code>config anycase</code>, which was <code>config nocase</code>, and
+<code>anycase</code> on one command. expectb's command-line letters stay
+as they are, though <code>-v</code> and <code>-n</code> mean other
+things in expect(1). Then the small settings:
+<code>config match_max</code>, set in a script;
+<code>config log_append</code> and <code>config log_all</code>, for
+<code>log_file</code>'s <code>-noappend</code> and <code>-a</code>, with
+the log now following <code>log_user</code> as expect(1)'s does;
+<code>send_log</code>; and <code>on_exit { ... }</code>, for
+<code>exit -onexit</code>.</p>
+<ol type="1">
+<li><strong><code>full_buffer</code>.</strong> Small: a branch, like
+<code>timeout</code> and <code>eof</code>, taken when a match's input
+reaches its <code>max</code>. expect(1) keeps at most
+<code>match_max</code> bytes of input no pattern has matched; when more
+comes, it drops the oldest, unless the <code>expect</code> has a
+<code>full_buffer</code> branch, which it then takes, with what had
+piled up in <code>$expect_out(buffer)</code>. It tells a script that the
+other end is sending far more than it expected, rather than losing the
+start of it unnoticed. expectb has the limit, and
+<code>truncated()</code> says afterwards that bytes were dropped, but no
+branch taken when it is reached.</li>
+<li><strong><code>interact</code> inside a script,</strong> with
+patterns and bodies, and <code>return</code> to the script. Medium.</li>
+<li><strong>Programs on a terminal, natively,</strong> as
+<code>spawn</code> does, with <code>wait</code> and <code>exp_pid</code>
+for the program's status and process. Medium.</li>
+<li><strong>Procedures in scripts.</strong> Medium; already an open
+question in <a href="bindings.md">bindings.md</a>.</li>
+<li><strong>Several I/O objects in one run,</strong> with
+<code>-i</code>, <code>spawn_id</code> and <code>any_spawn_id</code>,
+and <code>expect_background</code>. Large: the matcher, the memory
+sizing and every command that reads or writes change.</li>
+<li><strong><code>trap</code>, <code>parity</code>, <code>catch</code>,
+files, <code>regexp</code> on values.</strong> Each small to medium, and
+each worth a use first.</li>
+<li><strong>Probably out of scope:</strong> <code>fork</code>,
+<code>disconnect</code>, <code>overlay</code>, <code>interpreter</code>
+and the debugger, <code>-D</code>, which belong to a Tcl tool more than
+to a protocol tester.</li>
+</ol>
+</body>
+</html>

@@ -11,27 +11,25 @@
 #     set send_human {.4 .4 .2 .5 100}
 #     send -h "Goodd party lash night!"
 #
-# expectb has no send -h yet: send human is to come, taking a value of
-# several elements once XTCE values give them. Until then the nearest it
-# comes is sending a piece at a time with a sleep between, with fixed
-# delays rather than random ones. Here each word is a piece.
+# In expectb the setting is config human, set by its members as an XTCE
+# aggregate is, and send human uses it.
 
-send "I'm ";
-sleep 0.3;
-send "hungry.  ";
-sleep 0.3;
-send "Let's ";
-sleep 0.3;
-send "do ";
-sleep 0.3;
-send "lunch.\r";
+config human = {
+    Average = 0.1;
+    WordAverage = 0.3;
+    Variability = 1;
+    Min = 0.05;
+    Max = 2;
+};
+send human "I'm hungry.  Let's do lunch.\r";
 
-sleep 1;
-
-send "Goodd ";
-sleep 0.9;
-send "party ";
-sleep 0.9;
-send "lash ";
-sleep 0.9;
-send "night!\r";
+# expect(1)'s longest pause here is 100 seconds; at a variability of 0.2
+# a pause that long is likely enough to stall the example, so 2 here
+config human = {
+    Average = 0.4;
+    WordAverage = 0.4;
+    Variability = 0.2;
+    Min = 0.5;
+    Max = 2;
+};
+send human "Goodd party lash night!\r";

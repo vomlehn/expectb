@@ -492,6 +492,12 @@ a size is never smaller than what it bounds. <code>Expectb::new</code>
 works out each one once it has the limits, and refuses, under
 <code>parsing-only</code>, a script that relies on a limit given as
 none, naming the line that does.</p>
+<p>A script may change <code>match_max</code> as it runs, with
+<code>config match_max</code>. Since every setting's value is a
+constant, written in the script, the sizes are worked out for the
+largest: the one the run starts with or any
+<code>config match_max</code> sets, wherever it is, or none if any of
+them is none.</p>
 <h3 id="what-expect-and-match-keep">What <code>expect</code> and
 <code>match</code> keep</h3>
 <p>An <code>expect</code> or <code>match</code> keeps what came only

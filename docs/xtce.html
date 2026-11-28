@@ -725,9 +725,9 @@ with its free fields all zeros and then all ones.</li>
 <li><strong>libexpectb doesn't read XTCE itself.</strong> Rather than
 taking a <code>Mission</code>, it takes an <code>Xtce</code>, a trait a
 program implements with an XTCE codec, so that libexpectb doesn't depend
-on tcs-xtce, whose run-time codec, tcs-xtce-dynamic, isn't on crates.io
-yet. A script is compiled with <code>compile_with_xtce()</code>, which
-looks its names up, and run with <code>Expectb::set_xtce()</code>.</li>
+on tcs-xtce, whose run-time codec, tcs-dynxtce, isn't on crates.io yet.
+A script is compiled with <code>compile_with_xtce()</code>, which looks
+its names up, and run with <code>Expectb::set_xtce()</code>.</li>
 <li><strong>The expectb command has no <code>-x</code> yet,</strong> for
 the same reason; it will once the codec is published.</li>
 <li><strong>Implemented besides:</strong> relative paths and

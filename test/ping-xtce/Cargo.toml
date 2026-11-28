@@ -16,7 +16,7 @@ libc = "0.2.111"
 libexpectb-xtce = { path = "../../libexpectb/xtce" }
 
 # This builds on its own, not in expectb's workspace: tcs-xtce's run-time
-# codec, tcs-xtce-dynamic, which it packs and unpacks ICMP with, is still
+# codec, tcs-dynxtce, which it packs and unpacks ICMP with, is still
 # being developed and isn't on crates.io, so it comes from a checkout
 # beside expectb's until it is published; then this can join the workspace
 [workspace]
