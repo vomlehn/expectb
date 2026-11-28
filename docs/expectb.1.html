@@ -544,7 +544,7 @@
     <a class="Sx" href="#MATCHING">MATCHING</a>.</p>
 <div class="Bd Pp Li">
 <pre>program          ::= command*
-command          ::= name [ &quot;:&quot; type ] &quot;=&quot; source
+command          ::= name [ &quot;:&quot; decl-type ] &quot;=&quot; source
                    | name ( &quot;+=&quot; | &quot;-=&quot; | &quot;*=&quot; | &quot;/=&quot; | &quot;%=&quot; | &quot;&amp;=&quot; | &quot;|=&quot; | &quot;^=&quot; | &quot;&lt;&lt;=&quot; | &quot;&gt;&gt;=&quot; ) item+ &quot;;&quot;
                    | &quot;break&quot; [ item+ ] &quot;;&quot;
                    | ( call-expr | &quot;memory&quot; | unpack-expr ) &quot;;&quot;
@@ -566,8 +566,10 @@ pack-entry       ::= word &quot;=&quot; item+ &quot;;&quot;
 block            ::= &quot;{&quot; command* &quot;}&quot;
 extra-clause     ::= try-clause
                    | ( &quot;timeout&quot; | &quot;eof&quot; ) [ bound-name ] block
-type             ::= [ &quot;/&quot; ] word
+type             ::= word
                    | &quot;[&quot; type &quot;;&quot; number &quot;]&quot;
+decl-type        ::= type
+                   | &quot;/&quot; word ( &quot;/&quot; word )*
 source           ::= item+ &quot;;&quot;
                    | &quot;expect&quot; match-opt* expect-expr &quot;;&quot;
                    | &quot;match&quot; match-opt* &quot;{&quot; try-clause+ match-end* &quot;}&quot;
@@ -577,6 +579,7 @@ source           ::= item+ &quot;;&quot;
                    | &quot;config&quot; config-name &quot;;&quot;
                    | &quot;pattern&quot; expect-expr &quot;;&quot;
                    | &quot;pack&quot; xtce-name [ &quot;{&quot; pack-entry* &quot;}&quot; ] &quot;;&quot;
+                   | &quot;{&quot; pack-entry* &quot;}&quot; &quot;;&quot;
                    | unpack-expr &quot;;&quot;
 call-expr        ::= &quot;call&quot; word &quot;(&quot; call-args &quot;)&quot;
 call-arg         ::= item+
@@ -586,6 +589,7 @@ else-part        ::= &quot;else&quot; block
                    | &quot;else&quot; &quot;if&quot; item+ block [ else-part ]
 item             ::= string | name | &quot;timeout&quot; | &quot;eof&quot; | &quot;nomatch&quot; | &quot;none&quot; | &quot;true&quot; | &quot;false&quot; | number | based-number | call-expr | xtce-name | &quot;-&quot; | &quot;+&quot; | &quot;*&quot; | &quot;/&quot; | &quot;%&quot; | &quot;&lt;&lt;&quot; | &quot;&gt;&gt;&quot; | &quot;&amp;&quot; | &quot;^&quot; | &quot;|&quot; | &quot;==&quot; | &quot;!=&quot; | &quot;&lt;&quot; | &quot;&lt;=&quot; | &quot;&gt;&quot; | &quot;&gt;=&quot; | &quot;&amp;&amp;&quot; | &quot;||&quot; | &quot;!&quot;
                    | ( &quot;hex&quot; | &quot;dec&quot; | &quot;bin&quot; ) &quot;[&quot; digits* &quot;]&quot;
+                   | &quot;.&quot; word
                    | &quot;as&quot; type
                    | [ &quot;text&quot; ] &quot;(&quot; item+ &quot;)&quot;
                    | &quot;[&quot; bracket-body &quot;]&quot;
@@ -1298,6 +1302,26 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       then packs the container from its parameters' current values, the XTCE
       filling in what it fixes, such as the values restriction criteria
     give.</dd>
+  <dt id="$~2"><a class="permalink" href="#$~2"><code class="Li">$</code></a><var class="Ar">name</var>:
+    <var class="Ar">container</var> <span class="No">= {</span>
+    <var class="Ar">field</var> <span class="No">=</span>
+    <var class="Ar">value</var>; <span class="No">... }</span>;</dt>
+  <dd>gives the name a value of the container's type, written by its absolute
+      path without
+      <code class="Li">${</code><span class="No">...</span><code class="Li">}</code>,
+      as in <code class="Li">$request: /ICMP/V4/EchoRequest = { SequenceNumber =
+      1; ... };</code>: the container packed from the fields the block gives, by
+      the names the container gives them, and the current values of the others,
+      the XTCE filling in what it fixes. Any other value given a name of a
+      container's type, as in <code class="Li">$reply: /ICMP/V4/EchoReply =
+      expect within 1 .{24};</code>, is checked to be the container, or one that
+      restricts it, and is <code class="Cm">nomatch</code>, with its bytes, if
+      it isn't; no parameter's current value changes. Such a value is bytes,
+      sent and matched as any other, and
+      <code class="Li">$</code><var class="Ar">name</var>.<var class="Ar">field</var>,
+      as in <code class="Li">$reply.SequenceNumber</code>, is one of its fields,
+      decoded by its type; it is an error for a value that isn't the container,
+      such as <code class="Cm">timeout</code>.</dd>
   <dt id="unpack"><a class="permalink" href="#unpack"><code class="Ic">unpack</code></a>
     <code class="Li">${</code><var class="Ar">container</var><code class="Li">}</code>
     <var class="Ar">value</var>;</dt>
@@ -1365,7 +1389,7 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       as in <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>, rather than
       searched for. It takes no byte, and elsewhere in a pattern it never
       matches.</dd>
-  <dt id="$~2"><a class="permalink" href="#$~2"><code class="Ic">$</code></a></dt>
+  <dt id="$~3"><a class="permalink" href="#$~3"><code class="Ic">$</code></a></dt>
   <dd>The end of the input that has arrived so far, as a regular expression's
       &#x2018;<code class="Li">$</code>&#x2019; is in
       <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>. It takes no byte. It

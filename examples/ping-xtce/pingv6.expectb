@@ -1,15 +1,17 @@
-# Ping a host with ICMPv6 echo requests, as ping(8) -6 does, building and
-# reading each message with XTCE. test/ping-xtce reads examples/ping's
-# icmp.xtce with tcs-xtce's run-time codec, which this script's ${...}
-# names come from, opens an ICMPv6 socket, on Linux an unprivileged "ping"
-# socket, connects it to the host, and gives it to this script as its
-# I/O object, so each send is one message and each read one reply.
+# Ping a host with ICMPv6 echo requests, as ping(8) -6 does, building each
+# request as a value of an XTCE container's type, and reading each reply
+# into one, to check what came back. test/ping-xtce reads examples/ping's
+# icmp.xtce with tcs-xtce's run-time codec, which this script's types come
+# from, opens an ICMPv6 socket, on Linux an unprivileged "ping" socket,
+# connects it to the host, and gives it to this script as its I/O object,
+# so each send is one message and each read one reply.
 #
-# pack ${/ICMP/V6/EchoRequest} makes a request from the current values
-# of its fields; the codec fills in the Type and Code the XTCE fixes,
-# and the kernel the Checksum and Identifier. unpack ${/ICMP/V6/EchoReply}
-# checks that a reply is one, and sets its fields' current values, so
-# ${/ICMP/SequenceNumber} is then the reply's.
+# $request: /ICMP/V6/EchoRequest = { ... } gives the request its fields;
+# the codec fills in the Type and Code the XTCE fixes, and the kernel the
+# Checksum and Identifier. $reply: /ICMP/V6/EchoReply = expect ... is the
+# reply, or nomatch if what came isn't one, and its fields are read as
+# $reply.SequenceNumber and $reply.Data. Each request's Data is different,
+# so a reply that echoes it wrongly, or an old reply, is caught.
 #
 # test/ping-xtce gives the script:
 #
@@ -25,33 +27,36 @@ config log_user = false;
 
 $sent = 0;
 $received = 0;
-${/ICMP/SequenceNumber} = 1;
+$seq: u16be = 1;
 
 println "PING " text($host);
 loop {
-    $request = pack ${/ICMP/V6/EchoRequest} {
+    # The payload is the sequence number, eight times over, to fill Data's
+    # 16 bytes with what changes from one request to the next
+    $request: /ICMP/V6/EchoRequest = {
         Checksum = 0;
         Identifier = 0;
-        Data = "expectb ping 1.0";
+        SequenceNumber = $seq;
+        Data = $seq $seq $seq $seq $seq $seq $seq $seq;
     };
     send $request;
     $sent += 1;
-    $seq = ${/ICMP/SequenceNumber};
 
     # A reply is one message, as long as an echo is in icmp.xtce
-    $raw = expect within 1 .{24};
-    if $raw == timeout || $raw == eof || $raw == nomatch {
+    $reply: /ICMP/V6/EchoReply = expect within 1 .{24};
+    if $reply == timeout || $reply == eof {
         println "no reply to icmp_seq=" $seq;
+    } else if $reply == nomatch {
+        println "not an echo reply: " $reply;
+    } else if $reply.SequenceNumber != $request.SequenceNumber {
+        println "a late reply, to icmp_seq=" $reply.SequenceNumber;
+    } else if $reply.Data != $request.Data {
+        println "icmp_seq=" $seq ": the payload came back as " $reply.Data
+            ", not " $request.Data;
     } else {
-        $reply = unpack ${/ICMP/V6/EchoReply} $raw;
-        if $reply == nomatch {
-            println "not an echo reply: " $raw;
-        } else if ${/ICMP/SequenceNumber} != $seq {
-            println "a late reply, to icmp_seq=" ${/ICMP/SequenceNumber};
-        } else {
-            $received += 1;
-            println "reply from " text($host) ": icmp_seq=" $seq;
-        }
+        $received += 1;
+        println "reply from " text($host) ": icmp_seq=" $seq
+            ", payload " $reply.Data " as sent";
     }
 
     if $count != none && $sent == $count {
@@ -59,9 +64,9 @@ loop {
     }
     # The next request's sequence number, which wraps, as ping's does
     if $seq == 65535 {
-        ${/ICMP/SequenceNumber} = 0;
+        $seq = 0;
     } else {
-        ${/ICMP/SequenceNumber} = $seq + 1;
+        $seq += 1;
     }
     sleep 1;
 }

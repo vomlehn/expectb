@@ -425,7 +425,27 @@ called with `call` like any other:
 Part of phase 1 is implemented, for a program that gives libexpectb its
 XTCE, as `test/ping-xtce` does: `${...}` names of parameters, read in
 expressions and set with `${...} = value;`, `pack` with a block, and
-`unpack`, bare and assigned. It differs from this design in these ways:
+`unpack`, bare and assigned. Beyond this design, a script's own name can
+have a container's type, as
+[expressions.md](expressions.md#declaring-a-type-and-assigning)
+proposes for XTCE types:
+
+```
+$request: /ICMP/V4/EchoRequest = { SequenceNumber = $seq; Data = $d; };
+send $request;
+$reply: /ICMP/V4/EchoReply = expect within 1 .{24};
+if $reply != nomatch && $reply.Data == $request.Data { ... }
+```
+
+- **A block of fields builds one,** as `pack` with a block does.
+- **Any other value is checked** to be the container, or one that
+  restricts it, and is `nomatch`, with its bytes, if it isn't; checking
+  sets no parameter's current value, as `unpack` does.
+- **`$v.Field` reads one field** of the value, decoded by the field's
+  type, as expressions.md proposes for aggregates.
+- **The value is the container's bytes,** sent and matched as any other.
+
+It differs from this design in these ways:
 
 - **libexpectb doesn't read XTCE itself.** Rather than taking a
   `Mission`, it takes an `Xtce`, a trait a program implements with an

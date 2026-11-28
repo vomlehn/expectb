@@ -128,6 +128,9 @@ struct Codec {
     /// Where unpacking puts the values it decodes, until they are
     /// committed to the store
     scratch: Scratch,
+    /// The values of the latest container decoded to read a field of a
+    /// script's value, kept apart from the current values
+    decoded: Store,
     /// Where pack() packs a container
     out: Buffer,
     /// The parameters and containers looked up, by the handle given for
@@ -162,11 +165,13 @@ impl Codec {
         let mission =
             Mission::read_from([xtce]).map_err(|e| format!("{:?}", e))?;
         let store = mission.store();
+        let decoded = mission.store();
         let scratch = mission.scratch();
         Ok(Codec {
             mission,
             store,
             scratch,
+            decoded,
             out: Buffer::with_capacity(0),
             handles: RefCell::new(Vec::new()),
         })
@@ -309,6 +314,36 @@ fn script_type(vt: &model::VType) -> Result<XtceType, String> {
     }
 }
 
+/// Give a parameter's value in a store, as a script holds it.
+///
+/// # Arguments
+///
+/// * `store` - The store
+/// * `slot`  - The parameter's slot
+/// * `ty`    - The type a script holds it as
+///
+/// # Returns
+///
+/// The value, or None if it has none, or one of a kind a script can't
+/// hold.
+fn value_of(
+    store: &Store,
+    slot: SlotId,
+    ty: XtceType,
+) -> Option<XtceValue<'_>> {
+    let num = |n: Num| match ty {
+        XtceType::Num(t) => n.fit(t).ok().map(XtceValue::Num),
+        XtceType::Bytes(_) => None,
+    };
+    match store.get(slot)? {
+        Datum::Int(n) => num(Num::int(n)),
+        Datum::Float(x) => num(Num::float(x)),
+        Datum::Bool(b) => Some(XtceValue::Num(Num::bool(b))),
+        Datum::Binary(b) => Some(XtceValue::Bytes(b)),
+        _ => None,
+    }
+}
+
 impl Xtce for Codec {
     fn parameter(&self, path: &str) -> Result<(XtceId, XtceType), String> {
         let slot = self
@@ -342,17 +377,7 @@ impl Xtce for Codec {
 
     fn get(&self, parameter: XtceId) -> Option<XtceValue<'_>> {
         let (slot, ty) = self.parameter_of(parameter)?;
-        let num = |n: Num| match ty {
-            XtceType::Num(t) => n.fit(t).ok().map(XtceValue::Num),
-            XtceType::Bytes(_) => None,
-        };
-        match self.store.get(slot)? {
-            Datum::Int(n) => num(Num::int(n)),
-            Datum::Float(x) => num(Num::float(x)),
-            Datum::Bool(b) => Some(XtceValue::Num(Num::bool(b))),
-            Datum::Binary(b) => Some(XtceValue::Bytes(b)),
-            _ => None,
-        }
+        value_of(&self.store, slot, ty)
     }
 
     fn set(
@@ -390,6 +415,35 @@ impl Xtce for Codec {
         out.clear();
         out.extend_from_slice(packed);
         Ok(())
+    }
+
+    fn check(&mut self, container: XtceId, bytes: &[u8]) -> Result<(), String> {
+        let node = self.container_of(container)?;
+        self.mission
+            .unpack(node, bytes, &mut self.scratch)
+            .map(|_| ())
+            .map_err(|e| format!("{:?}", e))
+    }
+
+    fn field(
+        &mut self,
+        container: XtceId,
+        bytes: &[u8],
+        entry: XtceId,
+    ) -> Result<XtceValue<'_>, String> {
+        let node = self.container_of(container)?;
+        let (slot, ty) =
+            self.parameter_of(entry).ok_or("not a field".to_string())?;
+        self.mission
+            .unpack(node, bytes, &mut self.scratch)
+            .map_err(|e| format!("{:?}", e))?;
+        // Only this entry is read, so only it is cleared of the last
+        // container's value
+        self.decoded.clear(slot);
+        self.decoded
+            .commit(&self.scratch)
+            .map_err(|e| format!("{:?}", e))?;
+        value_of(&self.decoded, slot, ty).ok_or("it has no value".to_string())
     }
 
     fn unpack(
@@ -641,13 +695,14 @@ mod tests {
         for (family, request, reply) in
             [(Family::V4, 8u8, 0u8), (Family::V6, 128, 129)]
         {
-            let data = b"expectb ping 1.0";
+            // Each request's Data is its sequence number, eight times over
             let (mut replies, mut requests) = (Vec::new(), Vec::new());
             for seq in [1u8, 2] {
+                let data = [0, seq].repeat(8);
                 replies.extend([reply, 0, 0xab, 0xcd, 0x12, 0x34, 0, seq]);
-                replies.extend(data);
+                replies.extend(&data);
                 requests.extend([request, 0, 0, 0, 0, 0, 0, seq]);
-                requests.extend(data);
+                requests.extend(&data);
             }
             let (input, output) = (dir.join("in"), dir.join("out"));
             std::fs::write(&input, &replies).unwrap();
@@ -663,6 +718,56 @@ mod tests {
             assert_eq!(std::fs::read(&output).unwrap(), requests);
         }
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Run the IPv4 script on replies read from a file.
+    ///
+    /// # Arguments
+    ///
+    /// * `replies` - The replies
+    ///
+    /// # Returns
+    ///
+    /// True if the script succeeded: if a reply came as it should.
+    fn run_on(replies: &[u8], name: &str) -> bool {
+        let dir = std::env::temp_dir().join(format!(
+            "expectb-ping-xtce-{}-{}",
+            name,
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (input, output) = (dir.join("in"), dir.join("out"));
+        std::fs::write(&input, replies).unwrap();
+        let (cmds, codec) = compile(Family::V4, "h", Some(1)).unwrap();
+        let (i, o) = (input.to_str().unwrap(), output.to_str().unwrap());
+        let io = libexpectb::io::open("file", &[i, o]).unwrap();
+        let mut expectb =
+            Expectb::new(io, cmds, &RunOptions::default()).unwrap();
+        expectb.set_xtce(Box::new(codec));
+        let ending = expectb.execute().unwrap();
+        drop(expectb);
+        std::fs::remove_dir_all(&dir).unwrap();
+        ending.success()
+    }
+
+    #[test]
+    fn test_bad_replies_are_caught() {
+        let data = [0u8, 1].repeat(8);
+        let reply = |ty: u8, seq: u8, data: &[u8]| {
+            let mut m = vec![ty, 0, 0xab, 0xcd, 0x12, 0x34, 0, seq];
+            m.extend(data);
+            m
+        };
+        // The reply as it should be
+        assert!(run_on(&reply(0, 1, &data), "good"));
+        // Its payload changed
+        let mut changed = data.clone();
+        changed[5] ^= 0x40;
+        assert!(!run_on(&reply(0, 1, &changed), "changed"));
+        // A reply to another request
+        assert!(!run_on(&reply(0, 9, &data), "late"));
+        // Not an echo reply: a request, as the XTCE's Type tells
+        assert!(!run_on(&reply(8, 1, &data), "request"));
     }
 
     /// Ping a loopback address twice, if this system lets an unprivileged
