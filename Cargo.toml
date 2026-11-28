@@ -6,3 +6,7 @@ members = [
     "libexpectb/python",
     "expectb-cmd",
 ]
+# test/ping builds on its own, as it needs tcs-xtce from a checkout beside
+# this one for now
+exclude = ["test/ping"]
+

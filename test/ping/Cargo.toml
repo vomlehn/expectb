@@ -1,0 +1,25 @@
+[package]
+name = "expectb-ping"
+version = "0.1.0"
+edition = "2021"
+description = "Pings a host with examples/ping's expectb scripts, over an ICMP socket"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[[bin]]
+name = "ping"
+path = "src/main.rs"
+
+[dependencies]
+libexpectb = { path = "../../libexpectb" }
+libc = "0.2.111"
+tcs-xtce = "0.8"
+
+# This builds on its own, not in expectb's workspace: tcs-xtce's callbacks,
+# which it reads XTCE with, are still being developed, so tcs-xtce comes
+# from a checkout beside expectb's until a version with all expectb needs
+# is on crates.io; then this patch goes, and this can join the workspace
+[workspace]
+
+[patch.crates-io]
+tcs-xtce = { path = "../../../tcs-xtce/rust" }

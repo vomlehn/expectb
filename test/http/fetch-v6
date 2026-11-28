@@ -1,0 +1,6 @@
+#!/bin/sh
+# Fetch http://example.com/ over IPv6 with examples/http/fetch.expectb.
+# Options are passed to expectb.
+
+. "$(dirname "$0")/../bin/http.sh"
+fetch inet6 "$@"

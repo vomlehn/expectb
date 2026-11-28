@@ -13,6 +13,7 @@ script talks to and runs expectb on it, and can be run from anywhere.
 | `run-tests` | runs every script of some directories, as `test/bin/run-tests expect-man`, or of all of them, and says which passed, failed or were skipped; options after `--` go to each script |
 | `expect-man.sh` | the shell functions the expect-man scripts use |
 | `responder.py` | plays the program each expect(1) example talks to, and logs what it receives |
+| `http.sh` | the shell function the http scripts use |
 | `fake-login` | plays rlogin's other end: asks for a password, `secret`, then runs `sh` |
 
 The socket scripts start a UDP listener or responder with `nc` or
@@ -20,6 +21,53 @@ Python for their script to talk to. `sensor-sock` shows typed values
 and expressions: its responder plays a sensor that answers a request
 carrying a big-endian sequence number and a checksum with a reading, its
 flags and a CRC.
+
+## http
+
+`test/http/fetch-v4` and `test/http/fetch-v6` fetch `http://example.com/`
+over the Internet with `examples/http/fetch.expectb`, over IPv4 and over
+IPv6: it sends an HTTP/1.0 GET over a TCP connection to port 80, and
+checks for a 200 status line, the end of the headers, then the page's
+`Example Domain` title and its end. example.com is kept by IANA for
+documentation and examples, and serves its short page over plain HTTP.
+`fetch-v6` is skipped where there is no IPv6 route to the Internet.
+
+    test/bin/run-tests http
+
+## ping
+
+`test/ping` is a Rust program, not a shell script, as it opens the
+socket its scripts talk over:
+
+    cargo run --manifest-path test/ping/Cargo.toml -- [-c count] v4|v6 host
+
+It pings the host as ping(8) does, until it is stopped or `-c` times,
+with [examples/ping](../examples/ping)'s `pingv4.expectb` or
+`pingv6.expectb`:
+
+- It reads `examples/ping/icmp.xtce`, the XTCE of ICMP's and ICMPv6's
+  echo messages, with tcs-xtce's callbacks, and gives the script what it
+  says as variables: the request's and the reply's Type and their Code,
+  from the containers' restriction criteria, and a value of each other
+  field, of the expectb type the field's XTCE type gives, such as
+  `u16be` for SequenceNumber.
+- It opens an ICMP or ICMPv6 socket, on Linux an unprivileged "ping"
+  socket, which the kernel fills in the checksum and identifier of,
+  connects it to the host, and runs the script with it as its I/O
+  object.
+
+Once expectb reads XTCE itself, the scripts will name the containers,
+and `test/ping` will only open the socket.
+
+`cargo test --manifest-path test/ping/Cargo.toml` checks how it reads
+the XTCE, runs both scripts on replies read from a file, and pings
+127.0.0.1 and ::1, skipping a family that can't be pinged, as where
+net.ipv4.ping_group_range leaves the user out or IPv6 is turned off.
+
+It builds on its own, not in expectb's workspace, as for now it needs
+[tcs-xtce](https://github.com/vomlehn/tcs-xtce) checked out beside
+expectb, at `../tcs-xtce`: the callbacks it uses aren't yet in the
+version on crates.io.
 
 ## The expect(1) man page examples
 

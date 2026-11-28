@@ -1,0 +1,26 @@
+# Fetch a web page over HTTP/1.0, and check that it is the one expected.
+# test/http/fetch-v4 and fetch-v6 run it over a TCP connection to
+# example.com's port 80, over IPv4 and over IPv6, giving it:
+#
+#   $host   the host, for the request's Host header and to print
+#
+# example.com is kept by IANA for documentation and examples, and serves
+# its short page over plain HTTP, with no redirect to HTTPS.
+
+# What comes is shown only when it is printed
+config log_user = false;
+
+send "GET / HTTP/1.0\r\nHost: " $host "\r\nConnection: close\r\n\r\n";
+
+# The status line must say the request succeeded; a bare expect that
+# doesn't match ends the script with a failure status
+$status = expect within 10 ^ "HTTP/1." . " 200 " .*? "\r\n";
+print "got " text($status);
+
+# Then the headers, up to the blank line after them
+expect within 10 .*? "\r\n\r\n";
+
+# Then the page: its title, then its end
+expect within 10 max 8192 .*? "<title>Example Domain</title>";
+expect within 10 max 8192 .*? "</html>";
+println "fetched the Example Domain page from " text($host);

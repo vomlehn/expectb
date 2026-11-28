@@ -51,7 +51,9 @@ for expectb, and the others scripts for sockets. `test` mirrors it: for
 each script, such as `examples/expect-man/rlogin.expectb`, a shell
 script of the same name, `test/expect-man/rlogin`, starts what it talks
 to and runs expectb on it. `test/bin` holds the tools they share, and
-`test/bin/run-tests expect-man` runs every script of a directory. See
+`test/bin/run-tests expect-man` runs every script of a directory. The
+exception is `examples/ping`, ICMP echo with its XTCE, which `test/ping`,
+a Rust program, runs over a socket it opens. See
 [test/README.md](test/README.md).
 
 ## Using libexpectb from C, C++ and Python
@@ -129,6 +131,7 @@ Keep this list up to date when a build step needs something new.
 | gzip and man | `make doc`, the man pages; gzip also for the packages | your distribution (Debian/Ubuntu: `apt install gzip man-db`) |
 | dpkg-deb and dpkg-shlibdeps | `make deb` | Ubuntu: `apt install dpkg-dev`; Fedora: `dnf install dpkg` (without `dpkg-shlibdeps`, the `.deb` depends only on `libc6`) |
 | rpmbuild | `make rpm` | Fedora: `dnf install rpm-build`; Ubuntu: `apt install rpm` |
+| tcs-xtce, checked out beside expectb as `../tcs-xtce` | `test/ping`, which reads XTCE with its callbacks, not yet in the version on crates.io | `git clone https://github.com/vomlehn/tcs-xtce ../tcs-xtce`, then `make generate` there |
 | socat | `test/expect-man/rlogin`, which runs a shell on a pseudo-terminal for the script to log in to | Debian/Ubuntu: `apt install socat`; Fedora: `dnf install socat` |
 | podman (or Docker) | `make rpm-fedora` and `make deb-ubuntu`, which fetch the Fedora and Ubuntu images the first time | Ubuntu: `apt install podman`; Fedora: `dnf install podman`; or <https://podman.io> |
 

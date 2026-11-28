@@ -1,0 +1,67 @@
+# Ping a host with ICMP echo requests, as ping(8) does. test/ping opens an
+# ICMP socket, on Linux an unprivileged "ping" socket, connects it to the
+# host and gives it to this script as its I/O object, so each send is one
+# message and each read one reply.
+#
+# Each message is an Echo of icmp.xtce, beside this script, whose fields
+# are, in order: Type, Code, Checksum, Identifier, SequenceNumber and
+# Data. test/ping reads icmp.xtce with tcs-xtce and starts this script
+# with what it says, each number of the type the XTCE gives its field:
+#
+#   $request_type     the Type of /ICMP/V4/EchoRequest
+#   $reply_type       the Type of /ICMP/V4/EchoReply
+#   $code             their Code
+#   $checksum         0, for the kernel to fill in
+#   $identifier       0, which the kernel sets to the socket's own
+#   $sequence_number  1, the first request's
+#   $data             bytes of the size of Data, which a reply echoes
+#
+# and with what it was asked for:
+#
+#   $host             the host, as it was named, to print
+#   $count            how many requests to send, or none to send them
+#                     until it is stopped
+#
+# Once expectb reads XTCE, pack ${/ICMP/V4/EchoRequest} will build each
+# request, and the replies will be matched against ${/ICMP/V4/EchoReply}.
+
+# The replies are binary, so don't echo them
+config log_user = false;
+
+$sent = 0;
+$received = 0;
+
+println "PING " text($host);
+loop {
+    send $request_type $code $checksum $identifier $sequence_number $data;
+    $sent += 1;
+
+    # The reply to this request, whatever its Checksum and Identifier,
+    # skipping any late one to an earlier request
+    $echo = expect within 1 $reply_type $code .{4} $sequence_number $data;
+    if $echo == timeout || $echo == eof || $echo == nomatch {
+        println "no reply to icmp_seq=" $sequence_number;
+    } else {
+        $received += 1;
+        println "reply from " text($host) ": icmp_seq=" $sequence_number;
+    }
+
+    if $count != none && $sent == $count {
+        break;
+    }
+    # The sequence number wraps, as ping's does; it keeps the type the
+    # XTCE gives it
+    if $sequence_number == 65535 {
+        $sequence_number = 0;
+    } else {
+        $sequence_number += 1;
+    }
+    sleep 1;
+}
+
+println "--- " text($host) " ping statistics ---";
+println $sent " packets transmitted, " $received " received, "
+    ($sent - $received) * 100 / $sent "\% packet loss";
+if $received == 0 {
+    exit failure;
+}

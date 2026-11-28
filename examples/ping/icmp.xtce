@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ICMP and ICMPv6 echo messages, as ping(8) sends and receives them, for
+     pingv4.expectb and pingv6.expectb. The scripts write these fields
+     with typed values until expectb reads XTCE; then they will pack and
+     unpack these containers instead.
+
+     Every echo message, of either protocol, has the same fields, each
+     big-endian, as on the wire:
+
+     Type             8 bits   what the message is: see the containers
+     Code             8 bits   0 for an echo
+     Checksum        16 bits   the Internet checksum of the message;
+                               the kernel computes it for the
+                               unprivileged ICMP socket test/ping uses
+     Identifier      16 bits   tells one pinger's messages from another's;
+                               the kernel sets it to the socket's own
+     SequenceNumber  16 bits   counts the requests; a reply has the
+                               request's
+     Data           128 bits   anything; a reply has the request's
+
+     Only the Type tells ICMP's echo from ICMPv6's: 8 and 0 for an ICMP
+     request and reply, 128 and 129 for ICMPv6's, so V4 and V6 each
+     restrict the one Echo container. Data is the 16 bytes the scripts
+     send, as ping's -s would give a size; a real ping's is often 56. -->
+<SpaceSystem xmlns="http://www.omg.org/spec/XTCE/20250214" name="ICMP">
+  <TelemetryMetaData>
+    <ParameterTypeSet>
+      <IntegerParameterType name="ByteType" signed="false">
+        <IntegerDataEncoding sizeInBits="8"/>
+      </IntegerParameterType>
+      <IntegerParameterType name="WordType" signed="false">
+        <IntegerDataEncoding sizeInBits="16"/>
+      </IntegerParameterType>
+      <BinaryParameterType name="DataType">
+        <BinaryDataEncoding>
+          <SizeInBits>
+            <FixedValue>128</FixedValue>
+          </SizeInBits>
+        </BinaryDataEncoding>
+      </BinaryParameterType>
+    </ParameterTypeSet>
+    <ParameterSet>
+      <Parameter name="Type" parameterTypeRef="ByteType"/>
+      <Parameter name="Code" parameterTypeRef="ByteType"/>
+      <Parameter name="Checksum" parameterTypeRef="WordType"/>
+      <Parameter name="Identifier" parameterTypeRef="WordType"/>
+      <Parameter name="SequenceNumber" parameterTypeRef="WordType"/>
+      <Parameter name="Data" parameterTypeRef="DataType"/>
+    </ParameterSet>
+    <ContainerSet>
+      <!-- The fields every echo message has; V4 and V6 say which Type
+           each is. -->
+      <SequenceContainer name="Echo" abstract="true">
+        <EntryList>
+          <ParameterRefEntry parameterRef="Type"/>
+          <ParameterRefEntry parameterRef="Code"/>
+          <ParameterRefEntry parameterRef="Checksum"/>
+          <ParameterRefEntry parameterRef="Identifier"/>
+          <ParameterRefEntry parameterRef="SequenceNumber"/>
+          <ParameterRefEntry parameterRef="Data"/>
+        </EntryList>
+      </SequenceContainer>
+    </ContainerSet>
+  </TelemetryMetaData>
+
+  <!-- ICMP, over IPv4 (RFC 792) -->
+  <SpaceSystem name="V4">
+    <TelemetryMetaData>
+      <ContainerSet>
+        <SequenceContainer name="EchoRequest">
+          <EntryList/>
+          <BaseContainer containerRef="/ICMP/Echo">
+            <RestrictionCriteria>
+              <ComparisonList>
+                <Comparison parameterRef="/ICMP/Type" value="8"/>
+                <Comparison parameterRef="/ICMP/Code" value="0"/>
+              </ComparisonList>
+            </RestrictionCriteria>
+          </BaseContainer>
+        </SequenceContainer>
+        <SequenceContainer name="EchoReply">
+          <EntryList/>
+          <BaseContainer containerRef="/ICMP/Echo">
+            <RestrictionCriteria>
+              <ComparisonList>
+                <Comparison parameterRef="/ICMP/Type" value="0"/>
+                <Comparison parameterRef="/ICMP/Code" value="0"/>
+              </ComparisonList>
+            </RestrictionCriteria>
+          </BaseContainer>
+        </SequenceContainer>
+      </ContainerSet>
+    </TelemetryMetaData>
+  </SpaceSystem>
+
+  <!-- ICMPv6, over IPv6 (RFC 4443) -->
+  <SpaceSystem name="V6">
+    <TelemetryMetaData>
+      <ContainerSet>
+        <SequenceContainer name="EchoRequest">
+          <EntryList/>
+          <BaseContainer containerRef="/ICMP/Echo">
+            <RestrictionCriteria>
+              <ComparisonList>
+                <Comparison parameterRef="/ICMP/Type" value="128"/>
+                <Comparison parameterRef="/ICMP/Code" value="0"/>
+              </ComparisonList>
+            </RestrictionCriteria>
+          </BaseContainer>
+        </SequenceContainer>
+        <SequenceContainer name="EchoReply">
+          <EntryList/>
+          <BaseContainer containerRef="/ICMP/Echo">
+            <RestrictionCriteria>
+              <ComparisonList>
+                <Comparison parameterRef="/ICMP/Type" value="129"/>
+                <Comparison parameterRef="/ICMP/Code" value="0"/>
+              </ComparisonList>
+            </RestrictionCriteria>
+          </BaseContainer>
+        </SequenceContainer>
+      </ContainerSet>
+    </TelemetryMetaData>
+  </SpaceSystem>
+</SpaceSystem>
