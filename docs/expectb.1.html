@@ -561,9 +561,11 @@ command          ::= name [ &quot;:&quot; decl-type ] &quot;=&quot; source
                    | ( &quot;print&quot; | &quot;println&quot; | &quot;eprint&quot; | &quot;eprintln&quot; | &quot;send_tty&quot; | &quot;send&quot; | &quot;sleep&quot; ) item+ &quot;;&quot;
                    | &quot;control&quot; &quot;io&quot; word ( &quot;|&quot; word )* ( word | &quot;break&quot; ) control-argument* &quot;;&quot;
                    | xtce-name &quot;=&quot; item+ &quot;;&quot;
+                   | xtce-name &quot;=&quot; &quot;{&quot; pack-entry* &quot;}&quot; &quot;;&quot;
                    | &quot;space_system&quot; xtce-name block
 unpack-expr      ::= &quot;unpack&quot; xtce-name item+
 pack-entry       ::= word &quot;=&quot; item+ &quot;;&quot;
+                   | word &quot;=&quot; &quot;{&quot; pack-entry* &quot;}&quot; &quot;;&quot;
 block            ::= &quot;{&quot; command* &quot;}&quot;
 extra-clause     ::= try-clause
                    | ( &quot;timeout&quot; | &quot;eof&quot; ) [ bound-name ] block
@@ -1332,7 +1334,11 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       <code class="Li">$</code><var class="Ar">name</var>.<var class="Ar">field</var>,
       as in <code class="Li">$reply.SequenceNumber</code>, is one of its fields,
       decoded by its type; it is an error for a value that isn't the container,
-      such as <code class="Cm">timeout</code>.</dd>
+      such as <code class="Cm">timeout</code>. Printed on its own, as in
+      <code class="Li">println $reply;</code>, such a value shows its fields, as
+      <code class="Li">EchoReply { Type: 0, Code: 0, ... }</code>; a value that
+      isn't the container, such as <code class="Cm">timeout</code>, prints as
+      any other.</dd>
   <dt id="$_~3"><a class="permalink" href="#$_~3"><code class="Li">${</code></a><var class="Ar">container</var><code class="Li">}</code></dt>
   <dd>in a pattern matches the bytes of the container, which must have a fixed
       size: the bits the XTCE fixes, such as those of the values its restriction
@@ -1367,6 +1373,19 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     <code class="Li">$v.Att.x</code> and <code class="Li">$v.Arr[2]</code>; to
     index the bytes of a binary field, write it in parentheses, as
     <code class="Li">($v.Data)[0]</code>.</p>
+<p class="Pp">An array of numbers of one type, of a fixed size, is also a value
+    whole, of a type such as <code class="Li">[u16be; 3]</code>:
+    <code class="Li">$a = ${/SC/Tlm/Arr};</code> reads every element,
+    <code class="Li">${/SC/Tlm/Arr} = [3, 4, 5];</code> sets every element from
+    an array of as many, and a field of a container may be given one, as in
+    <code class="Li">{ Arr = $a; }</code>. An aggregate is set whole by its
+    members, in braces, as <code class="Li">${/SC/Tlm/Att} = { x = 1; y = 2;
+    };</code> and, among a container's fields, <code class="Li">{ Att = { x = 1;
+    y = 2; }; }</code>, which are the same as setting
+    <code class="Li">Att.x</code> and <code class="Li">Att.y</code>. An
+    aggregate isn't otherwise a value, but printed on its own, as in
+    <code class="Li">println ${/SC/Tlm/Att};</code>, it shows its members, as
+    <code class="Li">{ x: 1, y: 2 }</code>.</p>
 <p class="Pp">The value a <code class="Ic">try</code> or an
     <code class="Ic">expect</code> matches with a container's pattern alone, as
     in <code class="Li">match { try($r) ${/ICMP/V4/EchoReply} { ... } }</code>,

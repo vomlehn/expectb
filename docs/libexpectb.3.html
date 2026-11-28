@@ -90,13 +90,36 @@
 <p class="Pp"><var class="Ft">const char *</var>
   <br/>
   <code class="Fn">eb_error</code>(<var class="Fa" style="white-space: nowrap;">void</var>);</p>
+<p class="Pp"><var class="Ft">eb_xtce *</var>
+  <br/>
+  <code class="Fn">eb_xtce_parse</code>(<var class="Fa" style="white-space: nowrap;">const
+    char *text</var>, <var class="Fa" style="white-space: nowrap;">size_t
+    len</var>);</p>
+<p class="Pp"><var class="Ft">void</var>
+  <br/>
+  <code class="Fn">eb_xtce_free</code>(<var class="Fa" style="white-space: nowrap;">eb_xtce
+    *xtce</var>);</p>
+<p class="Pp"><var class="Ft">int</var>
+  <br/>
+  <code class="Fn">eb_result_write</code>(<var class="Fa" style="white-space: nowrap;">eb_result
+    *result</var>, <var class="Fa" style="white-space: nowrap;">const void
+    *bytes</var>, <var class="Fa" style="white-space: nowrap;">size_t
+    len</var>);</p>
+<p class="Pp"><var class="Ft">void</var>
+  <br/>
+  <code class="Fn">eb_result_error</code>(<var class="Fa" style="white-space: nowrap;">eb_result
+    *result</var>, <var class="Fa" style="white-space: nowrap;">const char
+    *message</var>);</p>
 </section>
 <section class="Ss">
 <h2 class="Ss" id="Python"><a class="permalink" href="#Python">Python</a></h2>
 <div class="Bd Li">
 <pre>import expectb
 script = expectb.Script(text, max_match_memory=65536, variables=None,
-                        overrides=&quot;allow&quot;)
+                        overrides=&quot;allow&quot;, functions=None, xtce=None)
+xtce = expectb.Xtce(text)
+function = expectb.Function(body, args=None, min_args=None,
+                            max_len=None)
 ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
                 log_user=True, verbose=False, interact=False,
                 mem_alloc=&quot;any&quot;, match_max=2000, expect_tty_max=None)</pre>
@@ -201,9 +224,43 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     are <var class="Va">max_match_memory</var>, as above, and
     <var class="Va">overrides</var>: <code class="Dv">EB_OVERRIDES_ALLOW</code>,
     the default, <code class="Dv">EB_OVERRIDES_WARN</code> or
-    <code class="Dv">EB_OVERRIDES_ERROR</code>. An
-    <var class="Vt">eb_variable</var> has a <var class="Va">name</var>, with or
-    without its &#x2018;<code class="Li">$</code>&#x2019;, and an
+    <code class="Dv">EB_OVERRIDES_ERROR</code>; <var class="Va">functions</var>
+    and <var class="Va">function_count</var>, the functions the script may call
+    besides the built-in ones, as below; and <var class="Va">xtce</var>, the
+    XTCE document the script's
+    <code class="Li">${</code><span class="No">...</span><code class="Li">}</code>
+    names are looked up in, or <code class="Dv">NULL</code>, the default, for
+    none, which makes any such name an error.</p>
+<p class="Pp" id="eb_xtce_parse"><a class="permalink" href="#eb_xtce_parse"><code class="Fn">eb_xtce_parse</code></a>()
+    reads an XTCE document of <var class="Fa">len</var> bytes and resolves it,
+    returning <code class="Dv">NULL</code> if it can't. Any number of scripts
+    may be parsed with one; each keeps its own copy of the parameters' current
+    values, from run to run, so
+    <a class="permalink" href="#eb_xtce_free"><code class="Fn" id="eb_xtce_free">eb_xtce_free</code></a>()
+    may free the document once they are parsed.</p>
+<p class="Pp" id="eb_result_write">An <var class="Vt">eb_function</var> gives a
+    function a script calls as <code class="Li">call</code>
+    <var class="Ar">name</var><code class="Li">(...)</code>: its
+    <var class="Va">name</var>; <var class="Va">args</var>, the kind of each of
+    its <var class="Va">nargs</var> arguments,
+    <code class="Dv">EB_ARG_VALUE</code> or <code class="Dv">EB_ARG_WORD</code>
+    (a bare word); <var class="Va">min_args</var>, the fewest it takes;
+    <var class="Va">max_len</var>, the longest result it gives, or negative if
+    that isn't known; <var class="Va">body</var>; and
+    <var class="Va">data</var>, given to <var class="Va">body</var> as its first
+    argument. <var class="Va">body</var> is given the arguments as
+    <var class="Vt">eb_value</var>s, a word as
+    <code class="Dv">EB_VALUE_WORD</code> with its bytes, and an
+    <var class="Vt">eb_result</var>, which it writes its result to with
+    <a class="permalink" href="#eb_result_write"><code class="Fn">eb_result_write</code></a>();
+    it returns 0, or another value after
+    <a class="permalink" href="#eb_result_error"><code class="Fn" id="eb_result_error">eb_result_error</code></a>()
+    gives the reason, which ends the run with an error. The arguments' bytes are
+    valid only during the call. The table is copied, but
+    <var class="Va">data</var> must stay valid while the script is used.</p>
+<p class="Pp" id="eb_script_warnings">An <var class="Vt">eb_variable</var> has a
+    <var class="Va">name</var>, with or without its
+    &#x2018;<code class="Li">$</code>&#x2019;, and an
     <var class="Vt">eb_value</var>, whose <var class="Va">kind</var> is
     <code class="Dv">EB_VALUE_BYTES</code>, with <var class="Va">bytes</var> and
     <var class="Va">len</var>; <code class="Dv">EB_VALUE_NUMBER</code>, with
@@ -212,7 +269,7 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     <code class="Dv">EB_VALUE_TIMEOUT</code> or
     <code class="Dv">EB_VALUE_EOF</code>, with the bytes received before. The
     values are copied.
-    <a class="permalink" href="#eb_script_warnings"><code class="Fn" id="eb_script_warnings">eb_script_warnings</code></a>()
+    <a class="permalink" href="#eb_script_warnings"><code class="Fn">eb_script_warnings</code></a>()
     gives the warnings parsing gave, one to a line, or an empty string.
     <a class="permalink" href="#eb_script_match_memory"><code class="Fn" id="eb_script_match_memory">eb_script_match_memory</code></a>()
     gives the memory the script's matching needs, and
@@ -246,12 +303,32 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     or
     <a class="permalink" href="#Variable::none"><code class="Fn" id="Variable::none">Variable::none</code></a>();
     <var class="Vt">Options</var>, an <var class="Vt">eb_options</var> with the
-    defaults; and <var class="Vt">Error</var>, derived from
-    <var class="Vt">std::runtime_error</var>, thrown with the message of any
-    error.</p>
+    defaults; <var class="Vt">Xtce</var>, an XTCE document, read when it is
+    made, which a <var class="Vt">Script</var> may be given a pointer to;
+    <var class="Vt">Function</var>, a function scripts may call, whose
+    <var class="Va">body</var> is a <var class="Vt">std::function</var> given a
+    vector of <var class="Vt">Arg</var>, each with its
+    <var class="Va">kind</var> and its <var class="Va">bytes</var> or
+    <var class="Va">number</var>, and returning the result as a
+    <var class="Vt">std::string</var>, an exception it throws ending the run
+    with the exception's message as an error; and <var class="Vt">Error</var>,
+    derived from <var class="Vt">std::runtime_error</var>, thrown with the
+    message of any error.</p>
 <div class="Bd Pp Bd-indent Li">
 <pre>expectb::Script script(&quot;expect \&quot;login: \&quot;; send \&quot;admin\r\&quot;;&quot;);
-bool ok = script.run(&quot;socket:inet,stream,tcp&quot;, {&quot;device:23&quot;});</pre>
+bool ok = script.run(&quot;socket:inet,stream,tcp&quot;, {&quot;device:23&quot;});
+
+expectb::Xtce xtce(document);
+std::vector&lt;expectb::Function&gt; functions = {
+	{ &quot;twice&quot;, { EB_ARG_VALUE }, 1, -1,
+	  [](const std::vector&lt;expectb::Arg&gt; &amp;args) {
+		  return args[0].bytes + args[0].bytes;
+	  } },
+};
+eb_parse_options parse;
+eb_parse_options_init(&amp;parse);
+expectb::Script with(&quot;send call twice(${/M/Name});&quot;, {}, parse,
+		     functions, &amp;xtce);</pre>
 </div>
 </section>
 <section class="Ss">
@@ -262,7 +339,20 @@ bool ok = script.run(&quot;socket:inet,stream,tcp&quot;, {&quot;device:23&quot;}
     no limit. <var class="Fa">variables</var> is a dict from each variable's
     name to its value: bytes or a str, as bytes; an int or a float, as a number;
     or <code class="Dv">None</code>. <var class="Fa">overrides</var> is
-    &quot;allow&quot;, &quot;warn&quot; or &quot;error&quot;. Its
+    &quot;allow&quot;, &quot;warn&quot; or &quot;error&quot;.
+    <var class="Fa">functions</var> is a dict from the name of each function the
+    script may call to a callable, or to an
+    <var class="Vt">expectb.Function</var> giving the kinds of its arguments,
+    &quot;value&quot; or &quot;word&quot;, the fewest it takes, and the longest
+    result it gives; a bare callable takes a value for each of its parameters,
+    those with a default being optional. A function is given a value's bytes as
+    bytes, a number as an int or a float, a word as a str and none as
+    <code class="Dv">None</code>, and gives bytes, a str or
+    <code class="Dv">None</code>; an exception it raises ends the run with an
+    error. <var class="Fa">xtce</var> is an <var class="Vt">expectb.Xtce</var>,
+    an XTCE document read from a str or bytes, that the script's
+    <code class="Li">${</code><span class="No">...</span><code class="Li">}</code>
+    names are looked up in, or <code class="Dv">None</code> for none. Its
     <var class="Va">match_memory</var> attribute is the memory its matching
     needs, <var class="Va">warnings</var> the warnings parsing gave, and its
     <code class="Fn">run</code>() method runs it, returning
@@ -342,29 +432,45 @@ static ALLOCATOR: libexpectb::alloc::Counting =
     <a class="permalink" href="#execute"><code class="Fn" id="execute">execute</code></a>().
     libexpectb doesn't read XTCE itself, so as not to depend on an XTCE codec: a
     program implements the <var class="Vt">Xtce</var> trait with one, such as
-    tcs-xtce's run-time codec. Its methods look a SpaceSystem, a parameter, a
-    container, or one of a container's entries up by its path, relative to a
-    SpaceSystem's handle or the top, giving a handle, an
-    <var class="Vt">XtceId</var>, and a parameter's
-    <var class="Vt">XtceType</var>, a built-in number type or bytes of a longest
-    length; and, given a handle, get and set a parameter's current value, an
+    the crate <span class="Pa">libexpectb/xtce</span>, whose
+    <a class="permalink" href="#XtceDoc::read"><code class="Fn" id="XtceDoc::read">XtceDoc::read</code></a>()
+    reads a document with tcs-xtce and whose
+    <a class="permalink" href="#XtceDoc::codec"><code class="Fn" id="XtceDoc::codec">XtceDoc::codec</code></a>()
+    gives each script an <var class="Vt">Xtce</var> of its own. After a run,
+    <a class="permalink" href="#Expectb::release_xtce"><code class="Fn" id="Expectb::release_xtce">Expectb::release_xtce</code></a>()
+    gives the XTCE back, with its parameters' current values, for the next. Its
+    methods look a SpaceSystem, a parameter, a container, or one of a
+    container's entries up by its path, relative to a SpaceSystem's handle or
+    the top, giving a handle, an <var class="Vt">XtceId</var>, and a parameter's
+    <var class="Vt">XtceType</var>, a built-in number type, bytes of a longest
+    length, an array of numbers, or an aggregate, whose members are given by
+    <a class="permalink" href="#members"><code class="Fn" id="members">members</code></a>();
+    and, given a handle, get and set a parameter's current value, an
     <var class="Vt">XtceValue</var>, pack a container from the current values,
     unpack bytes as one, setting the current values of its parameters if they
     decode, check that bytes are one, and decode one field of them, without
     setting any, and give the bytes a container's packets have, each with the
-    bits the XTCE fixes, for a pattern. <span class="Pa">test/ping-xtce</span>
-    in expectb's source implements it with tcs-xtce.</p>
+    bits the XTCE fixes, for a pattern, and a container's entries' names, for
+    printing. <span class="Pa">test/ping-xtce</span> in expectb's source uses
+    it. The C, C++ and Python bindings use the same crate, so an XTCE document
+    given to them is read and resolved exactly as for Rust.</p>
 </section>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="RETURN_VALUES"><a class="permalink" href="#RETURN_VALUES">RETURN
   VALUES</a></h1>
-<p class="Pp"><code class="Fn">eb_script_parse</code>() returns
-    <code class="Dv">NULL</code> on an error. <code class="Fn">eb_run</code>()
-    returns <code class="Dv">EB_OK</code> if the script succeeded,
-    <code class="Dv">EB_FAILURE</code> if it ran <code class="Ic">exit
-    failure</code>, and <code class="Dv">EB_ERROR</code> if the I/O object
-    couldn't be opened or a command failed. After an error,
+<p class="Pp"><code class="Fn">eb_script_parse</code>(),
+    <code class="Fn">eb_script_parse_with</code>() and
+    <code class="Fn">eb_xtce_parse</code>() return <code class="Dv">NULL</code>
+    on an error. <code class="Fn">eb_result_write</code>() returns
+    <code class="Dv">EB_OK</code>, or <code class="Dv">EB_ERROR</code> if
+    <var class="Fa">result</var>, or <var class="Fa">bytes</var> with a length,
+    is <code class="Dv">NULL</code>. A result longer than the function's
+    <var class="Va">max_len</var> fails the call.
+    <code class="Fn">eb_run</code>() returns <code class="Dv">EB_OK</code> if
+    the script succeeded, <code class="Dv">EB_FAILURE</code> if it ran
+    <code class="Ic">exit failure</code>, and <code class="Dv">EB_ERROR</code>
+    if the I/O object couldn't be opened or a command failed. After an error,
     <code class="Fn">eb_error</code>() gives its message.</p>
 </section>
 <section class="Sh">

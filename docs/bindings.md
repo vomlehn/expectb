@@ -547,9 +547,21 @@ scripts given as text:
   `libexpectb/python`, built with maturin. `make test-bindings` tests both,
   from C, C++ and Python.
 
-Still to come: the builders, such as `eb_send` and `eb_match`, and the
-program's functions, called with `call`. They need the names and values
-of [captures.md](captures.md), which aren't implemented yet.
+- **The program's functions,** called with `call`: in C an array of
+  `eb_function` in `eb_parse_options`, each with a body given the
+  arguments as `eb_value`s and an `eb_result` to write to; in C++ a
+  vector of `expectb::Function`, whose body is a `std::function` that
+  returns a `std::string` or throws; in Python a dict of callables or
+  `expectb.Function`s.
+- **XTCE documents:** `eb_xtce_parse` in C, `expectb::Xtce` in C++ and
+  `expectb.Xtce` in Python read a document with the crate
+  `libexpectb/xtce`, as a Rust program does, and a script is parsed with
+  it; NULL, `nullptr` or `None`, the default, means none. Each script
+  keeps its own parameters' current values from run to run. The
+  bindings, like `libexpectb/xtce`, build against the local tcs-xtce,
+  `../tcs-xtce`, until the features they need are published.
+
+Still to come: the builders, such as `eb_send` and `eb_match`.
 
 ## Open questions
 

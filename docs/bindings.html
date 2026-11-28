@@ -1022,22 +1022,39 @@ scripts given as text:</p>
 </tbody>
 </table>
 <ul>
-<li><strong>The parser moved into libexpectb,</strong> from expectb-cmd,
-as the outline above has it, so that every language parses scripts the
-same way.</li>
-<li><strong><code>exit</code> no longer ends the process.</strong> It
+<li><p><strong>The parser moved into libexpectb,</strong> from
+expectb-cmd, as the outline above has it, so that every language parses
+scripts the same way.</p></li>
+<li><p><strong><code>exit</code> no longer ends the process.</strong> It
 ends the run, with its status, which each language returns:
-<code>EB_FAILURE</code>, <code>false</code> or <code>False</code>.</li>
-<li><strong>Where it lives:</strong> the C library is the crate
+<code>EB_FAILURE</code>, <code>false</code> or
+<code>False</code>.</p></li>
+<li><p><strong>Where it lives:</strong> the C library is the crate
 <code>libexpectb/capi</code>, built as <code>libexpectb.so</code> and
 <code>libexpectb.a</code>, and the Python package is the crate
 <code>libexpectb/python</code>, built with maturin.
-<code>make test-bindings</code> tests both, from C, C++ and Python.</li>
+<code>make test-bindings</code> tests both, from C, C++ and
+Python.</p></li>
+<li><p><strong>The program's functions,</strong> called with
+<code>call</code>: in C an array of <code>eb_function</code> in
+<code>eb_parse_options</code>, each with a body given the arguments as
+<code>eb_value</code>s and an <code>eb_result</code> to write to; in C++
+a vector of <code>expectb::Function</code>, whose body is a
+<code>std::function</code> that returns a <code>std::string</code> or
+throws; in Python a dict of callables or
+<code>expectb.Function</code>s.</p></li>
+<li><p><strong>XTCE documents:</strong> <code>eb_xtce_parse</code> in C,
+<code>expectb::Xtce</code> in C++ and <code>expectb.Xtce</code> in
+Python read a document with the crate <code>libexpectb/xtce</code>, as a
+Rust program does, and a script is parsed with it; NULL,
+<code>nullptr</code> or <code>None</code>, the default, means none. Each
+script keeps its own parameters' current values from run to run. The
+bindings, like <code>libexpectb/xtce</code>, build against the local
+tcs-xtce, <code>../tcs-xtce</code>, until the features they need are
+published.</p></li>
 </ul>
 <p>Still to come: the builders, such as <code>eb_send</code> and
-<code>eb_match</code>, and the program's functions, called with
-<code>call</code>. They need the names and values of <a
-href="captures.md">captures.md</a>, which aren't implemented yet.</p>
+<code>eb_match</code>.</p>
 <h2 id="open-questions">Open questions</h2>
 <ol type="1">
 <li><strong>Procedures in scripts.</strong> An expect(1) procedure can

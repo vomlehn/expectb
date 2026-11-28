@@ -439,9 +439,22 @@ It differs from this design in these ways:
   enumerations, as their values, strings, as their bytes, and the
   members of aggregates and elements of arrays, named in the path or as
   fields, as `$v.Att.x` and `$v.Arr[2]`.
-- **Not yet:** `match` over a value already read (`match $raw { ... }`),
-  printing a container's parameters, and aggregates and arrays as whole
-  values.
+- **Printing a container's fields:** a value of a container's type,
+  printed on its own, shows its fields, as
+  `EchoReply { Type: 0, Code: 0, ... }`.
+- **Arrays and aggregates whole:** an array of numbers of one type and a
+  fixed size is an array value, read, set and given to a field whole,
+  as `${/T/Arr} = [3, 4, 5];` and `{ Arr = $a; }`. An aggregate is set
+  whole by its members, as `${/T/Att} = { x = 1; y = 2; };` or
+  `{ Att = { x = 1; y = 2; }; }`, and printed whole, as `{ x: 1, y: 2 }`,
+  but isn't otherwise a value, as expectb has no record type. Arrays of
+  more than one dimension, of a size another value gives, or of anything
+  but numbers aren't values whole.
+- **From C, C++ and Python,** as from Rust: the program gives the
+  document's text, which the crate `libexpectb/xtce` reads and resolves
+  with tcs-xtce, and the result is given to the script parser. Giving
+  none says the script has no XTCE, and any `${...}` in it is an error.
+- **Not yet:** `match` over a value already read (`match $raw { ... }`).
 - **Not needed:** calibrators, and so `raw`, as expectb works at lower
   protocol layers, which don't exchange physical values; a calibrated
   parameter is refused.

@@ -2,11 +2,16 @@
 resolver = "2"
 members = [
     "libexpectb",
-    "libexpectb/capi",
-    "libexpectb/python",
     "expectb-cmd",
 ]
-# test/ping builds on its own, as it needs tcs-xtce from a checkout beside
-# this one for now
-exclude = ["test/ping"]
+# These build on their own, as they need tcs-xtce from a checkout beside
+# this one for now: the C and Python bindings and libexpectb-xtce, which
+# reads XTCE for them, and the ping tests
+exclude = [
+    "libexpectb/capi",
+    "libexpectb/python",
+    "libexpectb/xtce",
+    "test/ping",
+    "test/ping-xtce",
+]
 
