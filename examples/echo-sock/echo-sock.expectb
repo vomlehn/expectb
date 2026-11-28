@@ -4,10 +4,10 @@ println "got HELLO";
 
 send "ping\r\n";
 match {
-    try "PONG" {
+    try($_) "PONG" {
         println "got PONG";
     }
-    try "PING" {
+    try($_) "PING" {
         println "got PING";
     }
     otherwise {

@@ -75,9 +75,9 @@ expect hex [02] ( "ok" | hex [e0:f0] ) .{2} hex [03];
 
 match {
     # A status reply: anything up to and including the first CR LF
-    try hex [10:f0] .*? hex [0d 0a] { println "status"; }
+    try($_) hex [10:f0] .*? hex [0d 0a] { println "status"; }
     # "ERR" and one or more ASCII digits
-    try "ERR" hex [30-39]+ { println "error"; }
+    try($_) "ERR" hex [30-39]+ { println "error"; }
 }
 ```
 
@@ -121,7 +121,7 @@ characters need care:
 - `{` followed directly by a digit is scanned as one `Repeat(n, m)`
   token, up to and including its `}`. `{` with a space or anything else
   after it is still the brace that opens a block. So in
-  `try hex [01]{2} { ... }` there is no clash for the LALR(1) parser.
+  `try($_) hex [01]{2} { ... }` there is no clash for the LALR(1) parser.
 - `*?`, `+?`, `??` and `{n,m}?` are each scanned as a single token.
 - `.` is the any-byte operator unless a digit follows it. In that case
   it still starts a number, as in `sleep .5`.
@@ -393,8 +393,8 @@ commands and one `match` with two horns, all short masked bytes.
 
 **2. A text protocol (SMTP-like).** The script has 20 commands like
 `expect "220 " .*? hex [0d 0a];`, at 10 instructions each. It also has 5
-`match` commands, each with three horns like `try "250" .*? hex [0d 0a]`
-and `try "4" hex [30-39]{2} .*? hex [0d 0a]`, at 27 instructions each.
+`match` commands, each with three horns like `try($_) "250" .*? hex [0d 0a]`
+and `try($_) "4" hex [30-39]{2} .*? hex [0d 0a]`, at 27 instructions each.
 
 - Programs: 335 instructions, 4020 bytes.
 - Thread lists: the largest command has 27 instructions, 1084 bytes.
@@ -488,7 +488,8 @@ datagram simply follow those of the one before.
 Describing data structures with XTCE will need *captures*: matched
 bytes saved under a name, to be printed, sent back or decoded later.
 Their design is in [captures.md](captures.md). A capture is always the
-whole match of an `expect` or a `try`, bound with `$name =`, and there
+whole match of an `expect`, bound with `$name =`, or of a `try`, bound
+with `try($name)`, and there
 are no capture groups, so patterns add no structure of their own: XTCE
 is the only source of hierarchy. A captured match is kept whole, so its
 storage is sized from the pattern's longest match, or, for a pattern
@@ -522,8 +523,8 @@ $raw = expect hex [7e] .{0,512}? hex [7e];       # recognise by framing alone
 unpack ${/SC/Tlm/HK} $raw;               # bytes -> parameters
 
 match $raw {                             # or choose among containers
-    try container ${/SC/Tlm/HK}  { ... }
-    try container ${/SC/Tlm/Evt} { ... }
+    try($_) container ${/SC/Tlm/HK}  { ... }
+    try($_) container ${/SC/Tlm/Evt} { ... }
     otherwise { println "unknown packet " $raw; }
 }
 ```

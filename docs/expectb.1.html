@@ -560,7 +560,7 @@ command          ::= name &quot;=&quot; source
                    | &quot;sleep&quot; number &quot;;&quot;
 block            ::= &quot;{&quot; command* &quot;}&quot;
 extra-clause     ::= try-clause
-                   | ( &quot;timeout&quot; | &quot;eof&quot; ) [ name ] block
+                   | ( &quot;timeout&quot; | &quot;eof&quot; ) [ bound-name ] block
 source           ::= value-piece+ &quot;;&quot;
                    | &quot;expect&quot; match-opt* expect-expr &quot;;&quot;
                    | &quot;match&quot; match-opt* &quot;{&quot; try-clause+ match-end* &quot;}&quot;
@@ -590,8 +590,9 @@ atom             ::= ( &quot;hex&quot; | &quot;dec&quot; | &quot;bin&quot; ) &qu
                    | &quot;(&quot; expect-expr &quot;)&quot;
 expect-byte      ::= digits [ &quot;:&quot; digits ]
                    | digits &quot;-&quot; digits
-match-end        ::= ( &quot;timeout&quot; | &quot;eof&quot; | &quot;otherwise&quot; ) [ name ] block
-try-clause       ::= &quot;try&quot; [ name &quot;=&quot; ] expect-expr &quot;{&quot; command* &quot;}&quot;
+match-end        ::= ( &quot;timeout&quot; | &quot;eof&quot; | &quot;otherwise&quot; ) [ bound-name ] block
+bound-name       ::= &quot;(&quot; name &quot;)&quot;
+try-clause       ::= &quot;try&quot; bound-name expect-expr &quot;{&quot; command* &quot;}&quot;
 print-piece      ::= string | name
                    | ( &quot;hex&quot; | &quot;dec&quot; | &quot;bin&quot; ) &quot;[&quot; digits* &quot;]&quot;
                    | &quot;text&quot; &quot;(&quot; value-piece+ &quot;)&quot;
@@ -713,14 +714,15 @@ comment          ::= &quot;#&quot; to end of line</pre>
   </dd>
   <dt id="match"><a class="permalink" href="#match"><code class="Ic">match</code></a>
     [<var class="Ar">options</var>] <span class="No">{</span>
-    <code class="Ic">try</code> <var class="Ar">pattern</var>
-    <span class="No">{</span> <var class="Ar">commands</var> <span class="No">}
-    ...</span> [<code class="Ic">timeout</code> [<var class="Ar">$name</var>]
+    <code class="Ic">try</code>(<var class="Ar">$name</var>)
+    <var class="Ar">pattern</var> <span class="No">{</span>
+    <var class="Ar">commands</var> <span class="No">} ...</span>
+    [<code class="Ic">timeout</code> [(<var class="Ar">$name</var>)]
     <span class="No">{</span> <var class="Ar">commands</var>
     <span class="No">}</span>] [<code class="Ic">eof</code>
-    [<var class="Ar">$name</var>] <span class="No">{</span>
+    [(<var class="Ar">$name</var>)] <span class="No">{</span>
     <var class="Ar">commands</var> <span class="No">}</span>]
-    [<code class="Ic">otherwise</code> [<var class="Ar">$name</var>]
+    [<code class="Ic">otherwise</code> [(<var class="Ar">$name</var>)]
     <span class="No">{</span> <var class="Ar">commands</var>
     <span class="No">}</span>] }</dt>
   <dd>Wait for input that some <code class="Ic">try</code>'s pattern matches,
@@ -739,8 +741,8 @@ comment          ::= &quot;#&quot; to end of line</pre>
       <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
       <code class="Cm">default</code>. These three come after the tries, each at
       most once, in any order. Each may name what the match took in, as
-      <code class="Li">timeout $t { ... }</code>, binding it for its commands as
-      a value of the kind <code class="Cm">timeout</code>,
+      <code class="Li">timeout($t) { ... }</code>, binding it for its commands
+      as a value of the kind <code class="Cm">timeout</code>,
       <code class="Cm">eof</code> or <code class="Cm">nomatch</code>, which
       <code class="Li">call received($t)</code> turns into bytes. This is what
       <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> keeps in
@@ -763,12 +765,14 @@ comment          ::= &quot;#&quot; to end of line</pre>
       keeps the time already used, as <code class="Fl">-continue_timer</code>
       does. Anywhere else it is a syntax error.</dd>
   <dt id="expect_before"><a class="permalink" href="#expect_before"><code class="Ic">expect_before</code></a>
-    <span class="No">{</span> [<code class="Ic">try</code>
+    <span class="No">{</span>
+    [<code class="Ic">try</code>(<var class="Ar">$name</var>)
     <var class="Ar">pattern</var> <span class="No">{</span>
     <var class="Ar">commands</var> <span class="No">} ...</span>]
-    [<code class="Ic">timeout</code> <span class="No">{</span>
-    <var class="Ar">commands</var> <span class="No">}</span>]
-    [<code class="Ic">eof</code> <span class="No">{</span>
+    [<code class="Ic">timeout</code> [(<var class="Ar">$name</var>)]
+    <span class="No">{</span> <var class="Ar">commands</var>
+    <span class="No">}</span>] [<code class="Ic">eof</code>
+    [(<var class="Ar">$name</var>)] <span class="No">{</span>
     <var class="Ar">commands</var> <span class="No">}</span>] }</dt>
   <dd>Add the tries to every following <code class="Ic">expect</code> and
       <code class="Ic">match</code>, before their own, as
@@ -1044,8 +1048,14 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       <code class="Fl">-re</code> <code class="Li">$prompt</code> uses a
       variable.</dd>
 </dl>
-<p class="Pp">A <code class="Ic">try</code> can bind what it matched for its own
-    commands, as <code class="Li">try $s = hex [10:f0] .{3} { ... }</code>.</p>
+<p class="Pp">Every <code class="Ic">try</code> binds what it matched to a name,
+    in parentheses, for its own commands, as <code class="Li">try($s) hex
+    [10:f0] .{3} { ... }</code>; a script that has no use for it writes
+    <code class="Li">$_</code>, as in <code class="Li">try($_) &quot;OK&quot; {
+    ... }</code>. The parentheses are always there, so a pattern after them may
+    start with a group, as in <code class="Li">try($c)</code>
+    (<code class="Li">&quot;ok&quot;</code> |
+    <code class="Li">&quot;OK&quot;</code>) <code class="Li">{ ... }</code>.</p>
 <p class="Pp" id="received~2">An assigned <code class="Ic">expect</code> or
     <code class="Ic">match</code> gives the bytes matched when something
     matched; otherwise <code class="Cm">nomatch</code>, when every pattern
@@ -1174,7 +1184,7 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
 </div>
 <p class="Pp">A <code class="Ic">{</code> directly followed by a digit is a
     quantifier; with anything else after it, it starts a block, so
-    &#x2018;<code class="Li">try hex [01]{2} { ... }</code>&#x2019; needs no
+    &#x2018;<code class="Li">try($_) hex [01]{2} { ... }</code>&#x2019; needs no
     space.</p>
 <p class="Pp">Unlike <a class="Xr" href="https://manpages.debian.org/grep.1">grep(1)</a>, a quantifier
     applies to the whole atom before it, which may be a whole string:
@@ -1202,7 +1212,7 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
 <p class="Pp">What a capture or an assigned command holds is the match itself,
     as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
     <var class="Va">$expect_out(0,string)</var>, not what was skipped before it:
-    &#x2018;<code class="Li">try $p = &quot;Password:&quot;</code>&#x2019;
+    &#x2018;<code class="Li">try($p) &quot;Password:&quot;</code>&#x2019;
     captures &#x2018;<code class="Li">Password:</code>&#x2019;. Putting
     &#x2018;<code class="Li">.*?</code>&#x2019; in front makes what is skipped
     part of the match.</p>
@@ -1249,8 +1259,8 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     looked at it. For example, given</p>
 <div class="Bd Pp Bd-indent Li">
 <pre>match {
-    try hex [01] { ... }
-    try hex [01 02 03] { ... }
+    try($_) hex [01] { ... }
+    try($_) hex [01 02 03] { ... }
 }</pre>
 </div>
 <p class="Pp">and the input &#x2018;<code class="Li">01 02 05</code>&#x2019; in
@@ -1329,10 +1339,10 @@ expect &quot;HELLO\r\n&quot;;</pre>
 <div class="Bd Pp Bd-indent Li">
 <pre>loop {
     match {
-        try &quot;PING&quot; {
+        try($_) &quot;PING&quot; {
             send &quot;PONG\r\n&quot;;
         }
-        try &quot;QUIT&quot; {
+        try($_) &quot;QUIT&quot; {
             break;
         }
         otherwise {

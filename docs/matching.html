@@ -281,9 +281,9 @@ expect hex [02] ( &quot;ok&quot; | hex [e0:f0] ) .{2} hex [03];
 
 match {
     # A status reply: anything up to and including the first CR LF
-    try hex [10:f0] .*? hex [0d 0a] { println &quot;status&quot;; }
+    try($_) hex [10:f0] .*? hex [0d 0a] { println &quot;status&quot;; }
     # &quot;ERR&quot; and one or more ASCII digits
-    try &quot;ERR&quot; hex [30-39]+ { println &quot;error&quot;; }
+    try($_) &quot;ERR&quot; hex [30-39]+ { println &quot;error&quot;; }
 }</code></pre>
 <h3 id="differences-from-grep">Differences from grep</h3>
 <ul>
@@ -331,8 +331,8 @@ and a few characters need care:</p>
 <li><code>{</code> followed directly by a digit is scanned as one
 <code>Repeat(n, m)</code> token, up to and including its <code>}</code>.
 <code>{</code> with a space or anything else after it is still the brace
-that opens a block. So in <code>try hex [01]{2} { ... }</code> there is
-no clash for the LALR(1) parser.</li>
+that opens a block. So in <code>try($_) hex [01]{2} { ... }</code> there
+is no clash for the LALR(1) parser.</li>
 <li><code>*?</code>, <code>+?</code>, <code>??</code> and
 <code>{n,m}?</code> are each scanned as a single token.</li>
 <li><code>.</code> is the any-byte operator unless a digit follows it.
@@ -623,9 +623,9 @@ bytes.</li>
 <p><strong>2. A text protocol (SMTP-like).</strong> The script has 20
 commands like <code>expect "220 " .*? hex [0d 0a];</code>, at 10
 instructions each. It also has 5 <code>match</code> commands, each with
-three horns like <code>try "250" .*? hex [0d 0a]</code> and
-<code>try "4" hex [30-39]{2} .*? hex [0d 0a]</code>, at 27 instructions
-each.</p>
+three horns like <code>try($_) "250" .*? hex [0d 0a]</code> and
+<code>try($_) "4" hex [30-39]{2} .*? hex [0d 0a]</code>, at 27
+instructions each.</p>
 <ul>
 <li>Programs: 335 instructions, 4020 bytes.</li>
 <li>Thread lists: the largest command has 27 instructions, 1084
@@ -758,13 +758,14 @@ captures</h2>
 <p>Describing data structures with XTCE will need <em>captures</em>:
 matched bytes saved under a name, to be printed, sent back or decoded
 later. Their design is in <a href="captures.md">captures.md</a>. A
-capture is always the whole match of an <code>expect</code> or a
-<code>try</code>, bound with <code>$name =</code>, and there are no
-capture groups, so patterns add no structure of their own: XTCE is the
-only source of hierarchy. A captured match is kept whole, so its storage
-is sized from the pattern's longest match, or, for a pattern with none,
-from the command's <code>max n</code> or the default
-<code>match_max</code>, keeping the newest bytes.</p>
+capture is always the whole match of an <code>expect</code>, bound with
+<code>$name =</code>, or of a <code>try</code>, bound with
+<code>try($name)</code>, and there are no capture groups, so patterns
+add no structure of their own: XTCE is the only source of hierarchy. A
+captured match is kept whole, so its storage is sized from the pattern's
+longest match, or, for a pattern with none, from the command's
+<code>max n</code> or the default <code>match_max</code>, keeping the
+newest bytes.</p>
 <p>Fixed XTCE fields would compile into byte atoms with masks, and XTCE
 restriction criteria into literal or masked bytes, so they fit the
 pattern tree above with no change. Fields whose size comes from a length
@@ -814,8 +815,8 @@ $raw = expect hex [7e] .{0,512}? hex [7e];       # recognise by framing alone
 unpack ${/SC/Tlm/HK} $raw;               # bytes -&gt; parameters
 
 match $raw {                             # or choose among containers
-    try container ${/SC/Tlm/HK}  { ... }
-    try container ${/SC/Tlm/Evt} { ... }
+    try($_) container ${/SC/Tlm/HK}  { ... }
+    try($_) container ${/SC/Tlm/Evt} { ... }
     otherwise { println &quot;unknown packet &quot; $raw; }
 }</code></pre>
 <p>(The <code>container</code> keyword is only for illustration.)</p>

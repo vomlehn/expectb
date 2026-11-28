@@ -122,7 +122,7 @@ script that relies on a limit given as none, naming the line that does.
 
 An `expect` or `match` keeps what came only when something uses it: it
 is assigned to a name, a `try` captures, or a `timeout`, `eof` or
-`otherwise` clause names it, as `eof $e { ... }` does, or an
+`otherwise` clause names it, as `eof($e) { ... }` does, or an
 `expect_before` or `expect_after` clause does. It keeps at most its
 `max n`, or the default; beyond that it drops the oldest bytes, a block
 at a time, so the capture buffer needs room for twice the most it

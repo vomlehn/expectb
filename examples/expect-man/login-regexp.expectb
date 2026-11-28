@@ -14,15 +14,15 @@
 # login-glob.expectb for the other differences.
 
 match {
-    try .*? "busy" {
+    try($_) .*? "busy" {
         println "busy";
         expect continue;
     }
-    try .*? ( "failed" | "invalid password" ) {
+    try($_) .*? ( "failed" | "invalid password" ) {
         eprintln "abort";
         exit failure;
     }
-    try .*? "connected" {
+    try($_) .*? "connected" {
     }
     timeout {
         eprintln "abort: timeout";

@@ -24,19 +24,19 @@
 #   seen when expect continue matches again.
 
 match {
-    try .*? "busy" {
+    try($_) .*? "busy" {
         println "busy";
         expect continue;
     }
-    try .*? "failed" {
+    try($_) .*? "failed" {
         eprintln "abort: failed";
         exit failure;
     }
-    try .*? "invalid password" {
+    try($_) .*? "invalid password" {
         eprintln "abort: invalid password";
         exit failure;
     }
-    try .*? "connected" {
+    try($_) .*? "connected" {
     }
     timeout {
         eprintln "abort: timeout";

@@ -342,9 +342,9 @@ decodes them:
 ```
 $raw = expect hex [7e] .{0,512}? hex [7e];
 match $raw {
-    try ${/SC/Tlm/HK}  { println "temperature " ${/SC/Tlm/Temp}; }
-    try ${/SC/Tlm/Evt} { println "event " ${/SC/Tlm/EventId}; }
-    try hex [00 00]        { println "keep-alive"; }
+    try($_) ${/SC/Tlm/HK}  { println "temperature " ${/SC/Tlm/Temp}; }
+    try($_) ${/SC/Tlm/Evt} { println "event " ${/SC/Tlm/EventId}; }
+    try($_) hex [00 00]        { println "keep-alive"; }
     otherwise          { eprintln "unknown packet " $raw; }
 }
 ```

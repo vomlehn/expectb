@@ -115,7 +115,7 @@ fn main() -> libexpectb::Result<()> {
 |---|---|
 | `eb_send(data)`, `eb_expect(pattern)` | `send data;`, `expect pattern;`, with `$name =` for a capture |
 | `eb_match([...])` | `match { ... }`, from its arms |
-| `eb_try(pattern, body)`, `eb_otherwise(body)` | a `try`, with `$name =` for a capture, and an `otherwise`, which goes last |
+| `eb_try(pattern, body)`, `eb_otherwise(body)` | a `try`, `try($name) pattern`, and an `otherwise`, which goes last |
 | `eb_loop(body)`, `eb_break()`, `eb_exit(status)` | `loop`, `break;`, `exit` |
 | `eb_print(text)`, `eb_println(text)`, `eb_sleep(secs)` | the printing commands and `sleep` |
 | `eb_parse(text)` | any statements, parsed from expectb text, including `call` |

@@ -497,7 +497,7 @@ none, naming the line that does.</p>
 <p>An <code>expect</code> or <code>match</code> keeps what came only
 when something uses it: it is assigned to a name, a <code>try</code>
 captures, or a <code>timeout</code>, <code>eof</code> or
-<code>otherwise</code> clause names it, as <code>eof $e { ... }</code>
+<code>otherwise</code> clause names it, as <code>eof($e) { ... }</code>
 does, or an <code>expect_before</code> or <code>expect_after</code>
 clause does. It keeps at most its <code>max n</code>, or the default;
 beyond that it drops the oldest bytes, a block at a time, so the capture

@@ -27,10 +27,10 @@ expect ^ hex [80:80];
 
 # Use the reply type to decide what to do, ignoring the length
 match {
-    try ^ hex [10:f0] {
+    try($_) ^ hex [10:f0] {
         println "got a status reply";
     }
-    try ^ hex [20:f0] {
+    try($_) ^ hex [20:f0] {
         println "got a data reply";
     }
     otherwise {

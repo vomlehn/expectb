@@ -70,9 +70,9 @@ $prompt = pattern ( "%" | "#" | "$" ) " " $;
 
 loop {
     $r = match {
-        try .*? "Password:" { send $password "\r"; }
-        try .*? "incorrect" { exit failure; }
-        try .*? $prompt { break; }
+        try($_) .*? "Password:" { send $password "\r"; }
+        try($_) .*? "incorrect" { exit failure; }
+        try($_) .*? $prompt { break; }
     }
     if $r == timeout {
         eprintln "connection to " text($host) " timed out";

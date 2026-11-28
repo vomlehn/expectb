@@ -49,23 +49,23 @@
 $prompt = pattern ( "%" | "#" | "$" ) " " $;
 
 match {
-    try .*? "Password:" {
+    try($_) .*? "Password:" {
         $password = expect_tty_secret "password (for " text($user) ") on "
             text($host) ": ";
         send $password "\r";
         expect continue;
     }
-    try .*? "incorrect" {
+    try($_) .*? "incorrect" {
         send_tty "invalid password or account\n";
         exit success;
     }
-    try .*? $prompt {
+    try($_) .*? $prompt {
     }
     timeout {
         send_tty "connection to " text($host) " timed out\n";
         exit success;
     }
-    eof $got {
+    eof($got) {
         send_tty "connection to host failed: " text($got);
         exit success;
     }

@@ -12,8 +12,10 @@ the expectb(1) man page once they are implemented.
 1. Let a script keep the bytes it received and use them later: send
    them back, expect them again or print them. Examples are a sequence
    number to echo, a session ID or a cookie.
-2. Keep simple things simple. A script with no names looks exactly as
-   it does now, and capturing a whole match takes one `$name =`.
+2. Keep simple things simple. Capturing a whole match takes one
+   `$name =`, or for a `try`, its name: every `try` names what it
+   matched, as `try($p) "Password:"`, with `$_` when the script has no
+   use for it, so that a group can follow the name without ambiguity.
 3. Preclude nothing that XTCE will need. That means hierarchical names
    above all, and structure that comes from XTCE rather than from
    patterns.
@@ -63,7 +65,7 @@ or `send "ID " $id hex [0d 0a];`.
 A capture is always the whole match: the raw bytes of what an `expect`
 or a `try` matched, as expect(1)'s `$expect_out(0,string)`. A pattern is
 searched for, as in expect(1), and what was skipped before the match is
-consumed but not captured, so `try $p = "Password:"` captures
+consumed but not captured, so `try($p) "Password:"` captures
 `Password:`; putting `.*?` in front makes the skipped bytes part of the
 match. There are no capture groups. Parentheses only group,
 as they do now. Structure inside a match will come from XTCE, which
@@ -74,8 +76,8 @@ add a second, overlapping hierarchy.
 $reply = expect "OK" .{0,64}? hex [0d 0a];
 
 match {
-    try $status = hex [10:f0] .{3} { println $status; }
-    try "ERR" { exit failure; }
+    try($status) hex [10:f0] .{3} { println $status; }
+    try($_) "ERR" { exit failure; }
 }
 ```
 
@@ -83,7 +85,7 @@ match {
   to the bytes matched. If nothing matched, `$name` is `nomatch`,
   `timeout` or `eof` instead (see
   [The value of an expect or a match](#the-value-of-an-expect-or-a-match)).
-- `try $name = pattern { ... }` binds `$name` to the bytes the try
+- `try($name) pattern { ... }` binds `$name` to the bytes the try
   matched, if that try wins.
 
 A capture holds the bytes the pattern *matched*, not the bytes the
@@ -98,7 +100,7 @@ script is parsed:
 
 - A name bound by `$name = ...;` lives from that command to the end of
   the block it is in.
-- A name bound by `try $name = ...` lives only in that try's block.
+- A name bound by `try($name) ...` lives only in that try's block.
 - Binding a name that already exists in the same block replaces it. In
   an inner block, the new binding hides the outer one until that block
   ends.
@@ -117,8 +119,8 @@ came, keep it". So a `match` can be assigned too:
 
 ```
 $reply = match {
-    try "OK" .{0,64}? hex [0d 0a] { }
-    try "ERR " hex [30-39]+ hex [0d 0a] { println "error"; }
+    try($_) "OK" .{0,64}? hex [0d 0a] { }
+    try($_) "ERR " hex [30-39]+ hex [0d 0a] { println "error"; }
 }
 if $reply == timeout {
     eprintln "no reply";
@@ -225,9 +227,9 @@ A `loop` can be assigned too. Its value is the one its `break` gives:
 $reply = loop {
     send "status\r\n";
     match {
-        try "READY" hex [0d 0a] { break "ready"; }
-        try "BUSY" hex [0d 0a] { sleep 1; }
-        try $e = "ERR " .{0,64}? hex [0d 0a] { break $e; }
+        try($_) "READY" hex [0d 0a] { break "ready"; }
+        try($_) "BUSY" hex [0d 0a] { sleep 1; }
+        try($e) "ERR " .{0,64}? hex [0d 0a] { break $e; }
     }
 }
 ```
@@ -274,8 +276,8 @@ $prompt = pattern ( "%" | "#" | "$" ) " " $;  # at the end, as in expect(1)
 
 expect .*? $prompt;
 match {
-    try .*? $prompt { break; }
-    try .*? "incorrect" { exit failure; }
+    try($_) .*? $prompt { break; }
+    try($_) .*? "incorrect" { exit failure; }
 }
 
 $prompt = pattern "> ";              # from here on, this one is used
@@ -382,7 +384,7 @@ capture keeps at most a limit, the newest bytes:
 $line = expect .*? hex [0d 0a];            # up to the default, 2000
 $line = expect max 200 .*? hex [0d 0a];    # up to 200
 $line = expect max unbounded .*? hex [0d 0a];
-try $body = .*? hex [0d 0a 0d 0a] { ... }  # the match's limit
+try($body) .*? hex [0d 0a 0d 0a] { ... }  # the match's limit
 $reply = match max 4096 { ... }
 ```
 
@@ -410,7 +412,7 @@ simple case simple.
 ### What a clause sees
 
 A `timeout`, `eof` or `otherwise` clause may name what the command took
-in, as `timeout $t { ... }`: `$t` is of the kind `timeout`, `eof` or
+in, as `timeout($t) { ... }`: `$t` is of the kind `timeout`, `eof` or
 `nomatch`, with the bytes that came, which `call received($t)` gives.
 That is what expect(1) keeps in `$expect_out(buffer)`. An assigned
 `match` binds its own name before its clauses, so they can use it too.

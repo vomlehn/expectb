@@ -16,11 +16,11 @@ println "got the status line";
 
 send "count\r\n";
 match {
-    try "ERR " hex [30-39]+ hex [0d 0a] {
+    try($_) "ERR " hex [30-39]+ hex [0d 0a] {
         eprintln "got an error";
         exit failure;
     }
-    try "COUNT " hex [30-39]{1,4} hex [0d 0a] {
+    try($_) "COUNT " hex [30-39]{1,4} hex [0d 0a] {
         println "got a count";
     }
     otherwise {
