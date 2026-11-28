@@ -8,9 +8,10 @@
 #
 # $request: /ICMP/V6/EchoRequest = { ... } gives the request its fields;
 # the codec fills in the Type and Code the XTCE fixes, and the kernel the
-# Checksum and Identifier. $reply: /ICMP/V6/EchoReply = expect ... is the
-# reply, or nomatch if what came isn't one, and its fields are read as
-# $reply.SequenceNumber and $reply.Data. Each request's Data is different,
+# Checksum and Identifier. $reply: /ICMP/V6/EchoReply = expect ...;,
+# with no pattern, expects that container: its size, and the Type and
+# Code the XTCE fixes; the reply, or nomatch if what came isn't one, has
+# its fields read as $reply.SequenceNumber and $reply.Data. Each request's Data is different,
 # so a reply that echoes it wrongly, or an old reply, is caught.
 #
 # test/ping-xtce gives the script:
@@ -42,8 +43,8 @@ loop {
     send $request;
     $sent += 1;
 
-    # A reply is one message, as long as an echo is in icmp.xtce
-    $reply: /ICMP/V6/EchoReply = expect within 1 .{24};
+    # An EchoReply, as icmp.xtce describes it
+    $reply: /ICMP/V6/EchoReply = expect within 1;
     if $reply == timeout || $reply == eof {
         println "no reply to icmp_seq=" $seq;
     } else if $reply == nomatch {

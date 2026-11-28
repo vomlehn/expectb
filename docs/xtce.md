@@ -433,7 +433,7 @@ proposes for XTCE types:
 ```
 $request: /ICMP/V4/EchoRequest = { SequenceNumber = $seq; Data = $d; };
 send $request;
-$reply: /ICMP/V4/EchoReply = expect within 1 .{24};
+$reply: /ICMP/V4/EchoReply = expect within 1;
 if $reply != nomatch && $reply.Data == $request.Data { ... }
 ```
 
@@ -444,6 +444,13 @@ if $reply != nomatch && $reply.Data == $request.Data { ... }
 - **`$v.Field` reads one field** of the value, decoded by the field's
   type, as expressions.md proposes for aggregates.
 - **The value is the container's bytes,** sent and matched as any other.
+- **`${container}` in a pattern** matches the container's bytes, as
+  phase 2 below proposes for a container of fixed size: the bits the
+  XTCE fixes, such as its restriction criteria's, exactly, and the
+  others as any byte. An `expect` of a container's type with no pattern
+  expects the container. An `Xtce` gives each byte's value and mask
+  with `pattern()`; tcs-xtce's is found by packing the container with
+  its free fields all zeros and then all ones.
 
 It differs from this design in these ways:
 

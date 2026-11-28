@@ -75,8 +75,8 @@ version on crates.io.
 [examples/ping-xtce](../examples/ping-xtce)'s scripts, which build and
 read the messages with XTCE rather than typed values: each request is a
 value of the type `/ICMP/V4/EchoRequest`, given its fields as
-`{ SequenceNumber = $seq; Data = ...; }`, each reply is read into one of
-the type `/ICMP/V4/EchoReply`, which is `nomatch` if it isn't one, and
+`{ SequenceNumber = $seq; Data = ...; }`, each reply is expected as one
+of the type `/ICMP/V4/EchoReply`, whose pattern the XTCE gives, and
 the reply's `$reply.SequenceNumber` and `$reply.Data` are checked
 against the request's, or the same in `/ICMP/V6`. Each request's Data
 is different, so a payload that comes back changed is caught:

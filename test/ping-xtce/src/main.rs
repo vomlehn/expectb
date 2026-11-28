@@ -417,6 +417,70 @@ impl Xtce for Codec {
         Ok(())
     }
 
+    /// The bytes the XTCE fixes are found by packing the container twice,
+    /// once with every field it leaves free all zeros and once all ones:
+    /// the bits that are the same in both are fixed.
+    fn pattern(&self, container: XtceId) -> Result<Vec<(u8, u8)>, String> {
+        let node = self.container_of(container)?;
+        let key = self.mission.path_of_node(node);
+        let model = self
+            .mission
+            .model()
+            .nodes
+            .iter()
+            .find(|n| n.get().key == key)
+            .ok_or_else(|| format!("{} isn't in the model", key))?;
+        let mut packed = Vec::new();
+        for ones in [false, true] {
+            let mut store = self.mission.store();
+            for (_, local) in &model.get().fields {
+                let local = local.get();
+                let slot = self
+                    .mission
+                    .entry(node, &local.name)
+                    .map_err(|e| format!("{:?}", e))?;
+                let vt = self.mission.slot_type(slot);
+                let bytes;
+                let datum = match &vt.model().enc {
+                    Encoding::Int(e) => Datum::Int(match (ones, e.signed()) {
+                        (false, _) => 0,
+                        (true, true) => -1,
+                        (true, false) => (1i128 << e.bits) - 1,
+                    }),
+                    Encoding::Binary(e) => {
+                        let fill = if ones { 0xff } else { 0 };
+                        bytes = vec![fill; (e.bits as usize).div_ceil(8)];
+                        Datum::Binary(&bytes)
+                    }
+                    _ => {
+                        return Err(format!(
+                            "{}: only integer and binary fields are \
+                             supported in a pattern",
+                            local.name
+                        ))
+                    }
+                };
+                store.set(slot, datum).map_err(|e| format!("{:?}", e))?;
+            }
+            let mut out = Buffer::with_capacity(
+                self.mission.max_bytes(node).unwrap_or(0),
+            );
+            let bytes = self
+                .mission
+                .pack(node, &store, &mut out)
+                .map_err(|e| format!("{:?}", e))?;
+            packed.push(bytes.to_vec());
+        }
+        if packed[0].len() != packed[1].len() {
+            return Err("its size isn't fixed".to_string());
+        }
+        Ok(packed[0]
+            .iter()
+            .zip(&packed[1])
+            .map(|(a, b)| (*a, !(a ^ b)))
+            .collect())
+    }
+
     fn check(&mut self, container: XtceId, bytes: &[u8]) -> Result<(), String> {
         let node = self.container_of(container)?;
         self.mission
@@ -672,6 +736,20 @@ mod tests {
         assert_eq!(max, Some(24));
         assert!(codec.entry(request, "Checksum").is_ok());
         assert!(codec.parameter("/ICMP/Nothing").is_err());
+        // Type and Code, the first two bytes, are what the criteria fix
+        for (path, ty) in
+            [("/ICMP/V4/EchoReply", 0), ("/ICMP/V6/EchoReply", 129)]
+        {
+            let (reply, _) = codec.container(path).unwrap();
+            let bytes = codec.pattern(reply).unwrap();
+            assert_eq!(bytes.len(), 24);
+            assert_eq!(bytes[..2], [(ty, 0xff), (0, 0xff)]);
+            assert!(
+                bytes[2..].iter().all(|(_, mask)| *mask == 0),
+                "{:?}",
+                bytes
+            );
+        }
     }
 
     #[test]
