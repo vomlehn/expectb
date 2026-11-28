@@ -83,6 +83,8 @@ LEXICAL = {
 	"Id":		("word", "letter or _ followed by letters, digits and _"),
 	"Name":		("name", '"$" followed by a letter or _, then letters, '
 			 'digits and _'),
+	"XtceName":	("xtce-name", '"${" followed by an XTCE path, then "}", '
+			 'on one line'),
 }
 
 # White space or a // comment

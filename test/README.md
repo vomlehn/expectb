@@ -69,6 +69,25 @@ It builds on its own, not in expectb's workspace, as for now it needs
 expectb, at `../tcs-xtce`: the callbacks it uses aren't yet in the
 version on crates.io.
 
+## ping-xtce
+
+`test/ping-xtce` pings as `test/ping` does, with
+[examples/ping-xtce](../examples/ping-xtce)'s scripts, which build and
+read the messages with XTCE rather than typed values: each request is
+`pack ${/ICMP/V4/EchoRequest} { ... }`, each reply is unpacked as
+`${/ICMP/V4/EchoReply}`, and its sequence number read as
+`${/ICMP/SequenceNumber}`, or the same in `/ICMP/V6`:
+
+    cargo run --manifest-path test/ping-xtce/Cargo.toml -- [-c count] v4|v6 host
+
+It reads `examples/ping/icmp.xtce` with tcs-xtce's run-time codec,
+tcs-xtce-dynamic, and gives it to libexpectb as an `Xtce`, which the
+scripts' names are looked up in and their packets packed and unpacked
+with. `cargo test --manifest-path test/ping-xtce/Cargo.toml` tests it as
+test/ping's tests test that. Like test/ping, it builds on its own, with
+tcs-xtce checked out beside expectb, as tcs-xtce-dynamic isn't on
+crates.io yet.
+
 ## The expect(1) man page examples
 
 Each `.expectb` script in [examples/expect-man](../examples/expect-man)

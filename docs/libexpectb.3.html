@@ -289,9 +289,8 @@ bool ok = script.run(&quot;socket:inet,stream,tcp&quot;, {&quot;device:23&quot;}
     <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>, and
     <var class="Va">expect_tty_max</var>, and whose
     <a class="permalink" href="#default"><code class="Fn" id="default">default</code></a>()
-    gives expectb's defaults; then
-    <a class="permalink" href="#execute"><code class="Fn" id="execute">execute</code></a>()
-    runs them, returning an <var class="Vt">Ending</var>:
+    gives expectb's defaults; then <code class="Fn">execute</code>() runs them,
+    returning an <var class="Vt">Ending</var>:
     <code class="Dv">Completed</code>, or <code class="Dv">Exited</code> with
     the status of an <code class="Ic">exit</code>.</p>
 <p class="Pp" id="Expectb::new"><a class="permalink" href="#Expectb::new"><code class="Fn">Expectb::new</code></a>()
@@ -330,6 +329,28 @@ static ALLOCATOR: libexpectb::alloc::Counting =
     <a class="permalink" href="#run~2"><code class="Fn" id="run~2">run</code></a>();
     those runs aren't checked, since such programs don't install the
   allocator.</p>
+<p class="Pp" id="libexpectb::parse::compile_with_xtce">A script that names XTCE
+    parameters and containers, written <code class="Li">${/SC/Tlm/Temp}</code>,
+    is compiled with
+    <a class="permalink" href="#libexpectb::parse::compile_with_xtce"><code class="Fn">libexpectb::parse::compile_with_xtce</code></a>(),
+    which takes, besides what
+    <a class="permalink" href="#compile_with"><code class="Fn" id="compile_with">compile_with</code></a>()
+    does, an <var class="Vt">Option&lt;&amp;dyn libexpectb::xtce::Xtce&gt;</var>
+    that the names are looked up in, and run with the same XTCE given to
+    <a class="permalink" href="#Expectb::set_xtce"><code class="Fn" id="Expectb::set_xtce">Expectb::set_xtce</code></a>()
+    before
+    <a class="permalink" href="#execute"><code class="Fn" id="execute">execute</code></a>().
+    libexpectb doesn't read XTCE itself, so as not to depend on an XTCE codec: a
+    program implements the <var class="Vt">Xtce</var> trait with one, such as
+    tcs-xtce's run-time codec. Its methods look a parameter, a container, or one
+    of a container's entries up by its path, giving a handle, an
+    <var class="Vt">XtceId</var>, and a parameter's
+    <var class="Vt">XtceType</var>, a built-in number type or bytes of a longest
+    length; and, given a handle, get and set a parameter's current value, an
+    <var class="Vt">XtceValue</var>, pack a container from the current values,
+    and unpack bytes as one, setting the current values of its parameters if
+    they decode. <span class="Pa">test/ping-xtce</span> in expectb's source
+    implements it with tcs-xtce.</p>
 </section>
 </section>
 <section class="Sh">

@@ -1,0 +1,74 @@
+# Ping a host with ICMP echo requests, as ping(8) does, building and
+# reading each message with XTCE. test/ping-xtce reads examples/ping's
+# icmp.xtce with tcs-xtce's run-time codec, which this script's ${...}
+# names come from, opens an ICMP socket, on Linux an unprivileged "ping"
+# socket, connects it to the host, and gives it to this script as its
+# I/O object, so each send is one message and each read one reply.
+#
+# pack ${/ICMP/V4/EchoRequest} makes a request from the current values
+# of its fields; the codec fills in the Type and Code the XTCE fixes,
+# and the kernel the Checksum and Identifier. unpack ${/ICMP/V4/EchoReply}
+# checks that a reply is one, and sets its fields' current values, so
+# ${/ICMP/SequenceNumber} is then the reply's.
+#
+# test/ping-xtce gives the script:
+#
+#   $host   the host, as it was named, to print
+#   $count  how many requests to send, or none to send them until it is
+#           stopped
+#
+# examples/ping/pingv4.expectb, which test/ping runs, writes the same
+# messages with typed values instead.
+
+# The replies are binary, so don't echo them
+config log_user = false;
+
+$sent = 0;
+$received = 0;
+${/ICMP/SequenceNumber} = 1;
+
+println "PING " text($host);
+loop {
+    $request = pack ${/ICMP/V4/EchoRequest} {
+        Checksum = 0;
+        Identifier = 0;
+        Data = "expectb ping 1.0";
+    };
+    send $request;
+    $sent += 1;
+    $seq = ${/ICMP/SequenceNumber};
+
+    # A reply is one message, as long as an echo is in icmp.xtce
+    $raw = expect within 1 .{24};
+    if $raw == timeout || $raw == eof || $raw == nomatch {
+        println "no reply to icmp_seq=" $seq;
+    } else {
+        $reply = unpack ${/ICMP/V4/EchoReply} $raw;
+        if $reply == nomatch {
+            println "not an echo reply: " $raw;
+        } else if ${/ICMP/SequenceNumber} != $seq {
+            println "a late reply, to icmp_seq=" ${/ICMP/SequenceNumber};
+        } else {
+            $received += 1;
+            println "reply from " text($host) ": icmp_seq=" $seq;
+        }
+    }
+
+    if $count != none && $sent == $count {
+        break;
+    }
+    # The next request's sequence number, which wraps, as ping's does
+    if $seq == 65535 {
+        ${/ICMP/SequenceNumber} = 0;
+    } else {
+        ${/ICMP/SequenceNumber} = $seq + 1;
+    }
+    sleep 1;
+}
+
+println "--- " text($host) " ping statistics ---";
+println $sent " packets transmitted, " $received " received, "
+    ($sent - $received) * 100 / $sent "\% packet loss";
+if $received == 0 {
+    exit failure;
+}

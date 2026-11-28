@@ -547,7 +547,7 @@
 command          ::= name [ &quot;:&quot; type ] &quot;=&quot; source
                    | name ( &quot;+=&quot; | &quot;-=&quot; | &quot;*=&quot; | &quot;/=&quot; | &quot;%=&quot; | &quot;&amp;=&quot; | &quot;|=&quot; | &quot;^=&quot; | &quot;&lt;&lt;=&quot; | &quot;&gt;&gt;=&quot; ) item+ &quot;;&quot;
                    | &quot;break&quot; [ item+ ] &quot;;&quot;
-                   | ( call-expr | &quot;memory&quot; ) &quot;;&quot;
+                   | ( call-expr | &quot;memory&quot; | unpack-expr ) &quot;;&quot;
                    | &quot;config&quot; config-name &quot;=&quot; config-value+ &quot;;&quot;
                    | &quot;crc&quot; word &quot;{&quot; crc-param* &quot;}&quot;
                    | &quot;exit&quot; ( &quot;success&quot; | &quot;failure&quot; | number ) &quot;;&quot;
@@ -560,6 +560,9 @@ command          ::= name [ &quot;:&quot; type ] &quot;=&quot; source
                    | &quot;match&quot; match-opt* &quot;{&quot; try-clause+ match-end* &quot;}&quot;
                    | ( &quot;print&quot; | &quot;println&quot; | &quot;eprint&quot; | &quot;eprintln&quot; | &quot;send_tty&quot; | &quot;send&quot; | &quot;sleep&quot; ) item+ &quot;;&quot;
                    | &quot;control&quot; &quot;io&quot; word ( &quot;|&quot; word )* ( word | &quot;break&quot; ) control-argument* &quot;;&quot;
+                   | xtce-name &quot;=&quot; item+ &quot;;&quot;
+unpack-expr      ::= &quot;unpack&quot; xtce-name item+
+pack-entry       ::= word &quot;=&quot; item+ &quot;;&quot;
 block            ::= &quot;{&quot; command* &quot;}&quot;
 extra-clause     ::= try-clause
                    | ( &quot;timeout&quot; | &quot;eof&quot; ) [ bound-name ] block
@@ -573,13 +576,15 @@ source           ::= item+ &quot;;&quot;
                    | ( &quot;expect_tty&quot; | &quot;expect_tty_secret&quot; ) [ max-opt ] [ item+ ] &quot;;&quot;
                    | &quot;config&quot; config-name &quot;;&quot;
                    | &quot;pattern&quot; expect-expr &quot;;&quot;
+                   | &quot;pack&quot; xtce-name [ &quot;{&quot; pack-entry* &quot;}&quot; ] &quot;;&quot;
+                   | unpack-expr &quot;;&quot;
 call-expr        ::= &quot;call&quot; word &quot;(&quot; call-args &quot;)&quot;
 call-arg         ::= item+
                    | word
 call-args        ::= [ call-arg ( &quot;,&quot; call-arg )* ]
 else-part        ::= &quot;else&quot; block
                    | &quot;else&quot; &quot;if&quot; item+ block [ else-part ]
-item             ::= string | name | &quot;timeout&quot; | &quot;eof&quot; | &quot;nomatch&quot; | &quot;none&quot; | &quot;true&quot; | &quot;false&quot; | number | based-number | call-expr | &quot;-&quot; | &quot;+&quot; | &quot;*&quot; | &quot;/&quot; | &quot;%&quot; | &quot;&lt;&lt;&quot; | &quot;&gt;&gt;&quot; | &quot;&amp;&quot; | &quot;^&quot; | &quot;|&quot; | &quot;==&quot; | &quot;!=&quot; | &quot;&lt;&quot; | &quot;&lt;=&quot; | &quot;&gt;&quot; | &quot;&gt;=&quot; | &quot;&amp;&amp;&quot; | &quot;||&quot; | &quot;!&quot;
+item             ::= string | name | &quot;timeout&quot; | &quot;eof&quot; | &quot;nomatch&quot; | &quot;none&quot; | &quot;true&quot; | &quot;false&quot; | number | based-number | call-expr | xtce-name | &quot;-&quot; | &quot;+&quot; | &quot;*&quot; | &quot;/&quot; | &quot;%&quot; | &quot;&lt;&lt;&quot; | &quot;&gt;&gt;&quot; | &quot;&amp;&quot; | &quot;^&quot; | &quot;|&quot; | &quot;==&quot; | &quot;!=&quot; | &quot;&lt;&quot; | &quot;&lt;=&quot; | &quot;&gt;&quot; | &quot;&gt;=&quot; | &quot;&amp;&amp;&quot; | &quot;||&quot; | &quot;!&quot;
                    | ( &quot;hex&quot; | &quot;dec&quot; | &quot;bin&quot; ) &quot;[&quot; digits* &quot;]&quot;
                    | &quot;as&quot; type
                    | [ &quot;text&quot; ] &quot;(&quot; item+ &quot;)&quot;
@@ -619,6 +624,7 @@ lazy-repeat      ::= repeat &quot;?&quot;, with no space
 based-number     ::= &quot;0x&quot; followed by hex digits, or &quot;0b&quot; by binary ones, with _ allowed between them
 word             ::= letter or _ followed by letters, digits and _
 name             ::= &quot;$&quot; followed by a letter or _, then letters, digits and _
+xtce-name        ::= &quot;${&quot; followed by an XTCE path, then &quot;}&quot;, on one line
 comment          ::= &quot;#&quot; to end of line</pre>
 </div>
 </section>
@@ -1266,6 +1272,44 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     room is known when the script is parsed, so working out an expression
     allocates nothing. Types from an XTCE document aren't supported yet.</p>
 </section>
+<section class="Ss">
+<h2 class="Ss" id="XTCE"><a class="permalink" href="#XTCE">XTCE</a></h2>
+<p class="Pp">A script run by a program that gives it an XTCE document, through
+    <a class="Xr" href="libexpectb.3.html">libexpectb(3)</a>, can name the
+    document's parameters and containers by their paths, in
+    <code class="Li">${</code><span class="No">...</span><code class="Li">}</code>,
+    as in <code class="Li">${/ICMP/SequenceNumber}</code>. The
+    <code class="Nm">expectb</code> command doesn't read XTCE yet.</p>
+<dl class="Bl-tag">
+  <dt id="$_"><a class="permalink" href="#$_"><code class="Li">${</code></a><var class="Ar">parameter</var><code class="Li">}</code>
+    <span class="No">=</span> <var class="Ar">value</var>;</dt>
+  <dd>sets the parameter's current value, given its type, as a typed assignment
+      does.</dd>
+  <dt id="$_~2"><a class="permalink" href="#$_~2"><code class="Li">${</code></a><var class="Ar">parameter</var><code class="Li">}</code></dt>
+  <dd>in an expression is its current value, a number of the expectb type of the
+      parameter's encoding, such as <code class="Cm">u16be</code>, or bytes; it
+      is an error if the parameter has no value yet.</dd>
+  <dt id="$"><a class="permalink" href="#$"><code class="Li">$</code></a><var class="Ar">name</var>
+    <span class="No">=</span> <code class="Ic">pack</code>
+    <code class="Li">${</code><var class="Ar">container</var><code class="Li">}</code>
+    [{ <var class="Ar">entry</var> <span class="No">=</span>
+    <var class="Ar">value</var>; <span class="No">... }</span>];</dt>
+  <dd>sets the entries the block gives, by the names the container gives them,
+      then packs the container from its parameters' current values, the XTCE
+      filling in what it fixes, such as the values restriction criteria
+    give.</dd>
+  <dt id="unpack"><a class="permalink" href="#unpack"><code class="Ic">unpack</code></a>
+    <code class="Li">${</code><var class="Ar">container</var><code class="Li">}</code>
+    <var class="Ar">value</var>;</dt>
+  <dd>unpacks the bytes as the container, or one that restricts it, setting the
+      current value of every parameter it holds; bytes that don't decode end the
+      script with a failure status, and set none. Assigned, <code class="Li">$r
+      = unpack ...</code>; gives the bytes, or <code class="Cm">nomatch</code>
+      with them if they don't decode, and carries on.</dd>
+</dl>
+<p class="Pp">Each name is looked up when the script is parsed, and one the
+    document doesn't have, or a value known not to fit, is a syntax error.</p>
+</section>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="MATCHING"><a class="permalink" href="#MATCHING">MATCHING</a></h1>
@@ -1321,7 +1365,7 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       as in <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>, rather than
       searched for. It takes no byte, and elsewhere in a pattern it never
       matches.</dd>
-  <dt id="$"><a class="permalink" href="#$"><code class="Ic">$</code></a></dt>
+  <dt id="$~2"><a class="permalink" href="#$~2"><code class="Ic">$</code></a></dt>
   <dd>The end of the input that has arrived so far, as a regular expression's
       &#x2018;<code class="Li">$</code>&#x2019; is in
       <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>. It takes no byte. It

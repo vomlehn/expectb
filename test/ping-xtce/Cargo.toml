@@ -1,0 +1,24 @@
+[package]
+name = "expectb-ping-xtce"
+version = "0.1.0"
+edition = "2021"
+description = "Pings a host with examples/ping-xtce's expectb scripts, which use XTCE, over an ICMP socket"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[[bin]]
+name = "ping-xtce"
+path = "src/main.rs"
+
+[dependencies]
+libexpectb = { path = "../../libexpectb" }
+libc = "0.2.111"
+tcs-xtce = { path = "../../../tcs-xtce/rust" }
+tcs-xtce-dynamic = { path = "../../../tcs-xtce/rust/tcs-xtce-dynamic" }
+tcs-xtce-model = { path = "../../../tcs-xtce/rust/tcs-xtce-model" }
+
+# This builds on its own, not in expectb's workspace: tcs-xtce's run-time
+# codec, tcs-xtce-dynamic, which it packs and unpacks ICMP with, is still
+# being developed and isn't on crates.io, so it comes from a checkout
+# beside expectb's until it is published; then this can join the workspace
+[workspace]

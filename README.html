@@ -229,9 +229,11 @@ manual page, written for expectb, and the others scripts for sockets.
 same name, <code>test/expect-man/rlogin</code>, starts what it talks to
 and runs expectb on it. <code>test/bin</code> holds the tools they
 share, and <code>test/bin/run-tests expect-man</code> runs every script
-of a directory. The exception is <code>examples/ping</code>, ICMP echo
-with its XTCE, which <code>test/ping</code>, a Rust program, runs over a
-socket it opens. See <a href="test/README.md">test/README.md</a>.</p>
+of a directory. The exceptions are <code>examples/ping</code>, ICMP echo
+with its XTCE, and <code>examples/ping-xtce</code>, the same with
+scripts that use the XTCE, which <code>test/ping</code> and
+<code>test/ping-xtce</code>, Rust programs, run over a socket they open.
+See <a href="test/README.md">test/README.md</a>.</p>
 <h2 id="using-libexpectb-from-c-c-and-python">Using libexpectb from C,
 C++ and Python</h2>
 <p>libexpectb runs scripts for other programs, as the
@@ -406,7 +408,8 @@ packages</td>
 <tr>
 <td>tcs-xtce, checked out beside expectb as
 <code>../tcs-xtce</code></td>
-<td><code>test/ping</code>, which reads XTCE with its callbacks, not yet
+<td><code>test/ping</code>, which reads XTCE with its callbacks, and
+<code>test/ping-xtce</code>, which uses its run-time codec, neither yet
 in the version on crates.io</td>
 <td><code>git clone https://github.com/vomlehn/tcs-xtce ../tcs-xtce</code>,
 then <code>make generate</code> there</td>

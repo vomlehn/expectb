@@ -420,6 +420,27 @@ called with `call` like any other:
 - **Reporting.** `-v` reports this memory with the rest. It isn't
   matching memory, so it doesn't count against `--max-match-memory`.
 
+## Implementation
+
+Part of phase 1 is implemented, for a program that gives libexpectb its
+XTCE, as `test/ping-xtce` does: `${...}` names of parameters, read in
+expressions and set with `${...} = value;`, `pack` with a block, and
+`unpack`, bare and assigned. It differs from this design in these ways:
+
+- **libexpectb doesn't read XTCE itself.** Rather than taking a
+  `Mission`, it takes an `Xtce`, a trait a program implements with an
+  XTCE codec, so that libexpectb doesn't depend on tcs-xtce, whose
+  run-time codec, tcs-xtce-dynamic, isn't on crates.io yet. A script is
+  compiled with `compile_with_xtce()`, which looks its names up, and run
+  with `Expectb::set_xtce()`.
+- **The expectb command has no `-x` yet,** for the same reason; it will
+  once the codec is published.
+- **Not yet:** relative paths and `space_system`, `raw`, `match` over a
+  value against containers, printing a container, `xtce_digest()`,
+  aggregates, arrays, enumerations, strings and calibrated parameters.
+  A name is taken from the top, so a path such as `SC/Tlm/Temp` works
+  as `/SC/Tlm/Temp` does.
+
 ## Phases
 
 1. **Framed packets.** `-x`, `Mission`, names, typed values and
