@@ -20,7 +20,7 @@
 # wants. The operators and their precedence are Rust's.
 
 # The replies are binary, so don't echo them
-config log_user = 0;
+config log_user = false;
 
 $read: u8 = 1;
 $seq: u16be = 0x1234;

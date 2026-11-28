@@ -130,7 +130,7 @@ expect_tty_secret "password on " text($host) ": ";
 |---|---|---|---|
 | `timeout` | yes | seconds, such as `2.5`, or `none` | `-t` |
 | `max_retries` | yes | a whole number, or `none` | `-r` |
-| `log_user` | yes | `1` to copy everything read from the I/O object to standard output as it arrives, as expect(1)'s `log_user` does, or `0` | `1`, as in expect(1) |
+| `log_user` | yes | `true` to copy everything read from the I/O object to standard output as it arrives, as expect(1)'s `log_user` does, or `false` | `true`, as in expect(1) |
 | `read_size` | no | bytes | `-m`, or the I/O object's default |
 | `max_match_memory` | no | bytes, or `none` | `--max-match-memory` |
 | `expect_tty_max` | no | bytes, or `none` | `--expect-tty-max` |

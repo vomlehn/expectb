@@ -398,9 +398,9 @@ $reply = match max 4096 { ... }
   command's own limit, for its value, its `try` captures and the names
   its clauses bind. `max unbounded` keeps everything.
 - A capture that lost bytes is marked truncated, which
-  `call truncated($x)` gives as 1 or 0, so a script can tell rather than
-  be silently given less. A copy of it, or a value joined from it, is
-  marked too.
+  `call truncated($x)` gives as `true` or `false`, so a script can tell
+  rather than be silently given less. A copy of it, or a value joined
+  from it, is marked too.
 - Under `--mem-alloc=parsing-only`, a limit is room made before the run,
   so a capture with a limit runs without allocating, and one with
   `max unbounded` is refused, with its line.

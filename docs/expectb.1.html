@@ -610,7 +610,7 @@ control-argument ::= [ &quot;-&quot; ] number
                    | ( &quot;hex&quot; | &quot;dec&quot; | &quot;bin&quot; ) &quot;[&quot; digits* &quot;]&quot;
 config-name      ::= word | &quot;timeout&quot;
 config-value     ::= [ &quot;-&quot; ] number
-                   | &quot;none&quot; | string
+                   | &quot;none&quot; | &quot;true&quot; | &quot;false&quot; | string
 string           ::= '&quot;' ( char | &quot;\r&quot; | &quot;\n&quot; | &quot;\\&quot; )* '&quot;'
 digits           ::= a byte in the string's base: up to ff in hex, 255 in dec or 11111111 in bin
 number           ::= decimal number, such as 2, 1_000, 0.5 or 1e-3
@@ -779,7 +779,7 @@ comment          ::= &quot;#&quot; to end of line</pre>
       <code class="Ic">exp_continue</code> does, without a
       <code class="Ic">loop</code>. <code class="Cm">continue</code> takes the
       place of the pattern. The timeout starts again, unless
-      <code class="Li">config continue_timer = 1;</code> has been run, which
+      <code class="Li">config continue_timer = true;</code> has been run, which
       keeps the time already used, as <code class="Fl">-continue_timer</code>
       does. Anywhere else it is a syntax error.</dd>
   <dt id="expect_before"><a class="permalink" href="#expect_before"><code class="Ic">expect_before</code></a>
@@ -880,23 +880,30 @@ comment          ::= &quot;#&quot; to end of line</pre>
           <code class="Cm">none</code>, which starts as
           <code class="Fl">-r</code> gives it;</dd>
       <dt id="continue_timer"><a class="permalink" href="#continue_timer"><code class="Cm">continue_timer</code></a></dt>
-      <dd>1 for <code class="Ic">expect continue</code> to keep the time the
+      <dd><a class="permalink" href="#true"><code class="Cm" id="true">true</code></a>
+          for <code class="Ic">expect continue</code> to keep the time the
           command it continues has already used, as
           <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
           <code class="Ic">exp_continue</code>
-          <code class="Fl">-continue_timer</code> does, or 0, the default, to
-          start the timeout again.</dd>
+          <code class="Fl">-continue_timer</code> does, or
+          <code class="Cm">false</code>, the default, to start the timeout
+          again.</dd>
       <dt id="log_user"><a class="permalink" href="#log_user"><code class="Cm">log_user</code></a></dt>
-      <dd>1 to copy everything read from the I/O object to standard output as it
+      <dd><a class="permalink" href="#true~2"><code class="Cm" id="true~2">true</code></a>
+          to copy everything read from the I/O object to standard output as it
           arrives, so that the conversation can be seen, as
           <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
-          <code class="Ic">log_user</code> does, or 0 not to. It starts as 1;
-          <code class="Cm">stdio</code> starts it as 0;</dd>
+          <code class="Ic">log_user</code> does, or
+          <code class="Cm">false</code> not to. It starts as
+          <code class="Cm">true</code>; <code class="Cm">stdio</code> starts it
+          as <code class="Cm">false</code>;</dd>
       <dt id="nocase"><a class="permalink" href="#nocase"><code class="Cm">nocase</code></a></dt>
-      <dd>1 to match upper case letters in the input as if they were lower case,
+      <dd><a class="permalink" href="#true~3"><code class="Cm" id="true~3">true</code></a>
+          to match upper case letters in the input as if they were lower case,
           as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
-          <code class="Fl">-nocase</code> does, or 0; patterns are unaffected,
-          so a pattern written in lower case matches either;</dd>
+          <code class="Fl">-nocase</code> does, or
+          <code class="Cm">false</code>; patterns are unaffected, so a pattern
+          written in lower case matches either;</dd>
       <dt id="log_file"><a class="permalink" href="#log_file"><code class="Cm">log_file</code></a></dt>
       <dd>a file name, to append the conversation to that file, as
           <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
@@ -961,8 +968,8 @@ comment          ::= &quot;#&quot; to end of line</pre>
       <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> keeps in
       <var class="Va">$expect_out(buffer)</var>;
       <code class="Fn">truncated</code>(<var class="Fa">name</var>), which gives
-      1 if the name's value lost its oldest bytes to a
-      <code class="Ic">max</code>, and 0 if not;
+      <code class="Cm">true</code> if the name's value lost its oldest bytes to
+      a <code class="Ic">max</code>, and <code class="Cm">false</code> if not;
       <a class="permalink" href="#timestamp"><code class="Fn" id="timestamp">timestamp</code></a>()
       and <code class="Fn">timestamp</code>(<var class="Fa">format</var>), which
       give the seconds since 1970, or the local time written by
@@ -983,9 +990,12 @@ comment          ::= &quot;#&quot; to end of line</pre>
       <code class="Cm">polynomial</code>, <code class="Cm">init</code>,
       <code class="Cm">reflect_data</code>,
       <code class="Cm">reflect_remainder</code> and
-      <code class="Cm">final_xor</code>, each given once; numbers may be written
-      in hex, as &#x2018;<code class="Li">0x1021</code>&#x2019;. It is called as
-      a preset is.</dd>
+      <code class="Cm">final_xor</code>, each given once:
+      <code class="Cm">reflect_data</code> and
+      <code class="Cm">reflect_remainder</code> are <code class="Cm">true</code>
+      or <code class="Cm">false</code>, and the others numbers, which may be
+      written in hex, as &#x2018;<code class="Li">0x1021</code>&#x2019;. It is
+      called as a preset is.</dd>
   <dt id="memory"><a class="permalink" href="#memory"><code class="Ic">memory</code></a>;</dt>
   <dd>Print on standard error the memory allocated so far: before the script
       started running and since, how much is in use now, and the most ever in

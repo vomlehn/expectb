@@ -180,13 +180,15 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     <var class="Va">read_size</var> (0 for the I/O object's default),
     <var class="Va">timeout</var> (seconds, negative for none),
     <var class="Va">max_retries</var> (negative for none),
-    <var class="Va">log_user</var>, <var class="Va">verbose</var>,
-    <var class="Va">interact</var>, <var class="Va">mem_alloc</var>,
-    <var class="Va">match_max</var> (the most an <code class="Ic">expect</code>
-    or <code class="Ic">match</code> keeps of what came, 2000 unless set,
-    negative for no limit) and <var class="Va">expect_tty_max</var> (the longest
-    line <code class="Ic">expect_tty</code> takes, negative for none, the
-    default).</p>
+    <var class="Va">log_user</var>, <var class="Va">verbose</var> and
+    <var class="Va">interact</var> (each a <var class="Vt">bool</var>, from
+    <code class="In">&lt;<a class="In">stdbool.h</a>&gt;</code>),
+    <var class="Va">mem_alloc</var>, <var class="Va">match_max</var> (the most
+    an <code class="Ic">expect</code> or <code class="Ic">match</code> keeps of
+    what came, 2000 unless set, negative for no limit) and
+    <var class="Va">expect_tty_max</var> (the longest line
+    <code class="Ic">expect_tty</code> takes, negative for none, the
+  default).</p>
 <p class="Pp" id="eb_script_parse"><a class="permalink" href="#eb_script_parse"><code class="Fn">eb_script_parse</code></a>()
     parses a script; <var class="Fa">max_match_memory</var> is 0 for expectb's
     default of 64K, or negative for no limit.

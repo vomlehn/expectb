@@ -17,6 +17,9 @@
 # the first byte not yet consumed; without it, a pattern is searched for
 # in what comes, as in expect(1), and could skip to a later byte.
 
+# The replies are binary, so don't echo them
+config log_user = false;
+
 send "status";
 
 # Check the version but not the sequence number: matches a0 through af
