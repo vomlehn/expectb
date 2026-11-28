@@ -166,16 +166,8 @@ array.
   error: the bytes of a parameter depend on its container, so they come
   from `pack`. A parameter of a binary type is the exception, and can
   be used as bytes.
-- **Engineering and raw values.** A parameter has a *raw* value, what is
-  in the packet, such as a 12-bit sensor reading of 0 to 4095, and an
-  *engineering* value, the raw value after the parameter's calibrator,
-  such as 21.5 degrees C. A parameter's value is its engineering value.
-  `raw ${/SC/Tlm/Temp}` is its raw value, as in `$r = raw ${Temp};`.
-  Writing a raw value is described under
-  [Packing](#packing-structure-to-bytes). Calibrators, and so `raw`,
-  are deferred to phase 3: until then, a mission whose parameter has a
-  calibrator is refused when it is read, as an unsupported construct
-  is, and a parameter's value is its uncalibrated value.
+- **A parameter's value is as its encoding gives it,** with no
+  calibrator: see [No calibrators](#no-calibrators).
 - **A parameter with no value.** Reading a parameter that nothing has
   set, and that has no initial value in the XTCE, is an error when it
   happens, giving the line and the path.
@@ -270,38 +262,13 @@ send hex [7e] $frame hex [7e];
 Parameters can also be set outside a `pack`, with the same assignment
 as a name: `${/SC/Tlm/Temp} = 21.5;`.
 
-### Raw values
+### No calibrators
 
-Deferred, with calibrators, to phase 3; this is the design for then.
-
-Values given in a block or by assignment are engineering values, and
-the codec runs the calibrator backwards to get the raw value it packs.
-A test sometimes needs a raw value that no engineering value gives: one
-outside the valid range, to see that the other end rejects it, or one
-where the calibrator can't be run backwards, such as a spline that
-isn't monotonic. `raw` before the name gives the raw value instead:
-
-```
-$frame = pack ${HK} {
-    temp = 21.5;           # engineering: packs the raw value for 21.5
-    raw pressure = 4095;   # raw: packs 4095 as it is
-};
-raw ${Temp} = 0;
-```
-
-- **A raw value is checked against its encoding only:** it must fit the
-  encoding's bits, so `4095` fits 12 bits and `4096` doesn't, but it
-  needn't be in the parameter's valid range. That is the point of it.
-- **Its literal is the raw type's,** usually an integer, whatever the
-  engineering type is.
-- **`raw` reads the same way:** `raw ${Temp}`, written where a value
-  goes, is the raw value, after a `raw ${Temp} = ...` or an `unpack`.
-  `raw` is a keyword that goes before an XTCE name, on either side of
-  `=`, not a function.
-
-The block isn't a function call, so the rule in conditions.md that
-calls never take named arguments still holds: names in a block, as in
-a CRC declaration, and positions in a call.
+A parameter's value is the value its encoding gives. XTCE calibrators,
+which turn raw values into engineering units, aren't needed, as expectb
+works at lower protocol layers, which don't exchange physical values,
+and a calibrated parameter is refused. So there is no `raw` keyword
+either.
 
 ## Unpacking: bytes to structure
 
@@ -376,6 +343,10 @@ match $raw {
   `timeout` and `eof` can't happen.
 
 ## Functions
+
+Dropped in review: there are no two systems sharing an XTCE document
+with an expectb script for it to check, so there is no need for it.
+What follows is kept as the design, should that change.
 
 One built-in function, in the table of functions that
 [conditions.md](conditions.md#where-functions-come-from) describes, and
@@ -469,16 +440,19 @@ It differs from this design in these ways:
   members of aggregates and elements of arrays, named in the path or as
   fields, as `$v.Att.x` and `$v.Arr[2]`.
 - **Not yet:** `match` over a value already read (`match $raw { ... }`),
-  printing a container's parameters, `xtce_digest()`, and aggregates and
-  arrays as whole values.
-- **Deferred, with no need for them now:** calibrators, and so `raw`, as
-  settled in review below; a calibrated parameter is refused.
+  printing a container's parameters, and aggregates and arrays as whole
+  values.
+- **Not needed:** calibrators, and so `raw`, as expectb works at lower
+  protocol layers, which don't exchange physical values; a calibrated
+  parameter is refused.
+- **Dropped:** `xtce_digest()`, as there are no two systems sharing an
+  XTCE document with an expectb script for it to check.
 
 ## Phases
 
 1. **Framed packets.** `-x`, `Mission`, names, typed values and
    literals, `pack`, `unpack`, `match` over a value, comparing,
-   printing and `xtce_digest()`. Packets are found by framing,
+   printing. Packets are found by framing,
    with `expect`, which covers datagrams and framed streams.
 2. **Unframed streams.** `expect ${/SC/Tlm/HK};`, which matches a
    container as it arrives, as shorthand for `expect` then `unpack`.
@@ -487,8 +461,8 @@ It differs from this design in these ways:
    sized by a length field needs the counted repetition the matching
    design leaves room for.
 3. **The rest,** as scripts need it: XTCE streams and frame
-   synchronization, alarms, comparisons with tolerances, calibrators
-   and `raw`, and `container_of()`.
+   synchronization, alarms, comparisons with tolerances, and
+   `container_of()`.
 
 These are expectb's phases. What XTCE a script can use also depends on
 the run-time codec's phases: its first phase has packets of fixed
@@ -499,9 +473,7 @@ its line.
 
 ## Lexing and parsing
 
-- `pack`, `unpack` and `space_system` become keywords (and `raw`, in
-  phase 3), and
-  `xtce_digest` a built-in function.
+- `pack`, `unpack` and `space_system` become keywords.
 - `<`, `<=`, `>` and `>=` become tokens. `<` and `>` were reserved for
   this.
 - `${` starts an XTCE path, absolute or relative, which runs to the
@@ -514,11 +486,10 @@ its line.
 
 ## Settled in review
 
-- Calibrators are not supported for now, as there is no need for them
-  yet; a mission that uses one is refused when it is read. When they
-  come, in phase 3, values a script gives are engineering values, and
-  `raw` before a name gives a raw value, which is checked only against
-  its encoding.
+- Calibrators, and so `raw`, aren't needed, as expectb works at lower
+  protocol layers, which don't exchange physical values, and that is
+  expected to hold for the foreseeable future; a calibrated
+  parameter is refused.
 - XTCE memory has an optional limit, `--max-xtce-memory`, whose default
   is no limit. `report` gives no limit and a report of what is used.
 - Relative XTCE paths are allowed, resolved by XTCE's own rules against
@@ -526,5 +497,5 @@ its line.
   and a script's own names are bare.
 - A failed `unpack` gives `nomatch` when it is assigned, as `expect`
   and `match` do, and exits when it is bare.
-- `raw` goes before an XTCE name, to read or to write a raw value. It
-  is a keyword, not a function, since functions are called with `call`.
+- `xtce_digest()` is dropped: there are no two systems sharing an XTCE
+  document with an expectb script for it to check.

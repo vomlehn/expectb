@@ -232,8 +232,8 @@ see <a href="#numbers-as-bytes">Numbers as bytes</a>. A script that
 doesn't use XTCE still has numbers.</li>
 <li><strong>XTCE types</strong> come from the XTCE document the script
 is run with, and carry what XTCE says: size, encoding, byte order and
-range. Calibrations aren't supported for now; see <a
-href="xtce.md">xtce.md</a>.</li>
+range. Calibrators aren't needed: see <a
+href="xtce.md#no-calibrators">xtce.md</a>.</li>
 <li><strong>An assignment with a type binds the name anew,</strong> as
 Rust's <code>let x: T</code> shadows an earlier <code>x</code>. One
 without a type changes the binding in scope, as expect(1) sets a
@@ -543,10 +543,9 @@ their room is the room of the value they are cut from. The proposed
 <code>$buf[0..$n; 64]</code> is dropped.</li>
 <li><strong>Assignment operators</strong> are added, each shorthand for
 an assignment.</li>
-<li><strong>Calibrations</strong> are not supported for now, as there is
-no need for them yet. <code>as</code> only converts between types, and
-will never apply a calibrator; <a href="xtce.md">xtce.md</a> keeps its
-<code>raw</code> design for when calibrations are added.</li>
+<li><strong>Calibrations</strong> aren't needed, as expectb works at
+lower protocol layers, which don't exchange physical values.
+<code>as</code> only converts between types.</li>
 <li><strong>Assignment changes the binding in scope,</strong> unless it
 gives a type, which binds the name anew; settled after the first, so
 that a loop can count.</li>

@@ -60,7 +60,7 @@ $c = $temp as i32;                # a conversion, giving an i32
   script that doesn't use XTCE still has numbers.
 - **XTCE types** come from the XTCE document the script is run with, and
   carry what XTCE says: size, encoding, byte order and range.
-  Calibrations aren't supported for now; see [xtce.md](xtce.md).
+  Calibrators aren't needed: see [xtce.md](xtce.md#no-calibrators).
 - **An assignment with a type binds the name anew,** as Rust's
   `let x: T` shadows an earlier `x`. One without a type changes the
   binding in scope, as expect(1) sets a variable, so a loop can count;
@@ -284,10 +284,9 @@ with these differences and gaps:
    `$buf[0..$n; 64]` is dropped.
 5. **Assignment operators** are added, each shorthand for an
    assignment.
-6. **Calibrations** are not supported for now, as there is no need for
-   them yet. `as` only converts between types, and will never apply a
-   calibrator; [xtce.md](xtce.md) keeps its `raw` design for when
-   calibrations are added.
+6. **Calibrations** aren't needed, as expectb works at lower protocol
+   layers, which don't exchange physical values. `as` only converts
+   between types.
 7. **Assignment changes the binding in scope,** unless it gives a type,
    which binds the name anew; settled after the first, so that a loop
    can count.
