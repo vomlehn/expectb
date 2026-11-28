@@ -542,49 +542,59 @@
     <a class="Sx" href="#MATCHING">MATCHING</a>.</p>
 <div class="Bd Pp Li">
 <pre>program          ::= command*
-command          ::= name &quot;=&quot; source
-                   | &quot;break&quot; [ value-piece+ ] &quot;;&quot;
+command          ::= name [ &quot;:&quot; type ] &quot;=&quot; source
+                   | name ( &quot;+=&quot; | &quot;-=&quot; | &quot;*=&quot; | &quot;/=&quot; | &quot;%=&quot; | &quot;&amp;=&quot; | &quot;|=&quot; | &quot;^=&quot; | &quot;&lt;&lt;=&quot; | &quot;&gt;&gt;=&quot; ) item+ &quot;;&quot;
+                   | &quot;break&quot; [ item+ ] &quot;;&quot;
                    | ( call-expr | &quot;memory&quot; ) &quot;;&quot;
-                   | &quot;config&quot; config-name &quot;=&quot; ( number | &quot;none&quot; | string )+ &quot;;&quot;
+                   | &quot;config&quot; config-name &quot;=&quot; config-value+ &quot;;&quot;
                    | &quot;crc&quot; word &quot;{&quot; crc-param* &quot;}&quot;
                    | &quot;exit&quot; ( &quot;success&quot; | &quot;failure&quot; | number ) &quot;;&quot;
+                   | &quot;exit&quot; &quot;-&quot; number &quot;;&quot;
                    | &quot;expect&quot; &quot;continue&quot; &quot;;&quot;
                    | &quot;expect&quot; match-opt* expect-expr &quot;;&quot;
                    | ( &quot;expect_before&quot; | &quot;expect_after&quot; ) &quot;{&quot; extra-clause* &quot;}&quot;
-                   | &quot;if&quot; cond block [ else-part ]
+                   | &quot;if&quot; item+ block [ else-part ]
                    | &quot;loop&quot; &quot;{&quot; command* &quot;}&quot;
                    | &quot;match&quot; match-opt* &quot;{&quot; try-clause+ match-end* &quot;}&quot;
-                   | ( &quot;print&quot; | &quot;println&quot; | &quot;eprint&quot; | &quot;eprintln&quot; | &quot;send_tty&quot; ) print-piece+ &quot;;&quot;
-                   | &quot;send&quot; value-piece+ &quot;;&quot;
+                   | ( &quot;print&quot; | &quot;println&quot; | &quot;eprint&quot; | &quot;eprintln&quot; | &quot;send_tty&quot; | &quot;send&quot; | &quot;sleep&quot; ) item+ &quot;;&quot;
                    | &quot;control&quot; &quot;io&quot; word ( &quot;|&quot; word )* ( word | &quot;break&quot; ) control-argument* &quot;;&quot;
-                   | &quot;sleep&quot; number &quot;;&quot;
 block            ::= &quot;{&quot; command* &quot;}&quot;
 extra-clause     ::= try-clause
                    | ( &quot;timeout&quot; | &quot;eof&quot; ) [ bound-name ] block
-source           ::= value-piece+ &quot;;&quot;
+type             ::= [ &quot;/&quot; ] word
+                   | &quot;[&quot; type &quot;;&quot; number &quot;]&quot;
+source           ::= item+ &quot;;&quot;
                    | &quot;expect&quot; match-opt* expect-expr &quot;;&quot;
                    | &quot;match&quot; match-opt* &quot;{&quot; try-clause+ match-end* &quot;}&quot;
                    | &quot;loop&quot; block
-                   | call-expr &quot;;&quot;
                    | &quot;env&quot; string &quot;;&quot;
-                   | ( &quot;expect_tty&quot; | &quot;expect_tty_secret&quot; ) [ max-opt ] print-piece* &quot;;&quot;
+                   | ( &quot;expect_tty&quot; | &quot;expect_tty_secret&quot; ) [ max-opt ] [ item+ ] &quot;;&quot;
                    | &quot;config&quot; config-name &quot;;&quot;
                    | &quot;pattern&quot; expect-expr &quot;;&quot;
 call-expr        ::= &quot;call&quot; word &quot;(&quot; call-args &quot;)&quot;
-call-arg         ::= value-piece+
+call-arg         ::= item+
                    | word
 call-args        ::= [ call-arg ( &quot;,&quot; call-arg )* ]
 else-part        ::= &quot;else&quot; block
-                   | &quot;else&quot; &quot;if&quot; cond block [ else-part ]
-cond             ::= value-piece+ ( &quot;==&quot; | &quot;!=&quot; ) value-piece+
-value-piece      ::= ( &quot;hex&quot; | &quot;dec&quot; | &quot;bin&quot; ) &quot;[&quot; digits* &quot;]&quot;
-                   | string | name | &quot;timeout&quot; | &quot;eof&quot; | &quot;nomatch&quot; | number | &quot;none&quot;
-crc-param        ::= word ( hex-number | number | &quot;true&quot; | &quot;false&quot; ) &quot;;&quot;
+                   | &quot;else&quot; &quot;if&quot; item+ block [ else-part ]
+item             ::= string | name | &quot;timeout&quot; | &quot;eof&quot; | &quot;nomatch&quot; | &quot;none&quot; | &quot;true&quot; | &quot;false&quot; | number | based-number | call-expr | &quot;-&quot; | &quot;+&quot; | &quot;*&quot; | &quot;/&quot; | &quot;%&quot; | &quot;&lt;&lt;&quot; | &quot;&gt;&gt;&quot; | &quot;&amp;&quot; | &quot;^&quot; | &quot;|&quot; | &quot;==&quot; | &quot;!=&quot; | &quot;&lt;&quot; | &quot;&lt;=&quot; | &quot;&gt;&quot; | &quot;&gt;=&quot; | &quot;&amp;&amp;&quot; | &quot;||&quot; | &quot;!&quot;
+                   | ( &quot;hex&quot; | &quot;dec&quot; | &quot;bin&quot; ) &quot;[&quot; digits* &quot;]&quot;
+                   | &quot;as&quot; type
+                   | [ &quot;text&quot; ] &quot;(&quot; item+ &quot;)&quot;
+                   | &quot;[&quot; bracket-body &quot;]&quot;
+bracket-body     ::= [ item+ ( &quot;,&quot; item+ )* [ &quot;,&quot; ] ]
+                   | [ item+ ] &quot;..&quot; [ item+ ]
+                   | [ item+ ] &quot;..=&quot; item+
+crc-param        ::= word ( based-number | number | &quot;true&quot; | &quot;false&quot; ) &quot;;&quot;
 max-opt          ::= &quot;max&quot; ( number | &quot;unbounded&quot; )
+                   | &quot;max&quot; &quot;(&quot; item+ &quot;)&quot;
 match-opt        ::= max-opt | &quot;peek&quot;
                    | &quot;within&quot; number
+                   | &quot;within&quot; &quot;(&quot; item+ &quot;)&quot;
 expect-expr      ::= quantified* [ ( &quot;|&quot; quantified* )+ ]
-quantified       ::= atom [ &quot;*&quot; | &quot;*?&quot; | &quot;+&quot; | &quot;+?&quot; | &quot;?&quot; | &quot;??&quot; | repeat | lazy-repeat ]
+quantified       ::= atom | &quot;..&quot;
+                   | ( &quot;..&quot; | atom ) quantifier
+quantifier       ::= &quot;*&quot; | &quot;*?&quot; | &quot;+&quot; | &quot;+?&quot; | &quot;?&quot; | &quot;??&quot; | repeat | lazy-repeat
 atom             ::= ( &quot;hex&quot; | &quot;dec&quot; | &quot;bin&quot; ) &quot;[&quot; expect-byte* &quot;]&quot;
                    | string | &quot;.&quot; | &quot;$&quot; | &quot;^&quot; | name
                    | &quot;(&quot; expect-expr &quot;)&quot;
@@ -593,18 +603,18 @@ expect-byte      ::= digits [ &quot;:&quot; digits ]
 match-end        ::= ( &quot;timeout&quot; | &quot;eof&quot; | &quot;otherwise&quot; ) [ bound-name ] block
 bound-name       ::= &quot;(&quot; name &quot;)&quot;
 try-clause       ::= &quot;try&quot; bound-name expect-expr &quot;{&quot; command* &quot;}&quot;
-print-piece      ::= string | name
-                   | ( &quot;hex&quot; | &quot;dec&quot; | &quot;bin&quot; ) &quot;[&quot; digits* &quot;]&quot;
-                   | &quot;text&quot; &quot;(&quot; value-piece+ &quot;)&quot;
-control-argument ::= number | word | string
+control-argument ::= [ &quot;-&quot; ] number
+                   | word | string
                    | ( &quot;hex&quot; | &quot;dec&quot; | &quot;bin&quot; ) &quot;[&quot; digits* &quot;]&quot;
 config-name      ::= word | &quot;timeout&quot;
+config-value     ::= [ &quot;-&quot; ] number
+                   | &quot;none&quot; | string
 string           ::= '&quot;' ( char | &quot;\r&quot; | &quot;\n&quot; | &quot;\\&quot; )* '&quot;'
 digits           ::= a byte in the string's base: up to ff in hex, 255 in dec or 11111111 in bin
-number           ::= decimal number, such as 2, 0.5 or 1e-3
+number           ::= decimal number, such as 2, 1_000, 0.5 or 1e-3
 repeat           ::= &quot;{&quot; n [ &quot;,&quot; [ m ] ] &quot;}&quot;, with no spaces
 lazy-repeat      ::= repeat &quot;?&quot;, with no space
-hex-number       ::= &quot;0x&quot; followed by hex digits
+based-number     ::= &quot;0x&quot; followed by hex digits, or &quot;0b&quot; by binary ones, with _ allowed between them
 word             ::= letter or _ followed by letters, digits and _
 name             ::= &quot;$&quot; followed by a letter or _, then letters, digits and _
 comment          ::= &quot;#&quot; to end of line</pre>
@@ -627,17 +637,21 @@ comment          ::= &quot;#&quot; to end of line</pre>
     [22]</code>&#x2019; instead.</p>
 <p class="Pp"><code class="Ic">expect</code> and <code class="Ic">try</code>
     take a pattern, built from the same pieces; see
-    <a class="Sx" href="#MATCHING">MATCHING</a>.</p>
+    <a class="Sx" href="#MATCHING">MATCHING</a>. Numbers, typed values and
+    operators are described under
+    <a class="Sx" href="#Expressions">Expressions</a>.</p>
 </section>
 <section class="Ss">
 <h2 class="Ss" id="Commands"><a class="permalink" href="#Commands">Commands</a></h2>
 <dl class="Bl-tag">
   <dt id="send"><a class="permalink" href="#send"><code class="Ic">send</code></a>
     <var class="Ar">value</var>;</dt>
-  <dd>Send the bytes of <var class="Ar">value</var>: byte and text strings and
-      names, joined, as in &#x2018;<code class="Li">send hex [02] $body hex
-      [03];</code>&#x2019;. A name whose value isn't bytes, such as one holding
-      <code class="Cm">timeout</code>, is an error when the command runs.
+  <dd>Send the bytes of <var class="Ar">value</var>: byte and text strings,
+      names and expressions, joined, as in &#x2018;<code class="Li">send hex
+      [02] $body hex [03];</code>&#x2019;, each number in its type's byte order;
+      see <a class="Sx" href="#Expressions">Expressions</a>. A name whose value
+      isn't bytes, such as one holding <code class="Cm">timeout</code>, is an
+      error when the command runs.
       <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
       <code class="Ic">send</code> <code class="Fl">-s</code> and
       <code class="Fl">-h</code>, which pace what is sent, have no counterpart
@@ -687,9 +701,10 @@ comment          ::= &quot;#&quot; to end of line</pre>
       the last bytes looked at, up to 256 of them, and exits with a failure
       status.
     <p class="Pp" id="truncated~2"><code class="Ic">within</code>
-        <var class="Ar">seconds</var>, a positive number, is the timeout for
-        this command alone, in place of <code class="Cm">config timeout</code>,
-        as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+        <var class="Ar">seconds</var>, a positive number, or numbers and
+        operators in parentheses, as <code class="Li">within (2 * 60)</code>, is
+        the timeout for this command alone, in place of <code class="Cm">config
+        timeout</code>, as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
         <code class="Fl">-timeout</code> is. <code class="Ic">peek</code> leaves
         what matched unconsumed, so the next command sees it again, as
         <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
@@ -700,9 +715,10 @@ comment          ::= &quot;#&quot; to end of line</pre>
         matched, so a pattern with no longest match, such as one starting
         &#x2018;<code class="Li">.*?</code>&#x2019;, needs <code class="Ic">max
         unbounded</code>. <code class="Ic">max</code>
-        <var class="Ar">bytes</var>, a positive whole number, is the most the
-        command keeps of what came, for its value, its captures and the names
-        its clauses bind: beyond it, the oldest bytes are dropped, and
+        <var class="Ar">bytes</var>, a positive whole number, or numbers and
+        operators in parentheses, as <code class="Li">max (4 * 1024)</code>, is
+        the most the command keeps of what came, for its value, its captures and
+        the names its clauses bind: beyond it, the oldest bytes are dropped, and
         <a class="permalink" href="#truncated~2"><code class="Fn">truncated</code></a>()
         says so, as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
         <code class="Ic">match_max</code> does. Without it, a pattern with a
@@ -913,20 +929,23 @@ comment          ::= &quot;#&quot; to end of line</pre>
       whatever standard output is; if there is no terminal, on standard
     error.</dd>
   <dt id="if"><a class="permalink" href="#if"><code class="Ic">if</code></a>
-    <var class="Ar">a</var> <span class="No">==</span> <var class="Ar">b</var>
-    <span class="No">{</span> <var class="Ar">commands</var>
-    <span class="No">}</span> [<code class="Ic">else if</code>
-    <span class="No">...</span>] [<code class="Ic">else</code>
-    <span class="No">{</span> <var class="Ar">commands</var>
-    <span class="No">}</span>]</dt>
+    <var class="Ar">condition</var> <span class="No">{</span>
+    <var class="Ar">commands</var> <span class="No">}</span>
+    [<code class="Ic">else if</code> <span class="No">...</span>]
+    [<code class="Ic">else</code> <span class="No">{</span>
+    <var class="Ar">commands</var> <span class="No">}</span>]</dt>
   <dd>Execute the commands of the first condition that holds, or those of
-      <code class="Ic">else</code>. A condition is <var class="Ar">a</var>
-      <span class="No">==</span> <var class="Ar">b</var> or
-      <var class="Ar">a</var> <span class="No">!=</span>
-      <var class="Ar">b</var>, where each side is a value. Bytes are equal when
+      <code class="Ic">else</code>. A condition is an expression that gives a
+      bool, such as <var class="Ar">a</var> <span class="No">==</span>
+      <var class="Ar">b</var>, <var class="Ar">a</var>
+      <span class="No">!=</span> <var class="Ar">b</var> or <code class="Li">$n
+      &gt; 3 &amp;&amp; $ok</code>; see
+      <a class="Sx" href="#Expressions">Expressions</a>. Bytes are equal when
       they are the same bytes; a value of kind <code class="Cm">nomatch</code>,
       <code class="Cm">timeout</code> or <code class="Cm">eof</code> equals only
-      the word for its kind; numbers compare as numbers.</dd>
+      the word for its kind; numbers compare as numbers. Pieces joined are
+      compared in parentheses, as <code class="Li">if ($a &quot;llo&quot;) ==
+      &quot;hello&quot; { ... }</code>.</dd>
   <dt id="call"><a class="permalink" href="#call"><code class="Ic">call</code></a>
     <var class="Ar">function</var>(<var class="Ar">arg</var>,
     <var class="Ar">...</var>);</dt>
@@ -981,8 +1000,10 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
   <dt id="sleep"><a class="permalink" href="#sleep"><code class="Ic">sleep</code></a>
     <var class="Ar">seconds</var>;</dt>
   <dd>Pause for <var class="Ar">seconds</var>, which may be a whole number such
-      as &#x2018;<code class="Li">2</code>&#x2019; or include a fraction such as
-      &#x2018;<code class="Li">0.5</code>&#x2019;. It must not be negative.</dd>
+      as &#x2018;<code class="Li">2</code>&#x2019;, include a fraction such as
+      &#x2018;<code class="Li">0.5</code>&#x2019;, or be worked out from numbers
+      and operators when the script is parsed, as &#x2018;<code class="Li">60.0
+      * 1.5</code>&#x2019;. It must not be negative.</dd>
 </dl>
 </section>
 <section class="Ss">
@@ -999,8 +1020,9 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     error. A name's value comes from:</p>
 <dl class="Bl-tag">
   <dt><var class="Ar">value</var></dt>
-  <dd>byte and text strings and names, joined: <code class="Li">$x = hex [02]
-      $body hex [03]</code>;</dd>
+  <dd>byte and text strings, names and expressions, joined: <code class="Li">$x
+      = hex [02] $body hex [03]</code>; <code class="Li">$n = $seq + 1</code>;
+      or, with a type, <code class="Li">$seq: u16be = 0</code>;</dd>
   <dt id="expect~2"><a class="permalink" href="#expect~2"><code class="Ic">expect</code></a>
     [<var class="Ar">options</var>] <var class="Ar">pattern</var>;</dt>
   <dd>the bytes the pattern matched;</dd>
@@ -1091,6 +1113,139 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     &quot;;</code>, sets that one statement's limit, whatever
     <code class="Fl">--expect-tty-max</code> says.</p>
 </section>
+<section class="Ss">
+<h2 class="Ss" id="Expressions"><a class="permalink" href="#Expressions">Expressions</a></h2>
+<p class="Pp">Values can be numbers of Rust's types, worked out with Rust's
+    operators. A script that uses none is unchanged: pieces written next to each
+    other are joined, as in <code class="Li">send &quot;id &quot; $n hex [0d
+    0a];</code>.</p>
+<p class="Pp">A name may be given a type after a colon, as
+    <code class="Li">$seq: u16be = 0;</code>. The types are
+    <code class="Cm">u8</code>, <code class="Cm">u16</code>,
+    <code class="Cm">u32</code>, <code class="Cm">u64</code>,
+    <code class="Cm">i8</code>, <code class="Cm">i16</code>,
+    <code class="Cm">i32</code>, <code class="Cm">i64</code>,
+    <code class="Cm">f32</code>, <code class="Cm">f64</code> and
+    <code class="Cm">bool</code>; each wider than a byte also with a byte order,
+    as <code class="Cm">u16be</code> and <code class="Cm">u16le</code>;
+    <code class="Cm">bytes</code>, what values are with no type; and arrays, as
+    <code class="Li">[u16be; 3]</code>. An assignment with no type takes its
+    value's: bytes stay bytes, and <code class="Li">$n = $seq + 1;</code> is a
+    <code class="Cm">u16be</code>. Each assignment binds the name anew, so a
+    type belongs to that binding.</p>
+<p class="Pp">Integers are written in decimal, after
+    &#x2018;<code class="Li">0x</code>&#x2019; in hex or after
+    &#x2018;<code class="Li">0b</code>&#x2019; in binary, and floats as
+    &#x2018;<code class="Li">21.5</code>&#x2019; or
+    &#x2018;<code class="Li">1e-3</code>&#x2019;, with
+    &#x2018;<code class="Li">_</code>&#x2019; allowed between digits. A number
+    written in the script takes the type it meets, as the 1 in
+    <code class="Li">$seq + 1</code> does; alone, an integer is an
+    <code class="Cm">i64</code>, not Rust's <code class="Cm">i32</code>, and a
+    float an <code class="Cm">f64</code>. <code class="Cm">true</code> and
+    <code class="Cm">false</code> are bools.</p>
+<p class="Pp">The operators are Rust's, with Rust's precedence, tightest
+  first:</p>
+<table class="Bl-column Bd-indent">
+  <tr id="a_i_">
+    <td><a class="permalink" href="#a_i_"><code class="Li">a[i]</code></a>,
+      <code class="Li">a[i..j]</code></td>
+    <td>an element, and a slice</td>
+  </tr>
+  <tr id="x">
+    <td><a class="permalink" href="#x"><code class="Li">-x</code></a>,
+      <code class="Li">!x</code></td>
+    <td>negation, and logical or bitwise not</td>
+  </tr>
+  <tr id="as">
+    <td><a class="permalink" href="#as"><code class="Li">as</code></a></td>
+    <td>conversion</td>
+  </tr>
+  <tr>
+    <td><code class="Li">* / %</code></td>
+    <td>multiply, divide, remainder</td>
+  </tr>
+  <tr>
+    <td><code class="Li">+ -</code></td>
+    <td>add, subtract</td>
+  </tr>
+  <tr id="__">
+    <td><a class="permalink" href="#__"><code class="Li">&lt;&lt;
+      &gt;&gt;</code></a></td>
+    <td>shifts</td>
+  </tr>
+  <tr id="&amp;">
+    <td><a class="permalink" href="#&amp;"><code class="Li">&amp;</code></a></td>
+    <td>bitwise and</td>
+  </tr>
+  <tr id="_">
+    <td><a class="permalink" href="#_"><code class="Li">^</code></a></td>
+    <td>bitwise exclusive or</td>
+  </tr>
+  <tr id="_~2">
+    <td><a class="permalink" href="#_~2"><code class="Li">|</code></a></td>
+    <td>bitwise or</td>
+  </tr>
+  <tr id="==">
+    <td><a class="permalink" href="#=="><code class="Li">== != &lt; &lt;= &gt;
+      &gt;=</code></a></td>
+    <td>comparisons, giving a bool</td>
+  </tr>
+  <tr id="&amp;&amp;">
+    <td><a class="permalink" href="#&amp;&amp;"><code class="Li">&amp;&amp;</code></a></td>
+    <td>logical and</td>
+  </tr>
+  <tr id="__~2">
+    <td><a class="permalink" href="#__~2"><code class="Li">||</code></a></td>
+    <td>logical or</td>
+  </tr>
+</table>
+<p class="Pp">Both sides of an operator have the same type, and
+    <code class="Ic">as</code> converts as Rust's does: integers wrap, and
+    floats become integers rounded toward zero and saturated. Overflow, dividing
+    an integer by zero and an index out of range are errors when they happen,
+    ending the script as a failed <code class="Ic">expect</code> does.
+    Comparisons can't follow one another, as in <code class="Li">a &lt; b &lt;
+    c</code>. <code class="Li">&amp;&amp;</code> and <code class="Li">||</code>
+    work out their right side only when the left side doesn't decide.
+    <code class="Li">==</code> compares bytes byte by byte, and a kind with its
+    word, as <code class="Li">$r == timeout</code>; values of different sorts
+    aren't equal.</p>
+<p class="Pp">Joining binds loosest of all. An operator after a value always
+    continues it, so <code class="Li">$a -1</code> is a subtraction and
+    <code class="Li">$a [0]</code> an index; a negative number or an array to be
+    joined is written in parentheses, as <code class="Li">$a (-1 as i8)</code>.
+    Pieces in parentheses are joined into one value. In a print command, a text
+    string that starts a piece is text.</p>
+<p class="Pp">A number is joined, or sent, in its type's byte order:
+    <code class="Li">send $seq;</code> sends two bytes for a
+    <code class="Cm">u16be</code>. A number of a type with no byte order, such
+    as <code class="Cm">u16</code>, or written alone, such as
+    <code class="Li">5</code>, can't be joined or sent; one-byte types need no
+    order. <code class="Ic">as</code> reads bytes as a number, as
+    <code class="Li">$hdr[2..4] as u16be</code>, gives a number's bytes with
+    <code class="Li">as bytes</code>, and changes a number's order, as
+    <code class="Li">$n as u16le</code>.</p>
+<p class="Pp">An array is written as <code class="Li">[1, 2, 3]</code>, its
+    elements all of one type, and is joined, or sent, as its elements' bytes.
+    Bytes are indexed as an array of <code class="Cm">u8</code>.
+    <code class="Li">$a[i]</code> is an element and
+    <code class="Li">$a[i..j]</code> a slice, with
+    &#x2018;<code class="Li">..=</code>&#x2019; for an inclusive end, and either
+    bound left out for the start or the end. A slice is never longer than what
+    it is cut from, so its bounds may be any expression.</p>
+<p class="Pp"><code class="Ic">call</code> gives a value wherever an expression
+    can be, as in <code class="Li">if call received($r) == hex [06] { ...
+    }</code>.</p>
+<p class="Pp"><code class="Li">$x += 1;</code> is <code class="Li">$x = $x +
+    1;</code>, binding <code class="Li">$x</code> anew with the same type, as
+    each of Rust's other assignment operators, <code class="Li">-= *= /= %=
+    &amp;= |= ^= &lt;&lt;= &gt;&gt;=</code>, does too.</p>
+<p class="Pp">The errors of type that can be seen when the script is parsed,
+    such as sending a number with no byte order, are found then. Every value's
+    room is known when the script is parsed, so working out an expression
+    allocates nothing. Types from an XTCE document aren't supported yet.</p>
+</section>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="MATCHING"><a class="permalink" href="#MATCHING">MATCHING</a></h1>
@@ -1140,7 +1295,7 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
   <dd>A text string, as in <code class="Ic">send</code>.</dd>
   <dt id="."><a class="permalink" href="#."><code class="Ic">.</code></a></dt>
   <dd>Any one byte.</dd>
-  <dt id="_"><a class="permalink" href="#_"><code class="Ic">^</code></a></dt>
+  <dt id="_~3"><a class="permalink" href="#_~3"><code class="Ic">^</code></a></dt>
   <dd>The first byte the command looks at, the first not yet consumed: a pattern
       starting with &#x2018;<code class="Li">^</code>&#x2019; is anchored there,
       as in <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>, rather than

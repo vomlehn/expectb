@@ -171,7 +171,8 @@
 <body>
 <h1 id="typed-variables-and-expressions">Typed variables and
 expressions</h1>
-<p>Status: reviewed; nothing here is implemented yet.</p>
+<p>Status: implemented, but for XTCE types and the points under <a
+href="#implementation">Implementation</a>.</p>
 <p>This design adds numbers with types, Rust-like operators, arrays and
 indexing to expectb scripts, so that a script can compute a sequence
 number, a length or a checksum field rather than only send and expect
@@ -486,6 +487,37 @@ pieces     ::= expr+</code></pre>
 <p><code>builtin-type</code> includes the ordered forms, such as
 <code>u16be</code>. A type is only allowed with <code>=</code>, since
 the other assignment operators keep the type the name has.</p>
+<h2 id="implementation">Implementation</h2>
+<p>expectb(1) describes what is implemented. It follows this design,
+with these differences and gaps:</p>
+<ul>
+<li><strong>XTCE types aren't supported yet:</strong> a type is a
+built-in one or an array of one, and a path after <code>:</code> is an
+error that says so. <code>${...}</code> and <code>.field</code> wait for
+the XTCE work.</li>
+<li><strong>Arrays are of numbers only,</strong> one dimension; an array
+of arrays is an error for now.</li>
+<li><strong><code>within</code> and <code>max</code> take a constant in
+parentheses,</strong> as <code>within (2 * 60)</code>, because a pattern
+follows them and <code>^</code> would otherwise be both an anchor and
+exclusive or. <code>sleep</code> takes one bare. A constant is made of
+numbers and operators; variables given to the parser, and
+<code>{n,m}</code> counts, aren't constants yet.</li>
+<li><strong>Dividing a float by zero isn't an error,</strong> as in
+Rust: it gives an infinity or NaN. Only integer division by zero
+is.</li>
+<li><strong>A joined comparison needs parentheses.</strong> Joining
+binds loosest, so <code>if $a "llo" == "hello"</code>, which compared
+joined bytes before, is now an error, and is written
+<code>if ($a "llo") == "hello"</code>.</li>
+<li><strong>A sign is no longer part of a number:</strong>
+<code>-1</code> is negation applied to 1, and <code>+1</code>, which
+Rust has no unary <code>+</code> for, is an error.</li>
+<li><strong>The grammar reads a value as a run of operands and
+operators,</strong> and a precedence parser in the grammar's helpers
+sorts them into pieces, as LALR(1) can't tell <code>$a -1</code> from
+<code>$a (-1)</code> otherwise.</li>
+</ul>
 <h2 id="settled-in-review">Settled in review</h2>
 <ol type="1">
 <li><strong>Byte order for built-in numbers</strong> is part of the

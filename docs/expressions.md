@@ -1,6 +1,7 @@
 # Typed variables and expressions
 
-Status: reviewed; nothing here is implemented yet.
+Status: implemented, but for XTCE types and the points under
+[Implementation](#implementation).
 
 This design adds numbers with types, Rust-like operators, arrays and
 indexing to expectb scripts, so that a script can compute a sequence
@@ -234,6 +235,32 @@ pieces     ::= expr+
 `builtin-type` includes the ordered forms, such as `u16be`. A type is
 only allowed with `=`, since the other assignment operators keep the
 type the name has.
+
+## Implementation
+
+expectb(1) describes what is implemented. It follows this design,
+with these differences and gaps:
+
+- **XTCE types aren't supported yet:** a type is a built-in one or an
+  array of one, and a path after `:` is an error that says so. `${...}`
+  and `.field` wait for the XTCE work.
+- **Arrays are of numbers only,** one dimension; an array of arrays is
+  an error for now.
+- **`within` and `max` take a constant in parentheses,** as
+  `within (2 * 60)`, because a pattern follows them and `^` would
+  otherwise be both an anchor and exclusive or. `sleep` takes one bare.
+  A constant is made of numbers and operators; variables given to the
+  parser, and `{n,m}` counts, aren't constants yet.
+- **Dividing a float by zero isn't an error,** as in Rust: it gives an
+  infinity or NaN. Only integer division by zero is.
+- **A joined comparison needs parentheses.** Joining binds loosest, so
+  `if $a "llo" == "hello"`, which compared joined bytes before, is now
+  an error, and is written `if ($a "llo") == "hello"`.
+- **A sign is no longer part of a number:** `-1` is negation applied to
+  1, and `+1`, which Rust has no unary `+` for, is an error.
+- **The grammar reads a value as a run of operands and operators,** and
+  a precedence parser in the grammar's helpers sorts them into pieces,
+  as LALR(1) can't tell `$a -1` from `$a (-1)` otherwise.
 
 ## Settled in review
 
