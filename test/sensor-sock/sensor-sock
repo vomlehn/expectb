@@ -1,0 +1,68 @@
+#!/bin/sh
+# Run sensor-sock.expectb against a UDP responder that plays the sensor:
+# it checks each request's checksum and answers with the sequence number,
+# a temperature near 21.5 C, its flags and a CRC, printing each request
+# and reply. The responder is killed when this script exits for any
+# reason.
+
+set -eu
+
+# Run from the top of the source tree, wherever this is run from
+cd "$(dirname "$0")/../.."
+
+HOST=127.0.0.1
+PORT=9998
+
+# Build first so the responder isn't waiting through a compile
+cargo build -q -p expectb-all || exit
+
+responder_pid=
+
+cleanup() {
+    if [ -n "$responder_pid" ]; then
+        kill "$responder_pid" 2>/dev/null || true
+        wait "$responder_pid" 2>/dev/null || true
+    fi
+}
+
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+
+SCRIPT="examples/sensor-sock/sensor-sock.expectb"
+
+python3 -u -c '
+import random, socket, struct, sys
+
+def crc16_ibm_3740(data):
+    crc = 0xffff
+    for byte in data:
+        crc ^= byte << 8
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x1021 if crc & 0x8000 else crc << 1) & 0xffff
+    return crc
+
+sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+sock.bind((sys.argv[1], int(sys.argv[2])))
+while True:
+    data, addr = sock.recvfrom(4096)
+    if len(data) != 4 or data[0] != 1 or sum(data[:3]) % 256 != data[3]:
+        print("responder received a bad request", data.hex(" "))
+        continue
+    tenths = 215 + random.randrange(-5, 6)
+    body = data[1:3] + struct.pack(">hB", tenths, 0x80 | 3)
+    reply = body + struct.pack(">H", crc16_ibm_3740(body))
+    print("responder received", data.hex(" "), "sent", reply.hex(" "))
+    sock.sendto(reply, addr)
+' "$HOST" "$PORT" &
+responder_pid=$!
+
+# Give the responder time to bind before sending
+sleep 0.2
+
+cargo run -q -p expectb-all -- "$SCRIPT" socket:inet,dgram,udp "$HOST:$PORT" &&
+    status=0 || status=$?
+
+# Let the responder write out the last datagram before it is killed
+sleep 0.2
+
+exit $status

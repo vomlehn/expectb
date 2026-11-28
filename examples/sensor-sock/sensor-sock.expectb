@@ -1,0 +1,79 @@
+# Show typed values and expressions, reading a sensor over UDP.
+#
+# A request is four bytes:
+#
+#   byte 0     the command: 1 reads the sensor
+#   bytes 1-2  a sequence number, big-endian
+#   byte 3     a checksum: bytes 0 to 2 added, modulo 256
+#
+# and the sensor answers each with seven bytes:
+#
+#   bytes 0-1  the request's sequence number, big-endian
+#   bytes 2-3  the temperature in tenths of a degree C, signed and
+#              big-endian
+#   byte 4     flags: the top bit is set if the reading is good, and the
+#              low four bits are the sensor's channel
+#   bytes 5-6  a CRC-16/IBM-3740 of bytes 0 to 4, big-endian
+#
+# A name's type, after the colon, gives its size and byte order, so a
+# number is sent, and matched in a pattern, as the bytes the protocol
+# wants. The operators and their precedence are Rust's.
+
+# The replies are binary, so don't echo them
+config log_user = 0;
+
+$read: u8 = 1;
+$seq: u16be = 0x1234;
+$readings = 0;
+$tenths: i16be = 0;
+$first: i16be = 0;
+
+# Three readings; each assignment updates the name bound before the loop
+loop {
+    # Bytes 0 to 2 added; as u8 keeps the low byte, as Rust's as does,
+    # which is the sum modulo 256
+    $sum = ($read as u16be + ($seq >> 8) + ($seq & 0xff)) as u8;
+    send $read $seq $sum;
+
+    # The reply must start with the request's sequence number
+    $reply = match within 2 {
+        try($r) ^ $seq .{5} {
+        }
+        otherwise {
+            eprintln "the reply isn't for request " $seq;
+            exit failure;
+        }
+        timeout {
+            eprintln "no reply from the sensor";
+            exit failure;
+        }
+    }
+
+    # The CRC of the first five bytes must be the last two
+    $crc = call crc16_ibm_3740($reply[0..5], be);
+    if $crc != $reply[5..] {
+        eprintln "bad CRC: " $reply;
+        exit failure;
+    }
+
+    # A slice read as a number, and bits of a byte; & binds tighter than
+    # ==, as in Rust
+    $tenths = $reply[2..4] as i16be;
+    $flags = $reply[4];
+    $channel = $flags & 0x0f;
+    if $flags & 0x80 == 0 {
+        eprintln "channel " $channel ": the reading isn't good";
+        exit failure;
+    }
+    println "channel " $channel ": " $tenths as f64 / 10.0 " C";
+
+    if $readings == 0 {
+        $first = $tenths;
+    }
+    $readings += 1;
+    if $readings == 3 {
+        break;
+    }
+    $seq += 1;
+}
+println "change: " ($tenths - $first) as f64 / 10.0 " C";

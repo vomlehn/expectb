@@ -50,7 +50,7 @@ Values also come in as variables the script is started with, given on
 the command line with `--var name=value` or by a program through
 libexpectb's variable list. Each holds a value of the same kinds a name
 the script binds itself holds, and is bound in a block around the
-script's own, so the script may bind the name again, overriding it;
+script's own, so the script may set the name again, changing it;
 `--overrides`, or the parse options, can make that a warning or an
 error. There are no positional script arguments like expect(1)'s
 `argv`: the arguments after the script name name the I/O object.

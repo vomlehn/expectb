@@ -16,7 +16,10 @@ script talks to and runs expectb on it, and can be run from anywhere.
 | `fake-login` | plays rlogin's other end: asks for a password, `secret`, then runs `sh` |
 
 The socket scripts start a UDP listener or responder with `nc` or
-Python for their script to talk to.
+Python for their script to talk to. `sensor-sock` shows typed values
+and expressions: its responder plays a sensor that answers a request
+carrying a big-endian sequence number and a checksum with a reading, its
+flags and a CRC.
 
 ## The expect(1) man page examples
 

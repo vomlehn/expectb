@@ -145,14 +145,15 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
       &#x2018;<code class="Li">$</code>&#x2019; in front, and a value of the
       same kinds a variable the script sets itself holds. The script starts as
       if it had set them, in a block around its own, so a script that sets one
-      overrides it. <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> gives a
+      changes it. <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> gives a
       script its command line as <var class="Va">$argv</var>; expectb scripts
       have no built-in arguments, and get them this way instead.</dd>
   <dt>Overriding</dt>
-  <dd>Binding a name in a block inside one where it is already bound, as a
-      variable given to the script is, overrides it until the inner block ends.
-      That is allowed; the parse options can instead make it a warning, given
-      with the parsed script, or an error.</dd>
+  <dd>Binding a name anew in a block inside one where it is already bound, as a
+      try's name, a clause's or an assignment with a type does, overrides it
+      until the inner block ends, and an assignment changes a variable given to
+      the script. Both are allowed; the parse options can instead make them
+      warnings, given with the parsed script, or errors.</dd>
   <dt>Running</dt>
   <dd>The I/O object is opened, the script is run on it, and the I/O object is
       closed when the script ends. A script succeeds when it runs to its end, or

@@ -234,11 +234,15 @@ doesn't use XTCE still has numbers.</li>
 is run with, and carry what XTCE says: size, encoding, byte order and
 range. Calibrations aren't supported for now; see <a
 href="xtce.md">xtce.md</a>.</li>
-<li><strong>Each assignment binds the name anew,</strong> as each does
-now, so a type belongs to that binding, as Rust's <code>let x: T</code>
-shadows an earlier <code>x</code>. An assignment without a type takes
-the type of its value: bytes stay bytes, and <code>$n = $seq + 1;</code>
-is a <code>u16be</code>.</li>
+<li><strong>An assignment with a type binds the name anew,</strong> as
+Rust's <code>let x: T</code> shadows an earlier <code>x</code>. One
+without a type changes the binding in scope, as expect(1) sets a
+variable, so a loop can count; where there is none, it binds the name,
+with the type of its value: bytes stay bytes, and
+<code>$n = $seq + 1;</code> is a <code>u16be</code>. A name declared
+with a type keeps it, and a value assigned to it later is given it.
+(This was settled after the first review: at first every assignment
+bound the name anew, which left a loop no way to count.)</li>
 <li><strong>Literals:</strong> integers in decimal, <code>0x</code> hex
 or <code>0b</code> binary, with <code>_</code> allowed between digits,
 as in Rust; floats as <code>21.5</code> or <code>1e-3</code>. An integer
@@ -252,10 +256,9 @@ needed while annotations do the job.</li>
 <code>-=</code>, <code>*=</code>, <code>/=</code>, <code>%=</code>,
 <code>&amp;=</code>, <code>|=</code>, <code>^=</code>,
 <code>&lt;&lt;=</code> and <code>&gt;&gt;=</code>. Each is shorthand for
-a fresh assignment, so <code>$seq += 1;</code> means exactly
-<code>$seq = $seq + 1;</code>: it binds <code>$seq</code> anew, with the
-same type, rather than changing it in place. They are expect(1)'s
-<code>incr</code>, written the Rust way.</li>
+an assignment, so <code>$seq += 1;</code> means exactly
+<code>$seq = $seq + 1;</code>, which changes <code>$seq</code>. They are
+expect(1)'s <code>incr</code>, written the Rust way.</li>
 </ul>
 <h2 id="operators">Operators</h2>
 <p>Rust's operators, with Rust's precedence, highest first:</p>
@@ -513,6 +516,12 @@ joined bytes before, is now an error, and is written
 <li><strong>A sign is no longer part of a number:</strong>
 <code>-1</code> is negation applied to 1, and <code>+1</code>, which
 Rust has no unary <code>+</code> for, is an error.</li>
+<li><strong>Sizes settle over passes.</strong> An assignment may widen a
+name that something before it, as in a loop, has already used, so the
+script is resolved again, each name starting at the widest the pass
+before found, until nothing widens. A name still growing after eight
+passes, as one a loop joins more to each time, has no limit, and
+<code>--mem-alloc=parsing-only</code> refuses the script.</li>
 <li><strong>The grammar reads a value as a run of operands and
 operators,</strong> and a precedence parser in the grammar's helpers
 sorts them into pieces, as LALR(1) can't tell <code>$a -1</code> from
@@ -531,11 +540,14 @@ unlike Rust's <code>i32</code>.</li>
 their room is the room of the value they are cut from. The proposed
 <code>$buf[0..$n; 64]</code> is dropped.</li>
 <li><strong>Assignment operators</strong> are added, each shorthand for
-a fresh assignment.</li>
+an assignment.</li>
 <li><strong>Calibrations</strong> are not supported for now, as there is
 no need for them yet. <code>as</code> only converts between types, and
 will never apply a calibrator; <a href="xtce.md">xtce.md</a> keeps its
 <code>raw</code> design for when calibrations are added.</li>
+<li><strong>Assignment changes the binding in scope,</strong> unless it
+gives a type, which binds the name anew; settled after the first, so
+that a loop can count.</li>
 </ol>
 </body>
 </html>

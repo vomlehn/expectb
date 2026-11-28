@@ -222,14 +222,16 @@
   <dd>Parse the script and report any errors, but don't execute it or create the
       I/O object.</dd>
   <dt id="overrides"><a class="permalink" href="#overrides"><code class="Fl">--overrides</code></a>=<var class="Ar">what</var></dt>
-  <dd>What binding a name in a block inside one where it is already bound does,
-      such as setting, inside an <code class="Ic">if</code>, a name set before
-      it, or setting a name given with <code class="Fl">--var</code>. The new
-      binding overrides the old one until the block ends.
-      <var class="Ar">what</var> is <code class="Cm">allow</code>, the default,
-      to allow it without a word; <code class="Cm">warn</code>, to allow it with
-      a warning on standard error; or <code class="Cm">error</code>, to make it
-      an error, so the script doesn't run.</dd>
+  <dd>What binding a name anew in a block inside one where it is already bound
+      does, as a <code class="Ic">try</code>, a clause's name, or an assignment
+      with a type, such as <code class="Li">$x: u8 = 1;</code>, does; the new
+      binding overrides the old one until the block ends. It also says what
+      setting a name given with <code class="Fl">--var</code> does, which
+      changes it. <var class="Ar">what</var> is <code class="Cm">allow</code>,
+      the default, to allow it without a word; <code class="Cm">warn</code>, to
+      allow it with a warning on standard error; or
+      <code class="Cm">error</code>, to make it an error, so the script doesn't
+      run.</dd>
   <dt id="r"><a class="permalink" href="#r"><code class="Fl">-r</code></a>
     <var class="Ar">max-retries</var>,
     <code class="Fl">--max-retries</code>=<var class="Ar">max-retries</var></dt>
@@ -262,7 +264,7 @@
       <code class="Li">$</code><var class="Ar">name</var>
       <code class="Li">=</code> &quot;<var class="Ar">value</var>&quot;; does,
       but in a block around the script's own, so the script may set it again,
-      overriding it; see <code class="Fl">--overrides</code>.
+      changing it; see <code class="Fl">--overrides</code>.
       <var class="Ar">name</var> may be given with or without its
       &#x2018;<code class="Li">$</code>&#x2019;. This may be given more than
       once.</dd>
@@ -1015,9 +1017,15 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     <code class="Li">$reply</code>.
     <code class="Li">$</code><var class="Ar">name</var>
     <span class="No">=</span> <var class="Ar">source</var>; binds it from there
-    to the end of the block it is in; an inner block's binding hides an outer
-    one until that block ends. Using a name where it isn't bound is a syntax
-    error. A name's value comes from:</p>
+    to the end of the block it is in, or, if the name is already bound there or
+    in a block around it, changes that binding's value, as
+    <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> sets a variable, so that a
+    loop can count: <code class="Li">$i = 0; loop { $i += 1; ... }</code>. A
+    name given a type, as <code class="Li">$</code><var class="Ar">name</var>:
+    <var class="Ar">type</var> <span class="No">=</span>
+    <var class="Ar">source</var>;, is bound anew, and an inner block's binding
+    hides an outer one until that block ends. Using a name where it isn't bound
+    is a syntax error. A name's value comes from:</p>
 <dl class="Bl-tag">
   <dt><var class="Ar">value</var></dt>
   <dd>byte and text strings, names and expressions, joined: <code class="Li">$x
@@ -1098,9 +1106,10 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     them all. A value copied from a truncated one, or joined from one, is
     truncated too.</p>
 <p class="Pp" id="text">In a pattern, a name matches the bytes it holds exactly,
-    or the pattern it holds. In <code class="Ic">print</code> and the other
-    print commands, a name prints its value in hex, as
-    &#x2018;<code class="Li">hex [61 62]</code>&#x2019;, and
+    a typed number's bytes in its byte order, or the pattern it holds. In
+    <code class="Ic">print</code> and the other print commands, a name prints
+    its value in hex, as &#x2018;<code class="Li">hex [61 62]</code>&#x2019;,
+    and
     <a class="permalink" href="#text"><code class="Fn">text</code></a>(<var class="Fa">value</var>)
     prints a value's bytes as they are.</p>
 <p class="Pp"><code class="Ic">expect_tty</code> and
@@ -1131,8 +1140,9 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     <code class="Cm">bytes</code>, what values are with no type; and arrays, as
     <code class="Li">[u16be; 3]</code>. An assignment with no type takes its
     value's: bytes stay bytes, and <code class="Li">$n = $seq + 1;</code> is a
-    <code class="Cm">u16be</code>. Each assignment binds the name anew, so a
-    type belongs to that binding.</p>
+    <code class="Cm">u16be</code>. A name declared with a type keeps it: a value
+    assigned to it later is given that type, as <code class="Li">$n: u8 = 1; $n
+    = 255;</code> does.</p>
 <p class="Pp">Integers are written in decimal, after
     &#x2018;<code class="Li">0x</code>&#x2019; in hex or after
     &#x2018;<code class="Li">0b</code>&#x2019; in binary, and floats as
@@ -1238,9 +1248,9 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     can be, as in <code class="Li">if call received($r) == hex [06] { ...
     }</code>.</p>
 <p class="Pp"><code class="Li">$x += 1;</code> is <code class="Li">$x = $x +
-    1;</code>, binding <code class="Li">$x</code> anew with the same type, as
-    each of Rust's other assignment operators, <code class="Li">-= *= /= %=
-    &amp;= |= ^= &lt;&lt;= &gt;&gt;=</code>, does too.</p>
+    1;</code>, and each of Rust's other assignment operators,
+    <code class="Li">-= *= /= %= &amp;= |= ^= &lt;&lt;= &gt;&gt;=</code>, is the
+    same.</p>
 <p class="Pp">The errors of type that can be seen when the script is parsed,
     such as sending a number with no byte order, are found then. Every value's
     room is known when the script is parsed, so working out an expression

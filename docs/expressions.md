@@ -61,10 +61,14 @@ $c = $temp as i32;                # a conversion, giving an i32
 - **XTCE types** come from the XTCE document the script is run with, and
   carry what XTCE says: size, encoding, byte order and range.
   Calibrations aren't supported for now; see [xtce.md](xtce.md).
-- **Each assignment binds the name anew,** as each does now, so a type
-  belongs to that binding, as Rust's `let x: T` shadows an earlier `x`.
-  An assignment without a type takes the type of its value: bytes stay
-  bytes, and `$n = $seq + 1;` is a `u16be`.
+- **An assignment with a type binds the name anew,** as Rust's
+  `let x: T` shadows an earlier `x`. One without a type changes the
+  binding in scope, as expect(1) sets a variable, so a loop can count;
+  where there is none, it binds the name, with the type of its value:
+  bytes stay bytes, and `$n = $seq + 1;` is a `u16be`. A name declared
+  with a type keeps it, and a value assigned to it later is given it.
+  (This was settled after the first review: at first every assignment
+  bound the name anew, which left a loop no way to count.)
 - **Literals:** integers in decimal, `0x` hex or `0b` binary, with `_`
   allowed between digits, as in Rust; floats as `21.5` or `1e-3`. An
   integer literal fits the type it meets; alone, as in `$x = 5;`, it is
@@ -73,10 +77,9 @@ $c = $temp as i32;                # a conversion, giving an i32
   an `i64` holds and an `i32` doesn't. Rust's suffixes (`5u16`) aren't
   needed while annotations do the job.
 - **Assignment operators** are Rust's: `+=`, `-=`, `*=`, `/=`, `%=`,
-  `&=`, `|=`, `^=`, `<<=` and `>>=`. Each is shorthand for a fresh
-  assignment, so `$seq += 1;` means exactly `$seq = $seq + 1;`: it binds
-  `$seq` anew, with the same type, rather than changing it in place.
-  They are expect(1)'s `incr`, written the Rust way.
+  `&=`, `|=`, `^=`, `<<=` and `>>=`. Each is shorthand for an
+  assignment, so `$seq += 1;` means exactly `$seq = $seq + 1;`, which
+  changes `$seq`. They are expect(1)'s `incr`, written the Rust way.
 
 ## Operators
 
@@ -258,6 +261,12 @@ with these differences and gaps:
   an error, and is written `if ($a "llo") == "hello"`.
 - **A sign is no longer part of a number:** `-1` is negation applied to
   1, and `+1`, which Rust has no unary `+` for, is an error.
+- **Sizes settle over passes.** An assignment may widen a name that
+  something before it, as in a loop, has already used, so the script is
+  resolved again, each name starting at the widest the pass before
+  found, until nothing widens. A name still growing after eight passes,
+  as one a loop joins more to each time, has no limit, and
+  `--mem-alloc=parsing-only` refuses the script.
 - **The grammar reads a value as a run of operands and operators,** and
   a precedence parser in the grammar's helpers sorts them into pieces,
   as LALR(1) can't tell `$a -1` from `$a (-1)` otherwise.
@@ -271,9 +280,12 @@ with these differences and gaps:
 4. **Slices of run-time length** need no extra syntax: their room is
    the room of the value they are cut from. The proposed
    `$buf[0..$n; 64]` is dropped.
-5. **Assignment operators** are added, each shorthand for a fresh
+5. **Assignment operators** are added, each shorthand for an
    assignment.
 6. **Calibrations** are not supported for now, as there is no need for
    them yet. `as` only converts between types, and will never apply a
    calibrator; [xtce.md](xtce.md) keeps its `raw` design for when
    calibrations are added.
+7. **Assignment changes the binding in scope,** unless it gives a type,
+   which binds the name anew; settled after the first, so that a loop
+   can count.

@@ -101,9 +101,11 @@ script is parsed:
 - A name bound by `$name = ...;` lives from that command to the end of
   the block it is in.
 - A name bound by `try($name) ...` lives only in that try's block.
-- Binding a name that already exists in the same block replaces it. In
-  an inner block, the new binding hides the outer one until that block
-  ends.
+- Assigning to a name that is already bound, in the same block or one
+  around it, changes that binding, as expect(1) sets a variable. A
+  `try($name)`, a clause's name, or an assignment with a type, binds the
+  name anew instead; in an inner block, the new binding hides the outer
+  one until that block ends.
 - Using a name that isn't bound at that point is a parse error.
 
 This follows from your rule that a try that doesn't win is discarded.
