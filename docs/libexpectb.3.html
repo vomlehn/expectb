@@ -116,7 +116,7 @@
 <div class="Bd Li">
 <pre>import expectb
 script = expectb.Script(text, max_match_memory=65536, variables=None,
-                        functions=None, xtce=None)
+                        recursion=&quot;error&quot;, functions=None, xtce=None)
 xtce = expectb.Xtce(text)
 function = expectb.Function(body, args=None, min_args=None,
                             max_len=None)
@@ -241,9 +241,14 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     <a class="permalink" href="#eb_parse_options_init"><code class="Fn" id="eb_parse_options_init">eb_parse_options_init</code></a>()
     sets an <var class="Vt">eb_parse_options</var> to the defaults; its fields
     are <var class="Va">max_match_memory</var>, as above;
-    <var class="Va">functions</var> and <var class="Va">function_count</var>,
-    the functions the script may call besides the built-in ones, as below; and
-    <var class="Va">xtce</var>, the XTCE document the script's
+    <var class="Va">recursion</var>, what a procedure the script declares with
+    <code class="Ic">fn</code> that calls itself is:
+    <code class="Dv">EB_RECURSION_ERROR</code>, the default,
+    <code class="Dv">EB_RECURSION_WARN</code> or
+    <code class="Dv">EB_RECURSION_ALLOW</code>; <var class="Va">functions</var>
+    and <var class="Va">function_count</var>, the functions the script may call
+    besides the built-in ones, as below; and <var class="Va">xtce</var>, the
+    XTCE document the script's
     <code class="Li">${</code><span class="No">...</span><code class="Li">}</code>
     names are looked up in, or <code class="Dv">NULL</code>, the default, for
     none, which makes any such name an error.</p>
@@ -357,9 +362,10 @@ expectb::Script with(&quot;send call twice(${/M/Name});&quot;, {}, parse,
     no limit. <var class="Fa">variables</var> is a dict from each variable's
     name to its value: bytes or a str, as bytes; an int or a float, as a number;
     or <code class="Dv">None</code>; they are read-only.
-    <var class="Fa">functions</var> is a dict from the name of each function the
-    script may call to a callable, or to an
-    <var class="Vt">expectb.Function</var> giving the kinds of its arguments,
+    <var class="Fa">recursion</var> is &quot;error&quot;, the default,
+    &quot;warn&quot; or &quot;allow&quot;. <var class="Fa">functions</var> is a
+    dict from the name of each function the script may call to a callable, or to
+    an <var class="Vt">expectb.Function</var> giving the kinds of its arguments,
     &quot;value&quot; or &quot;word&quot;, the fewest it takes, and the longest
     result it gives; a bare callable takes a value for each of its parameters,
     those with a default being optional. A function is given a value's bytes as
@@ -384,7 +390,8 @@ expectb::Script with(&quot;send call twice(${/M/Name});&quot;, {}, parse,
     parses a script into its commands, and
     <a class="permalink" href="#libexpectb::parse::compile_with_options"><code class="Fn" id="libexpectb::parse::compile_with_options">libexpectb::parse::compile_with_options</code></a>()
     parses one with a <var class="Vt">CompileOptions</var>, holding the memory
-    limit, and variables, each a name and a
+    limit and a <var class="Vt">Recursion</var>, <code class="Dv">Error</code>
+    by default, and variables, each a name and a
     <var class="Vt">libexpectb::value::Value</var>, the type a script's own
     variables hold, patterns included, giving a <var class="Vt">Compiled</var>
     with the commands, the memory budget and the warnings;

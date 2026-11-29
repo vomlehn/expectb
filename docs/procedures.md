@@ -1,8 +1,11 @@
 # Design: procedures in scripts
 
-Status: reviewed, and ready to implement. Nothing here is implemented
-yet; the decisions made in review are under
-[Settled in review](#settled-in-review).
+Status: implemented, as expectb(1) describes, but for the builders for
+programs, `eb_fn` and `eb_return`, which wait for the statement
+builders of [bindings.md](bindings.md). The decisions made in review are
+under [Settled in review](#settled-in-review), and the ways the
+implementation differs from this design under
+[How it was built](#how-it-was-built).
 
 An expect(1) script is Tcl, so it names a group of commands with `proc`
 and runs it from several places, and a procedure can itself `expect`
@@ -324,6 +327,45 @@ with procedures running under `--mem-alloc=parsing-only`; direct,
 mutual and three-way recursion under `allow`, `warn` and `error`, with
 the messages; recursion refused by `parsing-only` under `allow`; the
 depth limit; and a call before the declaration.
+
+## How it was built
+
+- **Parameters are assignments.** A call stores each argument in a
+  hidden slot of the procedure's, and the body begins with an assignment
+  of each to its parameter, `$p: T = <argument>;`, so a parameter's
+  type, built in or XTCE, is given and checked exactly as an
+  assignment's is. An argument is given its parameter's built-in type
+  as it is stored, so `call f(21)` gives 21 to a `u16be`, and checked
+  against it at the call, so a wrong one is reported at the call's line.
+- **A procedure lives in `libexpectb/src/procs.rs`:** `FnDecl`, which a
+  call finds among the script's top-level commands by the procedure's
+  index, and `Return`, which unwinds to the call as an error variant,
+  `ExpectbExecutorError::Return`, as `exit` unwinds to the run.
+- **`-> type` takes a built-in type.** An XTCE type after `->` isn't
+  read yet; a parameter may have one.
+- **A result that grows with an argument, passed back to the same
+  procedure,** as `$a = call twice($a);` where `twice` joins its
+  argument to itself, has no limit: a parameter's room is shared by
+  every call, and each pass of the resolver widens it again, so the
+  script is refused under `--mem-alloc=parsing-only`. Fixed-size values,
+  such as a counter passed back as `$seq = call next($seq);`, don't grow.
+- **The depth limit also watches the stack.** Calls nest at most 1000
+  deep, but a script may now run on any thread, and a debug build takes
+  several kilobytes of stack for each call, so a call also fails when
+  less than 128K of its thread's stack would be left, found on Linux
+  with `pthread_getattr_np`, in `libexpectb/src/stack.rs`. A deep call
+  then fails as a failed `expect` does, rather than overflowing the
+  stack, which aborts the process.
+- **The message for recursion** names the flag, in the library too:
+  `recursion: f calls itself at line 3; allow it with
+  --recursion=allow`. C has `EB_RECURSION_ERROR` (0, so options left at
+  zero are the restrictive ones), `EB_RECURSION_WARN` and
+  `EB_RECURSION_ALLOW` in `eb_parse_options.recursion`, and Python
+  `Script(text, recursion="error")`.
+- **Under `--mem-alloc=parsing-only`,** a recursive procedure is named
+  as `the procedure f at line 3`.
+- **No example yet:** the tests in expectb-cmd and libexpectb-xtce cover
+  what the planned example would have shown.
 
 ## Settled in review
 

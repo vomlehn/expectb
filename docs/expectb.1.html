@@ -46,6 +46,7 @@
       [<code class="Fl">--match-max</code>=<var class="Ar">size</var>]
       [<code class="Fl">--max-match-memory</code>=<var class="Ar">size</var>]
       [<code class="Fl">--mem-alloc</code>=<var class="Ar">when</var>]
+      [<code class="Fl">--recursion</code>=<var class="Ar">what</var>]
       [<code class="Fl">-r</code> <var class="Ar">max-retries</var>]
       [<code class="Fl">-t</code> <var class="Ar">timeout</var>]
       [<code class="Fl">--var</code>
@@ -244,6 +245,16 @@
     <code class="Fl">--no-execute</code></dt>
   <dd>Parse the script and report any errors, but don't execute it or create the
       I/O object.</dd>
+  <dt id="recursion"><a class="permalink" href="#recursion"><code class="Fl">--recursion</code></a>=<var class="Ar">what</var></dt>
+  <dd>What a procedure that calls itself, directly or through others, is, as
+      <code class="Ic">fn</code> describes: <code class="Cm">error</code>, the
+      default, a syntax error that names the calls that make the cycle and says
+      to give this option; <code class="Cm">warn</code>, allowed, with the same
+      words as a warning on standard error; or <code class="Cm">allow</code>,
+      allowed. The memory a recursive script needs can't be known before it
+      runs, so it doesn't run under
+      <code class="Fl">--mem-alloc</code>=<code class="Cm">parsing-only</code>,
+      whatever this says.</dd>
   <dt id="r"><a class="permalink" href="#r"><code class="Fl">-r</code></a>
     <var class="Ar">max-retries</var>,
     <code class="Fl">--max-retries</code>=<var class="Ar">max-retries</var></dt>
@@ -570,7 +581,8 @@
 <pre>program          ::= command*
 command          ::= name [ &quot;:&quot; decl-type ] &quot;=&quot; source
                    | name ( &quot;+=&quot; | &quot;-=&quot; | &quot;*=&quot; | &quot;/=&quot; | &quot;%=&quot; | &quot;&amp;=&quot; | &quot;|=&quot; | &quot;^=&quot; | &quot;&lt;&lt;=&quot; | &quot;&gt;&gt;=&quot; ) item+ &quot;;&quot;
-                   | &quot;break&quot; [ item+ ] &quot;;&quot;
+                   | ( &quot;break&quot; | &quot;return&quot; ) [ item+ ] &quot;;&quot;
+                   | &quot;fn&quot; word &quot;(&quot; params &quot;)&quot; [ &quot;-&gt;&quot; type ] block
                    | ( call-expr | &quot;memory&quot; | unpack-expr ) &quot;;&quot;
                    | &quot;config&quot; config-name &quot;=&quot; config-value+ &quot;;&quot;
                    | &quot;config&quot; config-name &quot;=&quot; &quot;{&quot; config-member* &quot;}&quot; &quot;;&quot;
@@ -595,6 +607,8 @@ pack-entry       ::= word &quot;=&quot; item+ &quot;;&quot;
 block            ::= &quot;{&quot; command* &quot;}&quot;
 extra-clause     ::= try-clause
                    | ( &quot;timeout&quot; | &quot;eof&quot; | &quot;overrun&quot; ) [ bound-name ] block
+params           ::= [ param ( &quot;,&quot; param )* ]
+param            ::= name [ &quot;:&quot; decl-type ]
 as-type          ::= word | xtce-type-path
                    | &quot;[&quot; type &quot;;&quot; number &quot;]&quot;
 type             ::= word
@@ -1187,6 +1201,58 @@ comment          ::= &quot;#&quot; to end of line</pre>
       or <code class="Cm">false</code>, and the others numbers, which may be
       written in hex, as &#x2018;<code class="Li">0x1021</code>&#x2019;. It is
       called as a preset is.</dd>
+  <dt id="fn"><a class="permalink" href="#fn"><code class="Ic">fn</code></a>
+    <var class="Ar">name</var>(<var class="Ar">$param</var>[:
+    <var class="Ar">type</var>], ...) [<code class="Ic">-&gt;</code>
+    <var class="Ar">type</var>] <span class="No">{</span>
+    <var class="Ar">commands</var> <span class="No">}</span></dt>
+  <dd>Declare a procedure, as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+      <code class="Ic">proc</code> does, which <code class="Ic">call</code>
+      <var class="Ar">name</var>(...) runs, and which may
+      <code class="Ic">expect</code>, <code class="Ic">send</code> and do
+      anything else a script does. It is declared only at the top level of the
+      script, not in a block, and may be called before its declaration. Its name
+      may not be that of a built-in function, a function the program gives, a
+      CRC or another procedure. Each call gives a value for each parameter,
+      which is assigned to it as
+      <code class="Li">$</code><var class="Ar">param</var>[:
+      <var class="Ar">type</var>] <span class="No">=</span>
+      <var class="Ar">value</var>; assigns, so a parameter with a type, built in
+      or XTCE, gives its value the type, and checks it. A procedure's body sees
+      its parameters, the names it binds and the variables given with
+      <code class="Fl">--var</code>, not the names the script binds, or its
+      caller's: it changes its caller's names only by what it returns. Settings,
+      set with <code class="Ic">config</code>, are the run's, so a change in a
+      procedure lasts after it returns; to give one
+      <code class="Ic">expect</code> its own timeout,
+      <code class="Ic">within</code> does that.
+      <code class="Ic">expect_before</code> and
+      <code class="Ic">expect_after</code> in effect at the call are in effect
+      in the body. <code class="Ic">break</code> and <code class="Ic">expect
+      continue</code> don't reach out of a procedure. With
+      <code class="Ic">-&gt;</code> <var class="Ar">type</var>, which is a
+      built-in type, each value returned is given that type.
+    <p class="Pp">A procedure's parameters and names each have room made before
+        the run, once, as a block's names do, sized for the longest value any
+        call gives it, so calls allocate nothing, and run under
+        <code class="Fl">--mem-alloc</code>=<code class="Cm">parsing-only</code>.
+        A result that grows with an argument, passed back to the same procedure,
+        has no limit, as each call widens the room the next is given. A
+        procedure that calls itself, directly or through others, is an error
+        unless <code class="Fl">--recursion</code> allows it; then each call
+        saves the procedure's names, and puts them back when it returns. Calls
+        nest at most 1000 deep, as Tcl's do, or less if the stack of the thread
+        running the script would otherwise run out; a call deeper fails, as a
+        failed <code class="Ic">expect</code> does.</p>
+  </dd>
+  <dt id="return"><a class="permalink" href="#return"><code class="Ic">return</code></a>
+    [<var class="Ar">value</var>];</dt>
+  <dd>End the procedure it is in, giving the value, if any, as its result. In a
+      procedure that returns a value, every <code class="Ic">return</code> gives
+      one; falling off the end of the body gives <code class="Cm">none</code>.
+      Using the result of a procedure that returns nothing, or a
+      <code class="Ic">return</code> outside a procedure, is a syntax
+    error.</dd>
   <dt id="memory"><a class="permalink" href="#memory"><code class="Ic">memory</code></a>;</dt>
   <dd>Print on standard error the memory allocated so far: before the script
       started running and since, how much is in use now, and the most ever in
@@ -1257,7 +1323,7 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
   <dd>the value its <code class="Ic">break</code> gives;</dd>
   <dt id="call~2"><a class="permalink" href="#call~2"><code class="Ic">call</code></a>
     <var class="Ar">function</var>(...);</dt>
-  <dd>the function's result;</dd>
+  <dd>the function's result, or what the procedure returns;</dd>
   <dt id="env"><a class="permalink" href="#env"><code class="Ic">env</code></a>
     <var class="Ar">string</var>;</dt>
   <dd>the environment variable of that name, read when the script is parsed, so

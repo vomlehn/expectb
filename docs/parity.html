@@ -552,8 +552,10 @@ own.</p>
 </tr>
 <tr>
 <td><code>proc</code></td>
-<td>functions a program gives; no procedures in scripts</td>
-<td>No</td>
+<td><code>fn</code>, called with <code>call</code>, and
+<code>return</code>; recursion only with
+<code>--recursion=allow</code></td>
+<td>Yes</td>
 </tr>
 <tr>
 <td>string commands: <code>string length</code>, <code>format</code>,
@@ -639,15 +641,16 @@ command's <code>max</code>, with nothing matched, cuts it short, as
 <code>match</code>, <code>expect_before</code> and
 <code>expect_after</code>. Unlike expect(1), which drops the oldest
 bytes and goes on when there is no <code>full_buffer</code>, it is
-always on: <code>max unbounded</code> scans without limit.</p>
+always on: <code>max unbounded</code> scans without limit. Then
+procedures in scripts, <code>fn</code> and <code>return</code>, with
+recursion an error unless <code>--recursion</code> allows it; see <a
+href="procedures.md">procedures.md</a>.</p>
 <ol type="1">
 <li><strong><code>interact</code> inside a script,</strong> with
 patterns and bodies, and <code>return</code> to the script. Medium.</li>
 <li><strong>Programs on a terminal, natively,</strong> as
 <code>spawn</code> does, with <code>wait</code> and <code>exp_pid</code>
 for the program's status and process. Medium.</li>
-<li><strong>Procedures in scripts.</strong> Medium; already an open
-question in <a href="bindings.md">bindings.md</a>.</li>
 <li><strong>Several I/O objects in one run,</strong> with
 <code>-i</code>, <code>spawn_id</code> and <code>any_spawn_id</code>,
 and <code>expect_background</code>. Large: the matcher, the memory

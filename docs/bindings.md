@@ -576,7 +576,9 @@ Still to come: the builders, such as `eb_send` and `eb_match`.
    statements: they compute a value, or do something outside the
    script. The expect(1)-like way to name a group of statements and run
    it from several places would be procedures written in the script
-   itself. Are they wanted?
+   itself. Are they wanted? (Answered: yes. Scripts have them, `fn` and
+   `return`, as [procedures.md](procedures.md) describes; the builders
+   `eb_fn` and `eb_return` wait for the statement builders here.)
 2. **Event loops.** A run blocks until the script ends. Fitting a run
    into Rust `async`, Python `asyncio` or a C `poll` loop would need a
    non-blocking `Io`. Is that wanted, and how soon?

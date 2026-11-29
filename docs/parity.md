@@ -88,7 +88,7 @@ expect(1) is Tcl, with all of Tcl's language. expectb's is its own.
 | `set`, `expr`, `incr` | assignment, typed expressions, `+=` and kin | Yes |
 | `if`, `else` | the same | Yes |
 | `while`, `for`, `foreach` | `loop` with `if` and `break` | Partly |
-| `proc` | functions a program gives; no procedures in scripts | No |
+| `proc` | `fn`, called with `call`, and `return`; recursion only with `--recursion=allow` | Yes |
 | string commands: `string length`, `format`, `scan` | slices, `as`, `text()` | Partly |
 | `regexp`, `regsub` on a value | patterns match only input | No |
 | `open`, `puts`, `gets`, files | only the log, `config log_file` | No |
@@ -132,19 +132,19 @@ command's `max`, with nothing matched, cuts it short, as `timeout` and
 `eof` do, in `expect` and `match` alike, with an `overrun` clause in
 `match`, `expect_before` and `expect_after`. Unlike expect(1), which
 drops the oldest bytes and goes on when there is no `full_buffer`, it is
-always on: `max unbounded` scans without limit.
+always on: `max unbounded` scans without limit. Then procedures in
+scripts, `fn` and `return`, with recursion an error unless
+`--recursion` allows it; see [procedures.md](procedures.md).
 
 1. **`interact` inside a script,** with patterns and bodies, and `return`
    to the script. Medium.
 2. **Programs on a terminal, natively,** as `spawn` does, with `wait`
    and `exp_pid` for the program's status and process. Medium.
-3. **Procedures in scripts.** Medium; already an open question in
-   [bindings.md](bindings.md).
-4. **Several I/O objects in one run,** with `-i`, `spawn_id` and
+3. **Several I/O objects in one run,** with `-i`, `spawn_id` and
    `any_spawn_id`, and `expect_background`. Large: the matcher, the
    memory sizing and every command that reads or writes change.
-5. **`trap`, `parity`, `catch`, files, `regexp` on values.** Each
+4. **`trap`, `parity`, `catch`, files, `regexp` on values.** Each
    small to medium, and each worth a use first.
-6. **Probably out of scope:** `fork`, `disconnect`, `overlay`,
+5. **Probably out of scope:** `fork`, `disconnect`, `overlay`,
    `interpreter` and the debugger, `-D`, which belong to a Tcl tool
    more than to a protocol tester.

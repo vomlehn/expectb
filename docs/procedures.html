@@ -235,9 +235,12 @@
 </head>
 <body>
 <h1 id="design-procedures-in-scripts">Design: procedures in scripts</h1>
-<p>Status: reviewed, and ready to implement. Nothing here is implemented
-yet; the decisions made in review are under <a
-href="#settled-in-review">Settled in review</a>.</p>
+<p>Status: implemented, as expectb(1) describes, but for the builders
+for programs, <code>eb_fn</code> and <code>eb_return</code>, which wait
+for the statement builders of <a href="bindings.md">bindings.md</a>. The
+decisions made in review are under <a href="#settled-in-review">Settled
+in review</a>, and the ways the implementation differs from this design
+under <a href="#how-it-was-built">How it was built</a>.</p>
 <p>An expect(1) script is Tcl, so it names a group of commands with
 <code>proc</code> and runs it from several places, and a procedure can
 itself <code>expect</code> and <code>send</code>. expectb has no way to
@@ -619,6 +622,56 @@ mutual and three-way recursion under <code>allow</code>,
 <code>warn</code> and <code>error</code>, with the messages; recursion
 refused by <code>parsing-only</code> under <code>allow</code>; the depth
 limit; and a call before the declaration.</p>
+<h2 id="how-it-was-built">How it was built</h2>
+<ul>
+<li><strong>Parameters are assignments.</strong> A call stores each
+argument in a hidden slot of the procedure's, and the body begins with
+an assignment of each to its parameter,
+<code>$p: T = &lt;argument&gt;;</code>, so a parameter's type, built in
+or XTCE, is given and checked exactly as an assignment's is. An argument
+is given its parameter's built-in type as it is stored, so
+<code>call f(21)</code> gives 21 to a <code>u16be</code>, and checked
+against it at the call, so a wrong one is reported at the call's
+line.</li>
+<li><strong>A procedure lives in
+<code>libexpectb/src/procs.rs</code>:</strong> <code>FnDecl</code>,
+which a call finds among the script's top-level commands by the
+procedure's index, and <code>Return</code>, which unwinds to the call as
+an error variant, <code>ExpectbExecutorError::Return</code>, as
+<code>exit</code> unwinds to the run.</li>
+<li><strong><code>-&gt; type</code> takes a built-in type.</strong> An
+XTCE type after <code>-&gt;</code> isn't read yet; a parameter may have
+one.</li>
+<li><strong>A result that grows with an argument, passed back to the
+same procedure,</strong> as <code>$a = call twice($a);</code> where
+<code>twice</code> joins its argument to itself, has no limit: a
+parameter's room is shared by every call, and each pass of the resolver
+widens it again, so the script is refused under
+<code>--mem-alloc=parsing-only</code>. Fixed-size values, such as a
+counter passed back as <code>$seq = call next($seq);</code>, don't
+grow.</li>
+<li><strong>The depth limit also watches the stack.</strong> Calls nest
+at most 1000 deep, but a script may now run on any thread, and a debug
+build takes several kilobytes of stack for each call, so a call also
+fails when less than 128K of its thread's stack would be left, found on
+Linux with <code>pthread_getattr_np</code>, in
+<code>libexpectb/src/stack.rs</code>. A deep call then fails as a failed
+<code>expect</code> does, rather than overflowing the stack, which
+aborts the process.</li>
+<li><strong>The message for recursion</strong> names the flag, in the
+library too:
+<code>recursion: f calls itself at line 3; allow it with --recursion=allow</code>.
+C has <code>EB_RECURSION_ERROR</code> (0, so options left at zero are
+the restrictive ones), <code>EB_RECURSION_WARN</code> and
+<code>EB_RECURSION_ALLOW</code> in
+<code>eb_parse_options.recursion</code>, and Python
+<code>Script(text, recursion="error")</code>.</li>
+<li><strong>Under <code>--mem-alloc=parsing-only</code>,</strong> a
+recursive procedure is named as
+<code>the procedure f at line 3</code>.</li>
+<li><strong>No example yet:</strong> the tests in expectb-cmd and
+libexpectb-xtce cover what the planned example would have shown.</li>
+</ul>
 <h2 id="settled-in-review">Settled in review</h2>
 <ol type="1">
 <li><strong><code>--recursion</code> defaults to

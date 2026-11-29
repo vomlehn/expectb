@@ -1070,7 +1070,11 @@ itself run <code>expect</code> and <code>send</code>. The program's
 functions here can't run statements: they compute a value, or do
 something outside the script. The expect(1)-like way to name a group of
 statements and run it from several places would be procedures written in
-the script itself. Are they wanted?</li>
+the script itself. Are they wanted? (Answered: yes. Scripts have them,
+<code>fn</code> and <code>return</code>, as <a
+href="procedures.md">procedures.md</a> describes; the builders
+<code>eb_fn</code> and <code>eb_return</code> wait for the statement
+builders here.)</li>
 <li><strong>Event loops.</strong> A run blocks until the script ends.
 Fitting a run into Rust <code>async</code>, Python <code>asyncio</code>
 or a C <code>poll</code> loop would need a non-blocking <code>Io</code>.

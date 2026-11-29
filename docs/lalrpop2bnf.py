@@ -56,6 +56,7 @@ PUNCTUATION = {
 	"Le":			"<=",
 	"Lt":			"<",
 	"MinusEq":		"-=",
+	"Arrow":		"->",
 	"OrOr":			"||",
 	"Percent":		"%",
 	"PercentEq":		"%=",
