@@ -247,10 +247,11 @@ packets whose size varies: a CCSDS space packet's length field gives the
 size of what follows, and a field such as a note's length may give the
 size of another. These can't be matched today; the error says which
 field makes the size vary.</p>
-<p>This design lets them be matched on streams and on datagrams, and
-adds <code>match</code> over a value already read, which the <a
-href="xtce.md">XTCE design</a> lists as not yet built, and which falls
-out of the same work.</p>
+<p>This design lets them be matched on streams and on datagrams.
+<code>match</code> over a value already read, which the <a
+href="xtce.md">XTCE design</a> lists as not yet built, was part of it,
+and is left for later: see <a href="#left-for-later">Left for
+later</a>.</p>
 <h2 id="goals">Goals</h2>
 <ol type="1">
 <li><strong>Match a container whose size varies,</strong> on a stream
@@ -352,28 +353,6 @@ whole datagram, and needs no reading after its prefix:</p>
 decodes; one longer or shorter isn't: see the fifth <a
 href="#settled-in-review">question settled in review</a>.</li>
 </ul>
-<h2 id="match-over-a-value"><code>match</code> over a value</h2>
-<p><code>match</code> may name a value to match instead of the
-input:</p>
-<pre><code>$d = expect within 1 .*;
-match $d {
-    try($h) ^ ${Hk} { ... }
-    try($e) ^ ${Event} { ... }
-    try ^ 0x[00 07] { ... }
-    otherwise { ... }
-}</code></pre>
-<ul>
-<li><strong>The value's bytes are the input:</strong> the same matcher
-runs over them, <code>$</code> is their end, and nothing is read, so
-there is no <code>timeout</code> or <code>eof</code> clause;
-<code>otherwise</code> runs when no <code>try</code> matches.</li>
-<li><strong>A container is measured against the bytes,</strong> so a
-varying one needs no reads.</li>
-<li><strong>The value is any expression a <code>send</code>
-takes,</strong> after <code>match</code>, before its options:
-<code>match $d within ...</code> is refused, as <code>within</code> has
-no meaning without reading.</li>
-</ul>
 <h2 id="memory">Memory</h2>
 <ul>
 <li><strong>The most a container can hold</strong> comes from the XTCE,
@@ -412,11 +391,7 @@ recording a horn whose prefix matched</td>
 <td><code>libexpectb/src/cmd.rs</code></td>
 <td><code>Expect</code> and <code>Match</code> reading a measured packet
 after its prefix, checking it, and the <code>try</code> not running when
-it doesn't decode; <code>match</code> over a value</td>
-</tr>
-<tr>
-<td><code>libexpectb/src/parser.lalrpop</code></td>
-<td><code>match</code> followed by a value</td>
+it doesn't decode</td>
 </tr>
 <tr>
 <td><code>libexpectb/xtce/src/lib.rs</code></td>
@@ -431,15 +406,13 @@ request)</td>
 <tr>
 <td><code>expectb-cmd/docs/expectb.1</code>,
 <code>docs/xtce.md</code></td>
-<td>containers that vary, <code>match</code> over a value, the rule for
-a packet that doesn't decode</td>
+<td>containers that vary, the rule for a packet that doesn't decode</td>
 </tr>
 <tr>
 <td>tests</td>
 <td>a CCSDS-like packet with a length field back to back on a stream,
-split across reads, on datagrams, too long, cut short by a timeout, with
-a wrong CRC in a <code>match</code>, and <code>match</code> over a
-value</td>
+split across reads, on datagrams, too long, cut short by a timeout, and
+with a wrong CRC in a <code>match</code></td>
 </tr>
 </tbody>
 </table>
@@ -457,17 +430,31 @@ isn't, only because the right one failed its check.</li>
 <code>--mem-alloc=parsing-only</code>, saying to give <code>max</code>,
 as an unbounded pattern is now; with <code>max n</code>, a packet longer
 than <code>n</code> is <code>overrun</code>.</li>
-<li><strong><code>match</code> over a value, its syntax:</strong>
-<code>match &lt;value&gt; {</code>, as above, with no options. A
-keyword, as <code>match in $d {</code>, would read less like Rust.</li>
+<li><strong><code>match</code> over a value</strong> isn't needed now,
+and is left for later; see <a href="#left-for-later">Left for
+later</a>.</li>
 <li><strong>A container whose first field varies,</strong> so that its
 prefix is empty and would match anywhere: a syntax error, saying the
-container has no fixed bytes to find it by. Such a container can still
-be matched over a value, where the bytes are known.</li>
+container has no fixed bytes to find it by. Bytes already read can still
+be checked to be one, as <code>$p: C = $bytes;</code> checks them
+now.</li>
 <li><strong>A datagram whose measured length differs from its
 own:</strong> not the container, so <code>nomatch</code>, as a datagram
 is one packet. Taking the measured length and dropping or keeping the
 rest suits streams, not datagrams.</li>
 </ol>
+<h2 id="left-for-later">Left for later</h2>
+<ul>
+<li><strong><code>match</code> over a value already read,</strong> as
+<code>match $d { try ^ ${A} { ... } ... }</code>, choosing which
+container some bytes are without reading. It isn't needed now: an
+assignment, as <code>$p: C = $d;</code>, already checks bytes to be one
+container, and is <code>nomatch</code> if they aren't. When it is
+wanted, the same matcher would run over the value's bytes, with
+<code>$</code> their end, no <code>timeout</code> or <code>eof</code>,
+and a container measured against the bytes; the syntax would be
+<code>match &lt;value&gt; {</code>, with no options, rather than a
+keyword, as <code>match in $d {</code>, which reads less like Rust.</li>
+</ul>
 </body>
 </html>

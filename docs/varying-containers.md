@@ -11,9 +11,10 @@ a CCSDS space packet's length field gives the size of what follows, and
 a field such as a note's length may give the size of another. These
 can't be matched today; the error says which field makes the size vary.
 
-This design lets them be matched on streams and on datagrams, and adds
-`match` over a value already read, which the [XTCE design](xtce.md)
-lists as not yet built, and which falls out of the same work.
+This design lets them be matched on streams and on datagrams. `match`
+over a value already read, which the [XTCE design](xtce.md) lists as not
+yet built, was part of it, and is left for later: see
+[Left for later](#left-for-later).
 
 ## Goals
 
@@ -112,29 +113,6 @@ datagram, and needs no reading after its prefix:
   decodes; one longer or shorter isn't: see the fifth
   [question settled in review](#settled-in-review).
 
-## `match` over a value
-
-`match` may name a value to match instead of the input:
-
-```
-$d = expect within 1 .*;
-match $d {
-    try($h) ^ ${Hk} { ... }
-    try($e) ^ ${Event} { ... }
-    try ^ 0x[00 07] { ... }
-    otherwise { ... }
-}
-```
-
-- **The value's bytes are the input:** the same matcher runs over them,
-  `$` is their end, and nothing is read, so there is no `timeout` or
-  `eof` clause; `otherwise` runs when no `try` matches.
-- **A container is measured against the bytes,** so a varying one needs
-  no reads.
-- **The value is any expression a `send` takes,** after `match`, before
-  its options: `match $d within ...` is refused, as `within` has no
-  meaning without reading.
-
 ## Memory
 
 - **The most a container can hold** comes from the XTCE, with
@@ -154,12 +132,11 @@ match $d {
 |---|---|
 | `libexpectb/src/xtce.rs` | `measure` and `Measure` on the `Xtce` trait, with a default for fixed sizes |
 | `libexpectb/src/nfa.rs`, `matcher.rs` | the `Measure(horn)` instruction, and the matcher recording a horn whose prefix matched |
-| `libexpectb/src/cmd.rs` | `Expect` and `Match` reading a measured packet after its prefix, checking it, and the `try` not running when it doesn't decode; `match` over a value |
-| `libexpectb/src/parser.lalrpop` | `match` followed by a value |
+| `libexpectb/src/cmd.rs` | `Expect` and `Match` reading a measured packet after its prefix, checking it, and the `try` not running when it doesn't decode |
 | `libexpectb/xtce/src/lib.rs` | `pattern()` giving a varying container's prefix, and `measure` with tcs-dynxtce |
 | tcs-dynxtce | `Mission::measure(node, bytes)`, allocating nothing (a request) |
-| `expectb-cmd/docs/expectb.1`, `docs/xtce.md` | containers that vary, `match` over a value, the rule for a packet that doesn't decode |
-| tests | a CCSDS-like packet with a length field back to back on a stream, split across reads, on datagrams, too long, cut short by a timeout, with a wrong CRC in a `match`, and `match` over a value |
+| `expectb-cmd/docs/expectb.1`, `docs/xtce.md` | containers that vary, the rule for a packet that doesn't decode |
+| tests | a CCSDS-like packet with a length field back to back on a stream, split across reads, on datagrams, too long, cut short by a timeout, and with a wrong CRC in a `match` |
 
 ## Settled in review
 
@@ -174,14 +151,25 @@ Each was settled as recommended.
 2. **A container with no most size:** refused under
    `--mem-alloc=parsing-only`, saying to give `max`, as an unbounded
    pattern is now; with `max n`, a packet longer than `n` is `overrun`.
-3. **`match` over a value, its syntax:** `match <value> {`, as above,
-   with no options. A keyword, as `match in $d {`, would read less like
-   Rust.
+3. **`match` over a value** isn't needed now, and is left for later;
+   see [Left for later](#left-for-later).
 4. **A container whose first field varies,** so that its prefix is
    empty and would match anywhere: a syntax error, saying the container
-   has no fixed bytes to find it by. Such a container can still be
-   matched over a value, where the bytes are known.
+   has no fixed bytes to find it by. Bytes already read can still be
+   checked to be one, as `$p: C = $bytes;` checks them now.
 5. **A datagram whose measured length differs from its own:** not the
    container, so `nomatch`, as a datagram is one packet. Taking the
    measured length and dropping or keeping the rest suits streams, not
    datagrams.
+
+## Left for later
+
+- **`match` over a value already read,** as `match $d { try ^ ${A} {
+  ... } ... }`, choosing which container some bytes are without reading.
+  It isn't needed now: an assignment, as `$p: C = $d;`, already checks
+  bytes to be one container, and is `nomatch` if they aren't. When it
+  is wanted, the same matcher would run over the value's bytes, with
+  `$` their end, no `timeout` or `eof`, and a container measured
+  against the bytes; the syntax would be `match <value> {`, with no
+  options, rather than a keyword, as `match in $d {`, which reads less
+  like Rust.
