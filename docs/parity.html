@@ -367,9 +367,9 @@ script</td>
 </tr>
 <tr>
 <td><code>spawn program</code></td>
-<td>the <code>pipe</code> I/O type, with no terminal; a terminal through
-<code>run-on-pty</code></td>
-<td>Partly</td>
+<td>started before the run: the <code>pipe</code> I/O type, with no
+terminal, or a terminal through <code>run-on-pty</code></td>
+<td>Different</td>
 </tr>
 <tr>
 <td><code>spawn -open</code></td>
@@ -389,8 +389,8 @@ script</td>
 </tr>
 <tr>
 <td><code>wait</code>, <code>exp_pid</code></td>
-<td></td>
-<td>No</td>
+<td>none: the program is started outside the script</td>
+<td>Different</td>
 </tr>
 <tr>
 <td><code>exit status</code></td>
@@ -620,6 +620,17 @@ variable name space; see <a href="design.md">design.md</a>.</li>
 <li><strong>Memory fixed before the run,</strong> so
 <code>match_max</code> is a limit known when the script is parsed. See
 <a href="allocation.md">allocation.md</a>.</li>
+<li><strong>The program is started before the run,</strong> not by
+<code>spawn</code>. The <code>pipe</code> I/O type starts one with no
+terminal; <code>run-on-pty program -- expectb ... fd 3</code> starts one
+on a pseudo-terminal, as its controlling terminal, for programs that
+read passwords from <code>/dev/tty</code>, buffer by line or use job
+control. What this gives up: choosing the program as the script runs,
+starting another after one ends, and the program's process ID and exit
+status in the script, so <code>wait</code> and <code>exp_pid</code> have
+nothing to report. A tester talks to one peer for a run, so these rarely
+matter; the exit status, the one a test is likeliest to want, could be
+had outside the script, from <code>run-on-pty</code>.</li>
 </ul>
 <h2 id="what-could-come-next">What could come next</h2>
 <p>In the order recommended, with a rough size.</p>
@@ -650,11 +661,11 @@ recursion an error unless <code>--recursion</code> allows it; see <a
 href="procedures.md">procedures.md</a>. Then <code>interact</code>
 inside a script, with clauses on what the person types and what the I/O
 object sends, left with <code>break</code>; see <a
-href="interact.md">interact.md</a>.</p>
+href="interact.md">interact.md</a>. <code>spawn</code> is no longer a
+candidate: starting the program before the run, with <code>pipe</code>
+or <code>run-on-pty</code>, covers it, as <a
+href="#deliberate-differences">Deliberate differences</a> says.</p>
 <ol type="1">
-<li><strong>Programs on a terminal, natively,</strong> as
-<code>spawn</code> does, with <code>wait</code> and <code>exp_pid</code>
-for the program's status and process. Medium.</li>
 <li><strong>Several I/O objects in one run,</strong> with
 <code>-i</code>, <code>spawn_id</code> and <code>any_spawn_id</code>,
 and <code>expect_background</code>. Large: the matcher, the memory

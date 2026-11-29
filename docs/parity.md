@@ -45,11 +45,11 @@ The marks are: **Yes**, expectb has it; **Partly**, it has some of it;
 | `match_max` | `config match_max`, `--match-max`, and `max` on one `expect` | Yes |
 | `timeout` | `config timeout`, `-t` | Yes |
 | `interact` | `interact`, anywhere, with `input` and `output` clauses, `timeout` and `eof`, left with `break`; `--interact` after the script | Yes |
-| `spawn program` | the `pipe` I/O type, with no terminal; a terminal through `run-on-pty` | Partly |
+| `spawn program` | started before the run: the `pipe` I/O type, with no terminal, or a terminal through `run-on-pty` | Different |
 | `spawn -open` | the `fd` I/O type | Yes |
 | `spawn_id`, `-i`, `any_spawn_id`, `user_spawn_id` | one I/O object for a run | No |
 | `close` | at the end of the run | Partly |
-| `wait`, `exp_pid` | | No |
+| `wait`, `exp_pid` | none: the program is started outside the script | Different |
 | `exit status` | `exit success`, `exit failure`, `exit n` | Yes |
 | `exit -onexit` | `on_exit { ... }` | Yes |
 | `exit -noexit` | | No |
@@ -113,6 +113,16 @@ taken for ones.
   [design.md](design.md).
 - **Memory fixed before the run,** so `match_max` is a limit known when
   the script is parsed. See [allocation.md](allocation.md).
+- **The program is started before the run,** not by `spawn`. The `pipe`
+  I/O type starts one with no terminal; `run-on-pty program -- expectb
+  ... fd 3` starts one on a pseudo-terminal, as its controlling
+  terminal, for programs that read passwords from `/dev/tty`, buffer by
+  line or use job control. What this gives up: choosing the program as
+  the script runs, starting another after one ends, and the program's
+  process ID and exit status in the script, so `wait` and `exp_pid`
+  have nothing to report. A tester talks to one peer for a run, so these
+  rarely matter; the exit status, the one a test is likeliest to want,
+  could be had outside the script, from `run-on-pty`.
 
 ## What could come next
 
@@ -137,15 +147,15 @@ scripts, `fn` and `return`, with recursion an error unless
 `--recursion` allows it; see [procedures.md](procedures.md). Then
 `interact` inside a script, with clauses on what the person types and
 what the I/O object sends, left with `break`; see
-[interact.md](interact.md).
+[interact.md](interact.md). `spawn` is no longer a candidate: starting
+the program before the run, with `pipe` or `run-on-pty`, covers it, as
+[Deliberate differences](#deliberate-differences) says.
 
-1. **Programs on a terminal, natively,** as `spawn` does, with `wait`
-   and `exp_pid` for the program's status and process. Medium.
-2. **Several I/O objects in one run,** with `-i`, `spawn_id` and
+1. **Several I/O objects in one run,** with `-i`, `spawn_id` and
    `any_spawn_id`, and `expect_background`. Large: the matcher, the
    memory sizing and every command that reads or writes change.
-3. **`trap`, `parity`, `catch`, files, `regexp` on values.** Each
+2. **`trap`, `parity`, `catch`, files, `regexp` on values.** Each
    small to medium, and each worth a use first.
-4. **Probably out of scope:** `fork`, `disconnect`, `overlay`,
+3. **Probably out of scope:** `fork`, `disconnect`, `overlay`,
    `interpreter` and the debugger, `-D`, which belong to a Tcl tool
    more than to a protocol tester.
