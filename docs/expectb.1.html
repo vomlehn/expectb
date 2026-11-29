@@ -173,11 +173,10 @@
       <code class="Ic">match</code> keeps of what came, for its value, its
       captures and the names its clauses bind, when its pattern has no longest
       match, as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
-      <code class="Ic">match_max</code> does: beyond it, the oldest bytes are
-      dropped, and
-      <a class="permalink" href="#truncated"><code class="Fn" id="truncated">truncated</code></a>()
-      says so. <var class="Ar">size</var> is in bytes, and may end in
-      &#x2018;<code class="Li">K</code>&#x2019; or
+      <code class="Ic">match_max</code> does: when more comes with nothing
+      matched, the command is cut short by an overrun; see
+      <code class="Ic">expect</code>. <var class="Ar">size</var> is in bytes,
+      and may end in &#x2018;<code class="Li">K</code>&#x2019; or
       &#x2018;<code class="Li">M</code>&#x2019;, or is
       <code class="Cm">unbounded</code>, to keep everything. The default is
       2000, as in <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>. A command
@@ -585,7 +584,7 @@ pack-entry       ::= word &quot;=&quot; item+ &quot;;&quot;
                    | word &quot;=&quot; &quot;{&quot; pack-entry* &quot;}&quot; &quot;;&quot;
 block            ::= &quot;{&quot; command* &quot;}&quot;
 extra-clause     ::= try-clause
-                   | ( &quot;timeout&quot; | &quot;eof&quot; ) [ bound-name ] block
+                   | ( &quot;timeout&quot; | &quot;eof&quot; | &quot;overrun&quot; ) [ bound-name ] block
 type             ::= word
                    | &quot;[&quot; type &quot;;&quot; number &quot;]&quot;
 decl-type        ::= [ &quot;/&quot; ] word ( &quot;/&quot; word )*
@@ -607,7 +606,7 @@ call-arg         ::= item+
 call-args        ::= [ call-arg ( &quot;,&quot; call-arg )* ]
 else-part        ::= &quot;else&quot; block
                    | &quot;else&quot; &quot;if&quot; item+ block [ else-part ]
-item             ::= string | name | &quot;timeout&quot; | &quot;eof&quot; | &quot;nomatch&quot; | &quot;none&quot; | &quot;true&quot; | &quot;false&quot; | number | based-number | call-expr | xtce-name | &quot;-&quot; | &quot;+&quot; | &quot;*&quot; | &quot;/&quot; | &quot;%&quot; | &quot;&lt;&lt;&quot; | &quot;&gt;&gt;&quot; | &quot;&amp;&quot; | &quot;^&quot; | &quot;|&quot; | &quot;==&quot; | &quot;!=&quot; | &quot;&lt;&quot; | &quot;&lt;=&quot; | &quot;&gt;&quot; | &quot;&gt;=&quot; | &quot;&amp;&amp;&quot; | &quot;||&quot; | &quot;!&quot;
+item             ::= string | name | &quot;timeout&quot; | &quot;eof&quot; | &quot;overrun&quot; | &quot;nomatch&quot; | &quot;none&quot; | &quot;true&quot; | &quot;false&quot; | number | based-number | call-expr | xtce-name | &quot;-&quot; | &quot;+&quot; | &quot;*&quot; | &quot;/&quot; | &quot;%&quot; | &quot;&lt;&lt;&quot; | &quot;&gt;&gt;&quot; | &quot;&amp;&quot; | &quot;^&quot; | &quot;|&quot; | &quot;==&quot; | &quot;!=&quot; | &quot;&lt;&quot; | &quot;&lt;=&quot; | &quot;&gt;&quot; | &quot;&gt;=&quot; | &quot;&amp;&amp;&quot; | &quot;||&quot; | &quot;!&quot;
                    | ( &quot;hex&quot; | &quot;dec&quot; | &quot;bin&quot; ) &quot;[&quot; digits* &quot;]&quot;
                    | &quot;.&quot; word
                    | &quot;as&quot; type
@@ -633,7 +632,7 @@ atom             ::= ( &quot;hex&quot; | &quot;dec&quot; | &quot;bin&quot; ) &qu
                    | &quot;(&quot; expect-expr &quot;)&quot;
 expect-byte      ::= digits [ &quot;:&quot; digits ]
                    | digits &quot;-&quot; digits
-match-end        ::= ( &quot;timeout&quot; | &quot;eof&quot; | &quot;otherwise&quot; ) [ bound-name ] block
+match-end        ::= ( &quot;timeout&quot; | &quot;eof&quot; | &quot;overrun&quot; | &quot;otherwise&quot; ) [ bound-name ] block
 bound-name       ::= &quot;(&quot; name &quot;)&quot;
 try-clause       ::= &quot;try&quot; bound-name expect-expr &quot;{&quot; command* &quot;}&quot;
 control-argument ::= [ &quot;-&quot; ] number
@@ -739,11 +738,11 @@ comment          ::= &quot;#&quot; to end of line</pre>
     <code class="Ic">unbounded</code>] <var class="Ar">pattern</var>;</dt>
   <dd>Wait for input that matches <var class="Ar">pattern</var> and consume it;
       see <a class="Sx" href="#MATCHING">MATCHING</a>. If the input doesn't
-      match, or doesn't arrive before the command is cut short,
-      <code class="Nm">expectb</code> prints an error showing the pattern and
-      the last bytes looked at, up to 256 of them, and exits with a failure
-      status.
-    <p class="Pp" id="truncated~2"><code class="Ic">within</code>
+      match, or doesn't arrive before the command is cut short, by a timeout,
+      the end of the input or an overrun, <code class="Nm">expectb</code> prints
+      an error showing the pattern and the last bytes looked at, up to 256 of
+      them, and exits with a failure status.
+    <p class="Pp" id="overrun"><code class="Ic">within</code>
         <var class="Ar">seconds</var>, a positive number, or numbers, operators
         and variables given to the script in parentheses, as
         <code class="Li">within (2 * 60)</code>, is the timeout for this command
@@ -765,16 +764,27 @@ comment          ::= &quot;#&quot; to end of line</pre>
         <var class="Ar">bytes</var>, a positive whole number, or numbers,
         operators and variables given to the script in parentheses, as
         <code class="Li">max (4 * 1024)</code>, is the most the command keeps of
-        what came, for its value, its captures and the names its clauses bind:
-        beyond it, the oldest bytes are dropped, and
-        <a class="permalink" href="#truncated~2"><code class="Fn">truncated</code></a>()
-        says so, as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
-        <code class="Ic">match_max</code> does. Without it, a pattern with a
-        longest match keeps all it matches, and one without keeps up to
-        <code class="Fl">--match-max</code>, 2000 bytes unless set.
-        <code class="Ic">max unbounded</code> keeps everything, however long.
-        Each option may be given once, in any order, and all apply to
-        <code class="Ic">match</code> too.</p>
+        what came, for its value, its captures and the names its clauses bind,
+        as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+        <code class="Ic">match_max</code> is. When a byte comes that would make
+        what came more than that, with nothing matched, the command is cut short
+        by an
+        <a class="permalink" href="#overrun"><i class="Em">overrun</i></a>, as a
+        timeout cuts it short: a match already made wins, and otherwise the
+        command gets what came, all of it, as a value of the kind
+        <code class="Cm">overrun</code>, and the byte that overran is left for
+        the next command. It tells a script that the other end sent more than it
+        expected, as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+        <code class="Cm">full_buffer</code> pattern does, where
+        <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> without one drops the
+        oldest bytes and goes on. Without <code class="Ic">max</code>, a pattern
+        searched for, or one with no longest match, can take up to
+        <code class="Fl">--match-max</code>, or <code class="Cm">config
+        match_max</code>, 2000 bytes unless set, while one anchored with
+        &#x2018;<code class="Li">^</code>&#x2019; that has a longest match can't
+        overrun. <code class="Ic">max unbounded</code> never overruns, and keeps
+        everything, however long. Each option may be given once, in any order,
+        and all apply to <code class="Ic">match</code> too.</p>
   </dd>
   <dt id="match"><a class="permalink" href="#match"><code class="Ic">match</code></a>
     [<var class="Ar">options</var>] <span class="No">{</span>
@@ -786,9 +796,11 @@ comment          ::= &quot;#&quot; to end of line</pre>
     <span class="No">}</span>] [<code class="Ic">eof</code>
     [(<var class="Ar">$name</var>)] <span class="No">{</span>
     <var class="Ar">commands</var> <span class="No">}</span>]
-    [<code class="Ic">otherwise</code> [(<var class="Ar">$name</var>)]
+    [<code class="Ic">overrun</code> [(<var class="Ar">$name</var>)]
     <span class="No">{</span> <var class="Ar">commands</var>
-    <span class="No">}</span>] }</dt>
+    <span class="No">}</span>] [<code class="Ic">otherwise</code>
+    [(<var class="Ar">$name</var>)] <span class="No">{</span>
+    <var class="Ar">commands</var> <span class="No">}</span>] }</dt>
   <dd>Wait for input that some <code class="Ic">try</code>'s pattern matches,
       then execute the commands of the first <code class="Ic">try</code>, in the
       order written, whose pattern has matched, as
@@ -797,18 +809,22 @@ comment          ::= &quot;#&quot; to end of line</pre>
       the next command if there is no <code class="Ic">otherwise</code>. If the
       command was cut short by the timeout, or the reads running out, a
       <code class="Ic">timeout</code> clause runs in place of
-      <code class="Ic">otherwise</code>, and at the end of the input an
-      <code class="Ic">eof</code> clause does, as
+      <code class="Ic">otherwise</code>, at the end of the input an
+      <code class="Ic">eof</code> clause does, and on an overrun, more coming
+      than its <code class="Ic">max</code> with nothing matched, an
+      <code class="Ic">overrun</code> clause does, as
       <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
-      <code class="Cm">timeout</code> and <code class="Cm">eof</code> patterns
-      do; <code class="Ic">otherwise</code> is then
+      <code class="Cm">timeout</code>, <code class="Cm">eof</code> and
+      <code class="Cm">full_buffer</code> patterns do;
+      <code class="Ic">otherwise</code> is then
       <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
-      <code class="Cm">default</code>. These three come after the tries, each at
+      <code class="Cm">default</code>. These four come after the tries, each at
       most once, in any order. Each may name what the match took in, as
       <code class="Li">timeout($t) { ... }</code>, binding it for its commands
       as a value of the kind <code class="Cm">timeout</code>,
-      <code class="Cm">eof</code> or <code class="Cm">nomatch</code>, which
-      <code class="Li">call received($t)</code> turns into bytes. This is what
+      <code class="Cm">eof</code>, <code class="Cm">overrun</code> or
+      <code class="Cm">nomatch</code>, which <code class="Li">call
+      received($t)</code> turns into bytes. This is what
       <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> keeps in
       <var class="Va">$expect_out(buffer)</var>. The
       <var class="Ar">options</var> are those of <code class="Ic">expect</code>.
@@ -837,22 +853,27 @@ comment          ::= &quot;#&quot; to end of line</pre>
     <span class="No">{</span> <var class="Ar">commands</var>
     <span class="No">}</span>] [<code class="Ic">eof</code>
     [(<var class="Ar">$name</var>)] <span class="No">{</span>
-    <var class="Ar">commands</var> <span class="No">}</span>] }</dt>
+    <var class="Ar">commands</var> <span class="No">}</span>]
+    [<code class="Ic">overrun</code> [(<var class="Ar">$name</var>)]
+    <span class="No">{</span> <var class="Ar">commands</var>
+    <span class="No">}</span>] }</dt>
   <dd>Add the tries to every following <code class="Ic">expect</code> and
       <code class="Ic">match</code>, before their own, as
       <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
       <code class="Ic">expect_before</code> does, until another
       <code class="Ic">expect_before</code> replaces them; an empty one removes
       them. A try that wins runs its commands, and the command it was added to
-      counts as satisfied. The <code class="Ic">timeout</code> and
-      <code class="Ic">eof</code> clauses run when nothing matched and the
-      command was cut short by the timeout or the reads running out, or by the
-      end of the input. As in <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>,
-      the order is <code class="Ic">expect_before</code>'s clause, then the
-      command's own <code class="Ic">timeout</code> or
-      <code class="Ic">eof</code>, then its <code class="Ic">otherwise</code>,
-      then <code class="Ic">expect_after</code>'s. A command whose value is
-      assigned to a name uses neither.</dd>
+      counts as satisfied. The <code class="Ic">timeout</code>,
+      <code class="Ic">eof</code> and <code class="Ic">overrun</code> clauses
+      run when nothing matched and the command was cut short by the timeout or
+      the reads running out, by the end of the input, or by an overrun. As in
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>, the order is
+      <code class="Ic">expect_before</code>'s clause, then the command's own
+      <code class="Ic">timeout</code>, <code class="Ic">eof</code> or
+      <code class="Ic">overrun</code>, then its
+      <code class="Ic">otherwise</code>, then
+      <code class="Ic">expect_after</code>'s. A command whose value is assigned
+      to a name uses neither.</dd>
   <dt id="expect_after"><a class="permalink" href="#expect_after"><code class="Ic">expect_after</code></a>
     <span class="No">{ ... }</span></dt>
   <dd>Like <code class="Ic">expect_before</code>, but its tries come after the
@@ -1104,10 +1125,11 @@ comment          ::= &quot;#&quot; to end of line</pre>
       &gt; 3 &amp;&amp; $ok</code>; see
       <a class="Sx" href="#Expressions">Expressions</a>. Bytes are equal when
       they are the same bytes; a value of kind <code class="Cm">nomatch</code>,
-      <code class="Cm">timeout</code> or <code class="Cm">eof</code> equals only
-      the word for its kind; numbers compare as numbers. Pieces joined are
-      compared in parentheses, as <code class="Li">if ($a &quot;llo&quot;) ==
-      &quot;hello&quot; { ... }</code>.</dd>
+      <code class="Cm">timeout</code>, <code class="Cm">eof</code> or
+      <code class="Cm">overrun</code> equals only the word for its kind; numbers
+      compare as numbers. Pieces joined are compared in parentheses, as
+      <code class="Li">if ($a &quot;llo&quot;) == &quot;hello&quot; { ...
+      }</code>.</dd>
   <dt id="call"><a class="permalink" href="#call"><code class="Ic">call</code></a>
     <var class="Ar">function</var>(<var class="Ar">arg</var>,
     <var class="Ar">...</var>);</dt>
@@ -1120,9 +1142,12 @@ comment          ::= &quot;#&quot; to end of line</pre>
       <code class="Ic">timeout</code> clause names, which
       <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> keeps in
       <var class="Va">$expect_out(buffer)</var>;
-      <code class="Fn">truncated</code>(<var class="Fa">name</var>), which gives
-      <code class="Cm">true</code> if the name's value lost its oldest bytes to
-      a <code class="Ic">max</code>, and <code class="Cm">false</code> if not;
+      <a class="permalink" href="#truncated"><code class="Fn" id="truncated">truncated</code></a>(<var class="Fa">name</var>),
+      which gives <code class="Cm">true</code> if the name's value lost its
+      oldest bytes, as the name of an <code class="Ic">expect_before</code> or
+      <code class="Ic">expect_after</code> clause can, which keeps to the
+      default <code class="Ic">max</code> whatever the command's, and
+      <code class="Cm">false</code> if not;
       <a class="permalink" href="#timestamp"><code class="Fn" id="timestamp">timestamp</code></a>()
       and <code class="Fn">timestamp</code>(<var class="Fa">format</var>), which
       give the seconds since 1970, or the local time written by
@@ -1256,21 +1281,20 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     <code class="Ic">match</code> gives the bytes matched when something
     matched; otherwise <code class="Cm">nomatch</code>, when every pattern
     failed, <code class="Cm">timeout</code>, when the time or the reads ran out,
-    or <code class="Cm">eof</code>, when the input ended, each with the bytes
-    that came, which
+    or <code class="Cm">eof</code>, when the input ended, or
+    <code class="Cm">overrun</code>, when more came than the command's
+    <code class="Ic">max</code>, each with the bytes that came, which
     <a class="permalink" href="#received~2"><code class="Fn">received</code></a>(<var class="Fa">value</var>)
     gives. Unlike a bare <code class="Ic">expect</code>, an assigned one doesn't
     fail when nothing matches. A pattern with no longest match, such as
-    &#x2018;<code class="Li">.*? hex [0d 0a]</code>&#x2019;, keeps at most the
-    command's <code class="Ic">max</code>, or
-    <code class="Fl">--match-max</code>, the newest bytes, as
+    &#x2018;<code class="Li">.*? hex [0d 0a]</code>&#x2019;, matches at most the
+    command's <code class="Ic">max</code>, or <code class="Cm">config
+    match_max</code>, before it overruns, as
     <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> keeps at most
-    <code class="Ic">match_max</code>;
-    <code class="Fn">truncated</code>(<var class="Fa">name</var>) says whether
-    bytes were dropped, and <code class="Ic">max unbounded</code>, as in
-    <code class="Li">$line = expect max unbounded .*? hex [0d 0a];</code>, keeps
-    them all. A value copied from a truncated one, or joined from one, is
-    truncated too.</p>
+    <code class="Ic">match_max</code>; <code class="Ic">max unbounded</code>, as
+    in <code class="Li">$line = expect max unbounded .*? hex [0d 0a];</code>,
+    takes a line of any length. A value copied from a truncated one, or joined
+    from one, is truncated too.</p>
 <p class="Pp" id="text">In a pattern, a name matches the bytes it holds exactly,
     a typed number's bytes in its byte order, or the pattern it holds. In
     <code class="Ic">print</code> and the other print commands, a name prints

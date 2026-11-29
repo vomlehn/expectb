@@ -235,9 +235,9 @@ hasn't; <strong>Different</strong>, it differs on purpose.</p>
 </tr>
 <tr>
 <td><code>full_buffer</code></td>
-<td><code>max</code>, and <code>truncated()</code>; no pattern for
-it</td>
-<td>Partly</td>
+<td><code>overrun</code>, a clause and a kind of value, as
+<code>timeout</code> and <code>eof</code> are</td>
+<td>Yes, and on always</td>
 </tr>
 <tr>
 <td><code>null</code> pattern, <code>remove_nulls</code></td>
@@ -631,19 +631,16 @@ things in expect(1). Then the small settings:
 <code>log_file</code>'s <code>-noappend</code> and <code>-a</code>, with
 the log now following <code>log_user</code> as expect(1)'s does;
 <code>send_log</code>; and <code>on_exit { ... }</code>, for
-<code>exit -onexit</code>.</p>
+<code>exit -onexit</code>. Then <code>overrun</code>, for
+<code>full_buffer</code>: a byte that would make what came more than a
+command's <code>max</code>, with nothing matched, cuts it short, as
+<code>timeout</code> and <code>eof</code> do, in <code>expect</code> and
+<code>match</code> alike, with an <code>overrun</code> clause in
+<code>match</code>, <code>expect_before</code> and
+<code>expect_after</code>. Unlike expect(1), which drops the oldest
+bytes and goes on when there is no <code>full_buffer</code>, it is
+always on: <code>max unbounded</code> scans without limit.</p>
 <ol type="1">
-<li><strong><code>full_buffer</code>.</strong> Small: a branch, like
-<code>timeout</code> and <code>eof</code>, taken when a match's input
-reaches its <code>max</code>. expect(1) keeps at most
-<code>match_max</code> bytes of input no pattern has matched; when more
-comes, it drops the oldest, unless the <code>expect</code> has a
-<code>full_buffer</code> branch, which it then takes, with what had
-piled up in <code>$expect_out(buffer)</code>. It tells a script that the
-other end is sending far more than it expected, rather than losing the
-start of it unnoticed. expectb has the limit, and
-<code>truncated()</code> says afterwards that bytes were dropped, but no
-branch taken when it is reached.</li>
 <li><strong><code>interact</code> inside a script,</strong> with
 patterns and bodies, and <code>return</code> to the script. Medium.</li>
 <li><strong>Programs on a terminal, natively,</strong> as

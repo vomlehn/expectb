@@ -380,7 +380,9 @@ nothing more than it does today.
 
 `$line = expect .*? hex [0d 0a];` has no maximum length. As in
 expect(1), whose `$expect_out` keeps at most `match_max` bytes, such a
-capture keeps at most a limit, the newest bytes:
+capture keeps at most a limit. More than that with nothing matched is
+an overrun, which cuts the command short as a timeout does, as
+expect(1)'s `full_buffer` pattern catches:
 
 ```
 $line = expect .*? hex [0d 0a];            # up to the default, 2000
@@ -397,10 +399,15 @@ $reply = match max 4096 { ... }
 - `max n`, after `expect` or `match` with `within` and `peek`, sets the
   command's own limit, for its value, its `try` captures and the names
   its clauses bind. `max unbounded` keeps everything.
-- A capture that lost bytes is marked truncated, which
-  `call truncated($x)` gives as `true` or `false`, so a script can tell
-  rather than be silently given less. A copy of it, or a value joined
-  from it, is marked too.
+- An overrun gives the command's value, or the name its `overrun`
+  clause binds, the kind `overrun`, with all that came; a bare `expect`
+  fails. The byte that overran is left for the next command. A script
+  is told, rather than silently given less.
+- A name an `expect_before` or `expect_after` clause binds keeps to the
+  default, whatever the command's limit, so it may lose its oldest
+  bytes; it is then marked truncated, which `call truncated($x)` gives
+  as `true` or `false`. A copy of it, or a value joined from it, is
+  marked too.
 - Under `--mem-alloc=parsing-only`, a limit is room made before the run,
   so a capture with a limit runs without allocating, and one with
   `max unbounded` is refused, with its line.
@@ -408,8 +415,11 @@ $reply = match max 4096 { ... }
 The first version of this design made such a capture a parse error
 unless marked `unbounded`. That kept memory fixed, but every script
 scanning with `.*?` had to say so, where expect(1) just works; a
-default limit, with `truncated()` to tell, keeps memory fixed and the
-simple case simple.
+default limit, with an overrun to tell, keeps memory fixed and the
+simple case simple. An earlier version dropped the oldest bytes beyond
+the limit and went on, as expect(1) does without `full_buffer`, with
+`truncated()` to tell afterwards; an overrun, which ends the command as
+`timeout` and `eof` do, treats `expect` and `match` alike.
 
 ### What a clause sees
 
@@ -446,8 +456,8 @@ How captured bytes are decoded into XTCE parameters, with `pack`,
 - There is no `yield`. The value of an assigned `match` is the bytes the
   winning try matched.
 - A capture with no longest match keeps up to `max n`, or the default
-  `match_max`, the newest bytes, and `truncated()` says if bytes were
-  dropped; `max unbounded` keeps them all.
+  `match_max`; more than that with nothing matched is an `overrun`, as
+  `timeout` and `eof` are; `max unbounded` keeps them all.
 - Values print as lowercase two-digit hex bytes, for now. Richer
   formatting will come later, in the style of either Rust's `print!()`
   or C's `printf()`.

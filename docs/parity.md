@@ -21,7 +21,7 @@ The marks are: **Yes**, expectb has it; **Partly**, it has some of it;
 | `$expect_out(1,string)` and other groups | none: structure comes from XTCE | Different |
 | `$expect_out(buffer)` | `received()` | Yes |
 | `timeout`, `eof`, `default` | `timeout`, `eof`, `otherwise` | Yes |
-| `full_buffer` | `max`, and `truncated()`; no pattern for it | Partly |
+| `full_buffer` | `overrun`, a clause and a kind of value, as `timeout` and `eof` are | Yes, and on always |
 | `null` pattern, `remove_nulls` | bytes are kept, and `hex [00]` matches a NUL | Different |
 | `exp_continue`, `-continue_timer` | `expect continue`, `config continue_timer` | Yes |
 | `expect_before`, `expect_after` | the same | Yes |
@@ -126,29 +126,25 @@ letters stay as they are, though `-v` and `-n` mean other things in
 expect(1). Then the small settings: `config match_max`, set in a script;
 `config log_append` and `config log_all`, for `log_file`'s `-noappend`
 and `-a`, with the log now following `log_user` as expect(1)'s does;
-`send_log`; and `on_exit { ... }`, for `exit -onexit`.
+`send_log`; and `on_exit { ... }`, for `exit -onexit`. Then `overrun`,
+for `full_buffer`: a byte that would make what came more than a
+command's `max`, with nothing matched, cuts it short, as `timeout` and
+`eof` do, in `expect` and `match` alike, with an `overrun` clause in
+`match`, `expect_before` and `expect_after`. Unlike expect(1), which
+drops the oldest bytes and goes on when there is no `full_buffer`, it is
+always on: `max unbounded` scans without limit.
 
-1. **`full_buffer`.** Small: a branch, like `timeout` and `eof`, taken
-   when a match's input reaches its `max`. expect(1) keeps at most
-   `match_max` bytes of input no pattern has matched; when more comes,
-   it drops the oldest, unless the `expect` has a `full_buffer` branch,
-   which it then takes, with what had piled up in
-   `$expect_out(buffer)`. It tells a script that the other end is
-   sending far more than it expected, rather than losing the start of
-   it unnoticed. expectb has the limit, and `truncated()` says
-   afterwards that bytes were dropped, but no branch taken when it is
-   reached.
-2. **`interact` inside a script,** with patterns and bodies, and `return`
+1. **`interact` inside a script,** with patterns and bodies, and `return`
    to the script. Medium.
-3. **Programs on a terminal, natively,** as `spawn` does, with `wait`
+2. **Programs on a terminal, natively,** as `spawn` does, with `wait`
    and `exp_pid` for the program's status and process. Medium.
-4. **Procedures in scripts.** Medium; already an open question in
+3. **Procedures in scripts.** Medium; already an open question in
    [bindings.md](bindings.md).
-5. **Several I/O objects in one run,** with `-i`, `spawn_id` and
+4. **Several I/O objects in one run,** with `-i`, `spawn_id` and
    `any_spawn_id`, and `expect_background`. Large: the matcher, the
    memory sizing and every command that reads or writes change.
-6. **`trap`, `parity`, `catch`, files, `regexp` on values.** Each
+5. **`trap`, `parity`, `catch`, files, `regexp` on values.** Each
    small to medium, and each worth a use first.
-7. **Probably out of scope:** `fork`, `disconnect`, `overlay`,
+6. **Probably out of scope:** `fork`, `disconnect`, `overlay`,
    `interpreter` and the debugger, `-D`, which belong to a Tcl tool
    more than to a protocol tester.

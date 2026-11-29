@@ -625,8 +625,10 @@ with no captures costs nothing more than it does today.</p>
 pattern with no longest match</h3>
 <p><code>$line = expect .*? hex [0d 0a];</code> has no maximum length.
 As in expect(1), whose <code>$expect_out</code> keeps at most
-<code>match_max</code> bytes, such a capture keeps at most a limit, the
-newest bytes:</p>
+<code>match_max</code> bytes, such a capture keeps at most a limit. More
+than that with nothing matched is an overrun, which cuts the command
+short as a timeout does, as expect(1)'s <code>full_buffer</code> pattern
+catches:</p>
 <pre><code>$line = expect .*? hex [0d 0a];            # up to the default, 2000
 $line = expect max 200 .*? hex [0d 0a];    # up to 200
 $line = expect max unbounded .*? hex [0d 0a];
@@ -642,10 +644,17 @@ command's own <code>max n</code> is smaller.</li>
 with <code>within</code> and <code>peek</code>, sets the command's own
 limit, for its value, its <code>try</code> captures and the names its
 clauses bind. <code>max unbounded</code> keeps everything.</li>
-<li>A capture that lost bytes is marked truncated, which
+<li>An overrun gives the command's value, or the name its
+<code>overrun</code> clause binds, the kind <code>overrun</code>, with
+all that came; a bare <code>expect</code> fails. The byte that overran
+is left for the next command. A script is told, rather than silently
+given less.</li>
+<li>A name an <code>expect_before</code> or <code>expect_after</code>
+clause binds keeps to the default, whatever the command's limit, so it
+may lose its oldest bytes; it is then marked truncated, which
 <code>call truncated($x)</code> gives as <code>true</code> or
-<code>false</code>, so a script can tell rather than be silently given
-less. A copy of it, or a value joined from it, is marked too.</li>
+<code>false</code>. A copy of it, or a value joined from it, is marked
+too.</li>
 <li>Under <code>--mem-alloc=parsing-only</code>, a limit is room made
 before the run, so a capture with a limit runs without allocating, and
 one with <code>max unbounded</code> is refused, with its line.</li>
@@ -653,8 +662,13 @@ one with <code>max unbounded</code> is refused, with its line.</li>
 <p>The first version of this design made such a capture a parse error
 unless marked <code>unbounded</code>. That kept memory fixed, but every
 script scanning with <code>.*?</code> had to say so, where expect(1)
-just works; a default limit, with <code>truncated()</code> to tell,
-keeps memory fixed and the simple case simple.</p>
+just works; a default limit, with an overrun to tell, keeps memory fixed
+and the simple case simple. An earlier version dropped the oldest bytes
+beyond the limit and went on, as expect(1) does without
+<code>full_buffer</code>, with <code>truncated()</code> to tell
+afterwards; an overrun, which ends the command as <code>timeout</code>
+and <code>eof</code> do, treats <code>expect</code> and
+<code>match</code> alike.</p>
 <h3 id="what-a-clause-sees">What a clause sees</h3>
 <p>A <code>timeout</code>, <code>eof</code> or <code>otherwise</code>
 clause may name what the command took in, as
@@ -691,9 +705,9 @@ fits the first kind of capture above, with no limit needed.</li>
 <li>There is no <code>yield</code>. The value of an assigned
 <code>match</code> is the bytes the winning try matched.</li>
 <li>A capture with no longest match keeps up to <code>max n</code>, or
-the default <code>match_max</code>, the newest bytes, and
-<code>truncated()</code> says if bytes were dropped;
-<code>max unbounded</code> keeps them all.</li>
+the default <code>match_max</code>; more than that with nothing matched
+is an <code>overrun</code>, as <code>timeout</code> and <code>eof</code>
+are; <code>max unbounded</code> keeps them all.</li>
 <li>Values print as lowercase two-digit hex bytes, for now. Richer
 formatting will come later, in the style of either Rust's
 <code>print!()</code> or C's <code>printf()</code>.</li>

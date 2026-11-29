@@ -734,6 +734,48 @@ fn main() {
 mod tests {
     use super::*;
 
+    /// A directory of a test's own, under the system's temporary
+    /// directory, removed when it is dropped, so that a test that fails
+    /// leaves nothing behind.
+    struct TestDir {
+        /// The directory
+        path: std::path::PathBuf,
+    }
+
+    impl TestDir {
+        /// Make an empty directory for a test, removing any a test that
+        /// ran before with the same name left.
+        ///
+        /// # Arguments
+        ///
+        /// * `name` - The directory's name, unique to the test
+        ///
+        /// # Returns
+        ///
+        /// The directory.
+        fn new(name: String) -> TestDir {
+            let path = std::env::temp_dir().join(name);
+            let _ = std::fs::remove_dir_all(&path);
+            std::fs::create_dir_all(&path).unwrap();
+            TestDir { path }
+        }
+    }
+
+    // A test's directory is used as the path it is
+    impl std::ops::Deref for TestDir {
+        type Target = std::path::Path;
+
+        fn deref(&self) -> &std::path::Path {
+            &self.path
+        }
+    }
+
+    impl Drop for TestDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.path);
+        }
+    }
+
     fn strings(args: &[&str]) -> Vec<String> {
         args.iter().map(|s| s.to_string()).collect()
     }
@@ -813,9 +855,7 @@ mod tests {
         // matched whatever their Checksum and Identifier, as the kernel
         // fills those in; this checks ICMPv6 too where there is no IPv6
         let xtce = std::fs::read(examples().join("icmp.xtce")).unwrap();
-        let dir = std::env::temp_dir()
-            .join(format!("expectb-ping-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
+        let dir = TestDir::new(format!("expectb-ping-{}", std::process::id()));
         for family in [Family::V4, Family::V6] {
             let mut vars = echo_variables(&xtce, family).unwrap();
             let byte = |name: &str| match var(&vars, name) {
@@ -859,7 +899,6 @@ mod tests {
             drop(expectb);
             assert_eq!(std::fs::read(&output).unwrap(), requests, "{}", name);
         }
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     /// Ping a loopback address twice, if this system lets an unprivileged

@@ -280,9 +280,10 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     <var class="Va">len</var>; <code class="Dv">EB_VALUE_NUMBER</code>, with
     <var class="Va">number</var>; <code class="Dv">EB_VALUE_NONE</code>; or
     <code class="Dv">EB_VALUE_NOMATCH</code>,
-    <code class="Dv">EB_VALUE_TIMEOUT</code> or
-    <code class="Dv">EB_VALUE_EOF</code>, with the bytes received before. The
-    values are copied.
+    <code class="Dv">EB_VALUE_TIMEOUT</code>,
+    <code class="Dv">EB_VALUE_EOF</code> or
+    <code class="Dv">EB_VALUE_OVERRUN</code>, with the bytes received before.
+    The values are copied.
     <a class="permalink" href="#eb_script_warnings"><code class="Fn">eb_script_warnings</code></a>()
     gives the warnings parsing gave, one to a line, or an empty string.
     <a class="permalink" href="#eb_script_match_memory"><code class="Fn" id="eb_script_match_memory">eb_script_match_memory</code></a>()

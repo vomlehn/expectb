@@ -307,6 +307,48 @@ fn main() {
 mod tests {
     use super::*;
 
+    /// A directory of a test's own, under the system's temporary
+    /// directory, removed when it is dropped, so that a test that fails
+    /// leaves nothing behind.
+    struct TestDir {
+        /// The directory
+        path: std::path::PathBuf,
+    }
+
+    impl TestDir {
+        /// Make an empty directory for a test, removing any a test that
+        /// ran before with the same name left.
+        ///
+        /// # Arguments
+        ///
+        /// * `name` - The directory's name, unique to the test
+        ///
+        /// # Returns
+        ///
+        /// The directory.
+        fn new(name: String) -> TestDir {
+            let path = std::env::temp_dir().join(name);
+            let _ = std::fs::remove_dir_all(&path);
+            std::fs::create_dir_all(&path).unwrap();
+            TestDir { path }
+        }
+    }
+
+    // A test's directory is used as the path it is
+    impl std::ops::Deref for TestDir {
+        type Target = std::path::Path;
+
+        fn deref(&self) -> &std::path::Path {
+            &self.path
+        }
+    }
+
+    impl Drop for TestDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.path);
+        }
+    }
+
     #[test]
     fn test_scripts_compile() {
         for family in [Family::V4, Family::V6] {
@@ -322,9 +364,8 @@ mod tests {
         // requests the XTCE describes, the codec filling in their Type and
         // Code, and unpacks the replies, whatever their Checksum and
         // Identifier; this checks ICMPv6 too where there is no IPv6
-        let dir = std::env::temp_dir()
-            .join(format!("expectb-ping-xtce-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
+        let dir =
+            TestDir::new(format!("expectb-ping-xtce-{}", std::process::id()));
         for (family, request, reply) in
             [(Family::V4, 8u8, 0u8), (Family::V6, 128, 129)]
         {
@@ -350,7 +391,6 @@ mod tests {
             drop(expectb);
             assert_eq!(std::fs::read(&output).unwrap(), requests);
         }
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     /// Run the IPv4 script on replies read from a file.
@@ -363,12 +403,11 @@ mod tests {
     ///
     /// True if the script succeeded: if a reply came as it should.
     fn run_on(replies: &[u8], name: &str) -> bool {
-        let dir = std::env::temp_dir().join(format!(
+        let dir = TestDir::new(format!(
             "expectb-ping-xtce-{}-{}",
             name,
             std::process::id()
         ));
-        std::fs::create_dir_all(&dir).unwrap();
         let (input, output) = (dir.join("in"), dir.join("out"));
         std::fs::write(&input, replies).unwrap();
         let (cmds, codec) = compile(Family::V4, "h", Some(1)).unwrap();
@@ -379,7 +418,6 @@ mod tests {
         expectb.set_xtce(Box::new(codec));
         let ending = expectb.execute().unwrap();
         drop(expectb);
-        std::fs::remove_dir_all(&dir).unwrap();
         ending.success()
     }
 
