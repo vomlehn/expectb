@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>expectb: interact design</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<h1 id="design-interact-inside-a-script">Design: <code>interact</code>
+inside a script</h1>
+<p>Status: reviewed, and ready to implement. Nothing here is implemented
+yet; the decisions made in review are under <a
+href="#settled-in-review">Settled in review</a>.</p>
+<p>expect(1)'s <code>interact</code> hands the program to the person at
+the terminal, anywhere in a script. While it runs, patterns on what the
+person types, and on what the program sends, run bodies of commands, and
+a body can <code>return</code> to the script, which goes on after the
+<code>interact</code>. expectb has only <code>--interact</code>, which
+hands the I/O object over once the script has ended, with no patterns.
+This is item 1 of <a
+href="parity.md#what-could-come-next">parity.md</a>.</p>
+<h2 id="goals">Goals</h2>
+<ol type="1">
+<li><strong>Parity with expect(1)'s <code>interact</code>,</strong> as
+scripts use it: an escape sequence the person types to run commands or
+to leave, patterns on the program's output, and <code>eof</code> and
+<code>timeout</code>.</li>
+<li><strong>Simple things simple:</strong> <code>interact;</code> alone
+does what <code>--interact</code> does now, at that point in the script,
+and the script goes on after it.</li>
+<li><strong>Read like <code>match</code>,</strong> the command it
+resembles: the same clauses, names in parentheses and pattern language,
+so nothing new needs learning but which side a pattern watches.</li>
+<li><strong>Memory fixed before the run,</strong> as <a
+href="allocation.md">allocation.md</a> needs, so <code>interact</code>
+runs under the default <code>--mem-alloc=parsing-only</code>.</li>
+</ol>
+<h2 id="what-expect1-has">What expect(1) has</h2>
+<table>
+<thead>
+<tr>
+<th>expect(1)</th>
+<th>This design</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>interact</code> with no arguments</td>
+<td><code>interact;</code></td>
+</tr>
+<tr>
+<td>patterns on what the user types, the default</td>
+<td><code>input($k) pattern { ... }</code></td>
+</tr>
+<tr>
+<td><code>-o</code>, patterns on what the program sends</td>
+<td><code>output($s) pattern { ... }</code></td>
+</tr>
+<tr>
+<td><code>return</code> in a body, which leaves
+<code>interact</code></td>
+<td><code>break;</code>, as a <code>loop</code> is left; see below</td>
+</tr>
+<tr>
+<td><code>eof</code></td>
+<td><code>eof { ... }</code>, the I/O object's end</td>
+</tr>
+<tr>
+<td><code>timeout n</code></td>
+<td><code>within (n)</code> on <code>interact</code>, and a
+<code>timeout { ... }</code> clause</td>
+</tr>
+<tr>
+<td><code>-echo</code>, showing what is typed while it may still
+match</td>
+<td>later, as <code>input echo($k)</code>; see below</td>
+</tr>
+<tr>
+<td><code>-nobuffer</code>, passing on what is typed while it may still
+match</td>
+<td>left out: it defeats matching what is typed</td>
+</tr>
+<tr>
+<td><code>-reset</code>, the terminal's own mode while a body runs</td>
+<td>always: see <a href="#the-terminal">The terminal</a></td>
+</tr>
+<tr>
+<td><code>-indices</code>, <code>interact_out</code></td>
+<td>the clause's name, as <code>try</code> binds one</td>
+</tr>
+<tr>
+<td><code>-i</code>, <code>-u</code>, spawn ids</td>
+<td>none: one I/O object for a run, as <a href="parity.md">parity.md</a>
+says</td>
+</tr>
+<tr>
+<td><code>null</code></td>
+<td><code>input($k) hex [00] { ... }</code></td>
+</tr>
+<tr>
+<td><code>interp</code></td>
+<td>none: there is no Tcl interpreter to hand over to</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-command">The command</h2>
+<pre><code>interact;
+
+interact {
+    input($_) hex [1d] {              # Ctrl-], as telnet&#39;s escape
+        println &quot;escaped&quot;;
+        break;
+    }
+    input($_) &quot;~.&quot; { exit success; }
+    output($_) &quot;Connection closed&quot; { break; }
+    eof { println &quot;the other end went away&quot;; }
+}
+
+interact within (60) {
+    timeout { send &quot;keepalive&quot; hex [0d]; }
+}</code></pre>
+<ul>
+<li><strong><code>interact;</code> alone</strong> copies between the
+person and the I/O object, as <code>--interact</code> does, until the
+I/O object ends, then the script goes on.</li>
+<li><strong><code>input</code> and <code>output</code> are the
+person's.</strong> <code>input</code> is what the person at the terminal
+types, which goes to the I/O object; <code>output</code> is what the I/O
+object sends, which is shown to the person: the terminal's input and
+output, as the person sees them, and as expect(1) has them, whose
+patterns watch what the user types unless <code>-o</code> makes them
+watch the program's output. They aren't the I/O object's input and
+output, which <code>expect</code> reads and <code>send</code> writes:
+those are the other way round.</li>
+<li><strong><code>input($name) pattern { ... }</code></strong> watches
+what the person types. What could still match is held back, not sent;
+once a pattern matches, what it matched is taken out of the stream, so
+the I/O object never sees it, and the body runs; once nothing can match,
+what was held is sent, as expect(1) does.</li>
+<li><strong><code>output($name) pattern { ... }</code></strong> watches
+what the I/O object sends. It is shown to the person as it comes, and
+the body runs once a pattern matches. Holding output back would leave
+the person looking at a prompt that hasn't appeared.</li>
+<li><strong>Patterns search.</strong> An <code>expect</code> pattern
+starts where the unconsumed input does; here a pattern may start
+anywhere in the stream, as if it began with <code>.*?</code>, as
+expect(1)'s <code>interact</code> patterns do. <code>^</code> isn't
+allowed in them, as there is no start to anchor to.</li>
+<li><strong>The name in parentheses</strong> binds what the pattern
+matched for the body, as <code>try($name)</code> does; <code>$_</code>
+when nothing uses it. Both kinds of clause require it, as
+<code>try</code> does, so a pattern may start with a group.</li>
+<li><strong>Clauses are tried in the order written</strong> among those
+that matched at the same byte, as a <code>match</code>'s tries are; an
+<code>input</code> and an <code>output</code> clause never compete, as
+they watch different streams.</li>
+<li><strong><code>eof { ... }</code></strong> runs when the I/O object
+ends, then <code>interact</code> ends; without one, it just ends.
+<strong><code>timeout { ... }</code></strong> runs when nothing has come
+from either side for the <code>within</code> time, then the interaction
+goes on; without <code>within</code>, nothing times out. Each may name
+what came, as <code>eof($e)</code> does in <code>match</code>, and comes
+at most once, after the <code>input</code> and <code>output</code>
+clauses.</li>
+<li><strong>When the person's input ends,</strong> as it does when
+standard input is a file rather than a terminal, <code>interact</code>
+ends, so the script goes on. This differs from <code>--interact</code>,
+which goes on showing what the I/O object sends, since the script has
+nothing after it.</li>
+</ul>
+<h2 id="leaving">Leaving</h2>
+<ul>
+<li><strong><code>break;</code> in a body ends the
+<code>interact</code>,</strong> and the script goes on after it.
+expect(1) uses <code>return</code>, but in expectb <code>return</code>
+leaves a procedure, as <a href="procedures.md">procedures.md</a>
+describes, and <code>interact</code> is, like <code>loop</code>, a
+command that repeats until left, which <code>break</code> leaves.
+<code>return</code> in a body of an <code>interact</code> inside a
+procedure leaves the procedure, and the <code>interact</code> with
+it.</li>
+<li><strong>A body that doesn't <code>break</code></strong> returns to
+the interaction, as expect(1)'s does.</li>
+<li><strong><code>$x = interact { ... }</code></strong> takes the value
+its <code>break</code> gives, as <code>$x = loop { ... }</code> does, so
+a script can say why it left:
+<code>input($_) "~." { break "quit"; }</code>. Without
+<code>$x =</code>, a <code>break</code> gives no value, as in a
+loop.</li>
+<li><strong><code>exit</code></strong> in a body ends the run, as it
+does anywhere.</li>
+<li><strong><code>expect continue</code></strong> isn't allowed in a
+body: there is no <code>expect</code> or <code>match</code> to
+continue.</li>
+</ul>
+<h2 id="inside-a-body">Inside a body</h2>
+<p>A body is any commands. It may <code>send</code>, <code>expect</code>
+and <code>match</code> on the I/O object, print, and call procedures.
+While it runs, nothing is copied: what the I/O object sends waits to be
+read by the body's <code>expect</code>s, or by the interaction when the
+body ends, which shows it and matches the <code>output</code> clauses
+against it then. What the person types waits too.</p>
+<p><code>expect_before</code> and <code>expect_after</code> don't apply
+to the interaction's own matching, as in expect(1), but do apply to the
+<code>expect</code>s and <code>match</code>es in its bodies, as
+anywhere.</p>
+<h2 id="the-terminal">The terminal</h2>
+<ul>
+<li><strong>The person is at standard input and output,</strong> as for
+<code>--interact</code> and expect(1)'s <code>user_spawn_id</code>. With
+the <code>stdio</code> I/O object, standard input and output are the
+conversation, so the person is at <code>/dev/tty</code>, as for
+<code>expect_tty</code>; with neither a terminal there nor a separate
+standard input, <code>interact</code> fails.</li>
+<li><strong>Raw mode</strong> is on while the interaction copies, so
+each key is sent as it is typed, and put back as it was while a body
+runs, so that a body's <code>print</code>, <code>expect_tty</code> and
+the like work as they do anywhere, and when <code>interact</code> ends,
+however it ends. This is expect(1)'s <code>-reset</code>, made the only
+behaviour: a body that wants raw input reads it with
+<code>expect_tty</code> instead.</li>
+<li><strong>Enter is a newline</strong> for a <code>pipe</code>, as
+<code>--interact</code> makes it now.</li>
+</ul>
+<h2 id="memory">Memory</h2>
+<p>Everything is made before the run, so <code>interact</code> runs
+under <code>--mem-alloc=parsing-only</code>:</p>
+<ul>
+<li><strong>The patterns are compiled with the script,</strong> one
+program for the <code>input</code> clauses and one for the
+<code>output</code> clauses, and their matchers' thread lists are made
+with the others', as the <a href="matching.md">matching design</a> has
+them.</li>
+<li><strong>What is held back</strong> of what is typed is at most the
+longest match of an <code>input</code> pattern, which must therefore
+have one: an <code>input</code> pattern with no longest match, such as
+<code>"a" .*</code>, is a syntax error, as holding what the person types
+without end would stop them typing.</li>
+<li><strong>An <code>output</code> clause's name</strong> keeps up to
+its pattern's longest match, or <code>config match_max</code> for one
+without, as an <code>expect</code> does.</li>
+<li><strong>The copy buffers,</strong> one for each direction, are made
+by <code>Expectb::new</code>, sized for a read, rather than for each
+session as <code>--interact</code> makes its buffer now.</li>
+</ul>
+<h2 id="--interact"><code>--interact</code></h2>
+<p><code>--interact</code> stays, and means <code>interact;</code> after
+the script's last command, run only when the script completes, as now;
+its behaviour when standard input ends first, showing what the I/O
+object sends until it ends, is kept, as described above.</p>
+<h2 id="lexing-and-grammar">Lexing and grammar</h2>
+<ul>
+<li><p><strong>New keywords:</strong> <code>interact</code>,
+<code>input</code> and <code>output</code>. A script that uses one as a
+bare word, as a <code>call</code> argument, would have to change; none
+of the words calls take today is one.</p></li>
+<li><p><strong>Grammar sketch:</strong></p>
+<pre><code>interact-cmd ::= [ name &quot;=&quot; ] &quot;interact&quot; [ &quot;within&quot; &quot;(&quot; constant &quot;)&quot; ]
+                 ( &quot;;&quot; | &quot;{&quot; clause* &quot;}&quot; )
+clause       ::= ( &quot;input&quot; | &quot;output&quot; ) &quot;(&quot; name &quot;)&quot; pattern block
+               | ( &quot;eof&quot; | &quot;timeout&quot; ) [ &quot;(&quot; name &quot;)&quot; ] block</code></pre></li>
+</ul>
+<h2 id="implementation">Implementation</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>What changes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>libexpectb/src/lexer.rs</code>,
+<code>parser.lalrpop</code></td>
+<td>the keywords, <code>InteractCmd</code>, and <code>interact</code> as
+an assignment's source</td>
+</tr>
+<tr>
+<td><code>libexpectb/src/cmd.rs</code></td>
+<td><code>Interact</code>, with its clauses and the slot its value goes
+in; resolving names, patterns and sizes as <code>Match</code> does;
+<code>break</code> reaching it as it reaches a <code>loop</code></td>
+</tr>
+<tr>
+<td><code>libexpectb/src/interact.rs</code></td>
+<td>the session: polling both sides, the two matchers, holding back what
+is typed, raw mode on while copying and off while a body runs, the
+person at <code>/dev/tty</code> for <code>stdio</code>;
+<code>--interact</code> as the session with no clauses</td>
+</tr>
+<tr>
+<td><code>libexpectb/src/lib.rs</code></td>
+<td>the copy buffers and the matchers' room made by
+<code>Expectb::new</code></td>
+</tr>
+<tr>
+<td><code>expectb-cmd/docs/expectb.1</code>,
+<code>libexpectb/docs/libexpectb.3</code></td>
+<td><code>interact</code>, and <code>--interact</code> described through
+it</td>
+</tr>
+<tr>
+<td><code>docs/parity.md</code></td>
+<td><code>interact</code> marked <strong>Yes</strong></td>
+</tr>
+<tr>
+<td>tests</td>
+<td>in <code>expectb-cmd/tests/terminal.rs</code>, at a pseudo-terminal:
+an escape sequence that breaks out and the script going on, one held
+back and then sent when it stops matching, an <code>output</code> clause
+sending a reply, <code>eof</code>, <code>timeout</code>, a value from
+<code>break</code>, raw mode off in a body and back on after,
+<code>parsing-only</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="settled-in-review">Settled in review</h2>
+<ol type="1">
+<li><strong>The clause words are <code>input</code> and
+<code>output</code>,</strong> from the person's side: what the person
+types, and what the I/O object sends them. The documentation explains
+which is which, with an example script; once a script has them right,
+they needn't be thought about again.</li>
+<li><strong><code>break</code> leaves an <code>interact</code>,</strong>
+as it leaves a <code>loop</code>, and gives
+<code>$x = interact { ... }</code> its value, rather than expect(1)'s
+<code>return</code>, which in expectb leaves a procedure; so
+<code>return</code> in a body leaves the procedure the
+<code>interact</code> is in, and the <code>interact</code> with it.</li>
+<li><strong>No <code>-echo</code> for now.</strong> A key held back
+while it may still match an <code>input</code> pattern isn't shown until
+it is sent or matched, as escapes are usually one key, as Ctrl-], or
+short. <code>input echo($k) ...</code> can come later without changing a
+script; it must then avoid showing a key twice, once as it is echoed and
+again when the other end echoes what is sent, as expect(1)'s does.</li>
+<li><strong>When the person's input ends,</strong> which happens only
+when standard input isn't a terminal, <code>interact</code> ends and the
+script goes on, so keys can be fed to it from a file;
+<code>--interact</code>, with nothing after it, keeps showing what the
+I/O object sends until it ends.</li>
+</ol>
+</body>
+</html>

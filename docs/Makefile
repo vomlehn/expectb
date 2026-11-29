@@ -50,7 +50,7 @@ $(EXPECTB_MAN): lalrpop2bnf.py $(GRAMMAR_SRC) $(LEXER_SRC)
 html: expectb.1.html libexpectb.3.html design.html matching.html \
 	allocation.html bindings.html expressions.html xtce.html captures.html \
 	conditions.html script-options.html parity.html procedures.html \
-	../README.html
+	interact.html ../README.html
 
 # Beside README.md, so the README's relative links work unchanged
 ../README.html: ../README.md Makefile
@@ -83,6 +83,11 @@ design.html: design.md Makefile
 parity.html: parity.md Makefile
 	pandoc --from gfm --to html5 --standalone \
 		--metadata pagetitle="expectb: parity with expect(1)" \
+		--output $@ $<
+
+interact.html: interact.md Makefile
+	pandoc --from gfm --to html5 --standalone \
+		--metadata pagetitle="expectb: interact design" \
 		--output $@ $<
 
 procedures.html: procedures.md Makefile
@@ -136,4 +141,4 @@ clean:
 		allocation.html \
 		bindings.html expressions.html xtce.html captures.html \
 		conditions.html script-options.html parity.html procedures.html \
-		../README.html *.tmp
+		interact.html ../README.html *.tmp
