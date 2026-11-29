@@ -467,6 +467,15 @@ It differs from this design in these ways:
   document's text, which the crate `libexpectb/xtce` reads and resolves
   with tcs-xtce, and the result is given to the script parser. Giving
   none says the script has no XTCE, and any `${...}` in it is an error.
+- **Parameter types for a script's own names,** as
+  [expressions.md](expressions.md#declaring-a-type-and-assigning)
+  proposes: `$c: /SC/Tlm/CountType = 42;` and `$t = $c as
+  /SC/Tlm/TempType;`. An `Xtce` looks the type up with
+  `parameter_type()`, giving the built-in type a value of it is held as,
+  and checks each value with `check_value()`; libexpectb-xtce does both
+  with tcs-dynxtce's `parameter_type`, `value_types` and `encode`, the
+  room encoding needs made when the type is looked up, so checking
+  allocates nothing.
 - **Not yet:** `match` over a value already read (`match $raw { ... }`).
 - **Not needed:** calibrators, and so `raw`, as expectb works at lower
   protocol layers, which don't exchange physical values; a calibrated

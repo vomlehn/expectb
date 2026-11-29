@@ -244,9 +244,20 @@ type the name has.
 expectb(1) describes what is implemented. It follows this design,
 with these differences and gaps:
 
-- **XTCE types aren't supported yet:** a type is a built-in one or an
-  array of one, and a path after `:` is an error that says so. `${...}`
-  and `.field` wait for the XTCE work.
+- **XTCE parameter types** follow `:` and `as`, as proposed, with an
+  XTCE document. A name declared with one holds the built-in type a
+  parameter of the type is held as, a number type with its byte order,
+  bytes, or an array of numbers, and every value given it, then or
+  later, is checked to be one of the XTCE type, through the `Xtce`
+  trait's `check_value()`, which tcs-dynxtce's `encode` does without
+  allocating: a constant when the script is parsed, and another when it
+  is given. After `as`, a path starts with `/`, which the lexer reads as
+  one token, or is a single name, relative to the enclosing
+  `space_system`, so that `$x as /SC/T / 2` still divides; a relative
+  path with a `/` in it, as `as Tlm/TempType`, would be read as
+  division. Aggregate types aren't values a name can hold, and
+  calibrated types are refused. See [xtce.md](xtce.md#implementation)
+  for containers, `${...}` and `.field`.
 - **Arrays are of numbers only,** one dimension; an array of arrays is
   an error for now.
 - **`within` and `max` take a constant in parentheses,** as

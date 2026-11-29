@@ -24,12 +24,13 @@ config human = {
 send human "I'm hungry.  Let's do lunch.\r";
 
 # expect(1)'s longest pause here is 100 seconds; at a variability of 0.2
-# a pause that long is likely enough to stall the example, so 2 here
+# pauses that long are likely enough to stall the example, so 1 here,
+# which keeps its run well inside the time its test allows
 config human = {
     Average = 0.4;
     WordAverage = 0.4;
     Variability = 0.2;
     Min = 0.5;
-    Max = 2;
+    Max = 1;
 };
 send human "Goodd party lash night!\r";

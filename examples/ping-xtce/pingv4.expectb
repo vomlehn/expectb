@@ -30,7 +30,9 @@ config log_user = false;
 
 $sent = 0;
 $received = 0;
-$seq: u16be = 1;
+# The sequence number has the type icmp.xtce gives SequenceNumber, so
+# each value is checked to be one of it
+$seq: /ICMP/WordType = 1;
 
 println "PING " text($host);
 # The types in the block are taken from the SpaceSystem /ICMP/V4

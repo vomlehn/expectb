@@ -598,6 +598,8 @@ pack-entry       ::= word &quot;=&quot; item+ &quot;;&quot;
 block            ::= &quot;{&quot; command* &quot;}&quot;
 extra-clause     ::= try-clause
                    | ( &quot;timeout&quot; | &quot;eof&quot; | &quot;overrun&quot; ) [ bound-name ] block
+as-type          ::= word | xtce-type-path
+                   | &quot;[&quot; type &quot;;&quot; number &quot;]&quot;
 type             ::= word
                    | &quot;[&quot; type &quot;;&quot; number &quot;]&quot;
 decl-type        ::= [ &quot;/&quot; ] word ( &quot;/&quot; word )*
@@ -622,7 +624,7 @@ else-part        ::= &quot;else&quot; block
 item             ::= string | name | &quot;timeout&quot; | &quot;eof&quot; | &quot;overrun&quot; | &quot;nomatch&quot; | &quot;none&quot; | &quot;true&quot; | &quot;false&quot; | number | based-number | call-expr | xtce-name | &quot;-&quot; | &quot;+&quot; | &quot;*&quot; | &quot;/&quot; | &quot;%&quot; | &quot;&lt;&lt;&quot; | &quot;&gt;&gt;&quot; | &quot;&amp;&quot; | &quot;^&quot; | &quot;|&quot; | &quot;==&quot; | &quot;!=&quot; | &quot;&lt;&quot; | &quot;&lt;=&quot; | &quot;&gt;&quot; | &quot;&gt;=&quot; | &quot;&amp;&amp;&quot; | &quot;||&quot; | &quot;!&quot;
                    | ( &quot;hex&quot; | &quot;dec&quot; | &quot;bin&quot; ) &quot;[&quot; digits* &quot;]&quot;
                    | &quot;.&quot; word
-                   | &quot;as&quot; type
+                   | &quot;as&quot; as-type
                    | [ &quot;text&quot; ] &quot;(&quot; item+ &quot;)&quot;
                    | &quot;[&quot; bracket-body &quot;]&quot;
 bracket-body     ::= [ item+ ( &quot;,&quot; item+ )* [ &quot;,&quot; ] ]
@@ -665,6 +667,7 @@ based-number     ::= &quot;0x&quot; followed by hex digits, or &quot;0b&quot; by
 word             ::= letter or _ followed by letters, digits and _
 name             ::= &quot;$&quot; followed by a letter or _, then letters, digits and _
 xtce-name        ::= &quot;${&quot; followed by an XTCE path, then &quot;}&quot;, on one line
+xtce-type-path   ::= &quot;/&quot; word ( &quot;/&quot; word )*, with no spaces, after &quot;as&quot;
 comment          ::= &quot;#&quot; to end of line</pre>
 </div>
 </section>
@@ -1457,7 +1460,9 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
 <p class="Pp">The errors of type that can be seen when the script is parsed,
     such as sending a number with no byte order, are found then. Every value's
     room is known when the script is parsed, so working out an expression
-    allocates nothing. Types from an XTCE document aren't supported yet.</p>
+    allocates nothing. An XTCE parameter type may follow the
+    &#x2018;<code class="Li">:</code>&#x2019; or <code class="Ic">as</code> too;
+    see <a class="Sx" href="#XTCE">XTCE</a>.</p>
 </section>
 <section class="Ss">
 <h2 class="Ss" id="XTCE"><a class="permalink" href="#XTCE">XTCE</a></h2>
@@ -1514,6 +1519,29 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       <code class="Li">EchoReply { Type: 0, Code: 0, ... }</code>; a value that
       isn't the container, such as <code class="Cm">timeout</code>, prints as
       any other.</dd>
+  <dt id="$~3"><a class="permalink" href="#$~3"><code class="Li">$</code></a><var class="Ar">name</var>:
+    <var class="Ar">type</var> <span class="No">=</span>
+    <var class="Ar">value</var>;</dt>
+  <dd>gives the name a value of an XTCE parameter type, written by its path
+      without
+      <code class="Li">${</code><span class="No">...</span><code class="Li">}</code>,
+      as in <code class="Li">$c: /SC/Tlm/CountType = 42;</code>, held as a
+      parameter of the type is: a built-in number type, such as
+      <code class="Cm">u16be</code>, bytes, or an array of numbers. Every value
+      given the name, then or later, is checked to be one of the type, as
+      setting a parameter of it is: within its valid range, one of an
+      enumeration's values, or no longer than a string or binary value of it may
+      be; a constant that isn't is a syntax error, and another an error when it
+      is given. The value is sent, and joined, as the type encodes it.
+      <code class="Li">$x as</code> <var class="Ar">type</var>, as in
+      <code class="Li">$t = $c as /SC/Tlm/TempType;</code>, converts to the type
+      a parameter type is held as, checking the result in the same way; after
+      <code class="Ic">as</code>, a path starts with
+      &#x2018;<code class="Li">/</code>&#x2019;, or is a single name, relative
+      to the enclosing <code class="Ic">space_system</code>, so that
+      <code class="Li">$x as /SC/T / 2</code> divides what it converts. An
+      aggregate type isn't a value a name can hold, and a calibrated type is
+      refused, as for a parameter.</dd>
   <dt id="$_~3"><a class="permalink" href="#$_~3"><code class="Li">${</code></a><var class="Ar">container</var><code class="Li">}</code></dt>
   <dd>in a pattern matches the bytes of the container, which must have a fixed
       size: the bits the XTCE fixes, such as those of the values its restriction
@@ -1622,7 +1650,7 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       as in <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>, rather than
       searched for. It takes no byte, and elsewhere in a pattern it never
       matches.</dd>
-  <dt id="$~3"><a class="permalink" href="#$~3"><code class="Ic">$</code></a></dt>
+  <dt id="$~4"><a class="permalink" href="#$~4"><code class="Ic">$</code></a></dt>
   <dd>The end of the input that has arrived so far, as a regular expression's
       &#x2018;<code class="Li">$</code>&#x2019; is in
       <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>. It takes no byte. It

@@ -86,6 +86,8 @@ LEXICAL = {
 			 'digits and _'),
 	"XtceName":	("xtce-name", '"${" followed by an XTCE path, then "}", '
 			 'on one line'),
+	"XtceTypePath":	("xtce-type-path", '"/" word ( "/" word )*, with no '
+			 'spaces, after "as"'),
 }
 
 # White space or a // comment

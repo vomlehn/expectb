@@ -466,9 +466,13 @@ static ALLOCATOR: libexpectb::alloc::Counting =
     decode, check that bytes are one, and decode one field of them, without
     setting any, and give the bytes a container's packets have, each with the
     bits the XTCE fixes, for a pattern, and a container's entries' names, for
-    printing. <span class="Pa">test/ping-xtce</span> in expectb's source uses
-    it. The C, C++ and Python bindings use the same crate, so an XTCE document
-    given to them is read and resolved exactly as for Rust.</p>
+    printing; and look a parameter type up by its path, for a script's name
+    declared with it, and check that a value is one of it. Those two have
+    defaults, which say that there are no parameter types and accept every
+    value, so an <var class="Vt">Xtce</var> without them still runs scripts that
+    don't use them. <span class="Pa">test/ping-xtce</span> in expectb's source
+    uses it. The C, C++ and Python bindings use the same crate, so an XTCE
+    document given to them is read and resolved exactly as for Rust.</p>
 </section>
 </section>
 <section class="Sh">
