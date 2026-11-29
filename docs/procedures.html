@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>expectb: procedures design</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+</head>
+<body>
+<h1 id="design-procedures-in-scripts">Design: procedures in scripts</h1>
+<p>Status: reviewed, and ready to implement. Nothing here is implemented
+yet; the decisions made in review are under <a
+href="#settled-in-review">Settled in review</a>.</p>
+<p>An expect(1) script is Tcl, so it names a group of commands with
+<code>proc</code> and runs it from several places, and a procedure can
+itself <code>expect</code> and <code>send</code>. expectb has no way to
+do that: the functions a program gives compute a value, and can't run
+statements. This is item 3 of <a
+href="parity.md#what-could-come-next">parity.md</a>, and the first open
+question of <a href="bindings.md#open-questions">bindings.md</a>.</p>
+<p>This design adds procedures written in the script, and a parser
+constraint, <code>--recursion</code>, which checks, when the script is
+parsed, that no procedure calls itself, directly or through others.</p>
+<h2 id="goals">Goals</h2>
+<ol type="1">
+<li><strong>Parity with <code>proc</code>:</strong> a named block of
+statements, with parameters, that can <code>expect</code>,
+<code>send</code> and do anything else a script does, and can return a
+value.</li>
+<li><strong>Simple things simple:</strong> a script without procedures
+doesn't change, and a procedure is declared and called the way the rest
+of the language already reads.</li>
+<li><strong>Rust-like syntax,</strong> where it doesn't fight the
+language as it is.</li>
+<li><strong>Memory fixed before the run,</strong> as <a
+href="allocation.md">allocation.md</a> needs: a script without recursion
+needs no stack of frames, and runs under
+<code>--mem-alloc=parsing-only</code>.</li>
+<li><strong>A check that no recursion is used,</strong> on by default,
+which a person running a script, or a program compiling one, can relax,
+as <code>--overrides</code> sets what is done about names that override
+others.</li>
+</ol>
+<h2 id="declaring-and-calling">Declaring and calling</h2>
+<pre><code>fn login($user, $pass) {
+    expect &quot;login: &quot;;
+    send $user hex [0d];
+    expect &quot;Password: &quot;;
+    send $pass hex [0d];
+}
+
+fn reply($want: bytes) -&gt; bytes {
+    $r = expect within (5) .*? hex [0d 0a];
+    if $r == timeout {
+        return hex [];
+    }
+    return $r;
+}
+
+call login(&quot;operator&quot;, $pw);
+$line = call reply(&quot;OK&quot;);</code></pre>
+<ul>
+<li><strong><code>fn</code> declares one,</strong> as in Rust:
+<code>fn name(parameters) { ... }</code>, with <code>-&gt; type</code>
+after the parameters when it returns a value. Tcl's <code>proc</code>
+was the other choice; <code>fn</code> follows the <a
+href="expressions.md#goals">Rust-like syntax</a> the language already
+uses for types and operators.</li>
+<li><strong>The name is a bare word,</strong> like a CRC a script
+declares with <code>crc</code> and like the program's functions, since
+it names a function, not a value; names with <code>$</code> stay for
+values. It may not be the name of a built-in function, a program's
+function, a CRC, or another procedure: that is a syntax error, so a call
+never has two meanings.</li>
+<li><strong>It is called with <code>call</code>,</strong> as every
+function is: <code>call login(...);</code> runs it and drops its result,
+and <code>$x = call reply(...);</code> keeps it. A call is an
+expression, so <code>call f($a) + 1</code> works when <code>f</code>
+returns a number. To the person calling it, a procedure and a program's
+function look the same, as a Tcl <code>proc</code> and a built-in
+command do.</li>
+<li><strong>Declared at the top level of the script only,</strong> not
+inside a block, a <code>loop</code> or another procedure. A procedure
+may be called before its declaration, as a Rust function may: the parser
+reads every declaration before resolving any call. Declaring one inside
+a block could come later, if a use turns up.</li>
+<li><strong>A parameter is a name,</strong> with an optional type, as an
+assignment has: <code>$count: u16be</code>, or <code>$data</code>,
+untyped. A typed parameter gives each argument its type, as
+<code>$x: T = ...;</code> does, and an XTCE parameter type checks it, as
+<a href="expressions.md#implementation">expressions.md</a> describes for
+names. An untyped one takes the argument's value and type as they are,
+as an untyped assignment does.</li>
+<li><strong>Arguments are values,</strong> as a function's are: pieces
+joined, an expression, or a name. Each is worked out, left to right, and
+copied into the parameter before the body runs. There are as many
+arguments as parameters; a wrong number is a syntax error. Tcl's default
+values and <code>args</code> are left for later.</li>
+</ul>
+<h2 id="what-a-body-can-see">What a body can see</h2>
+<ul>
+<li><strong>Its parameters, the names it binds, and the variables given
+to the script,</strong> with <code>--var</code> or by a program, which
+sit in a block around the script. It can't see the names the script
+binds at its top level, or the caller's names: Tcl's procedures don't
+see the caller's variables either, without <code>upvar</code> or
+<code>global</code>, and Rust's functions don't see the caller's
+locals.</li>
+<li><strong>A procedure changes the caller's names only by returning a
+value.</strong> There is no <code>upvar</code> or <code>global</code>.
+Several values come back as an array, or as an XTCE aggregate once names
+hold those.</li>
+<li><strong>Settings are the run's,</strong> not the procedure's:
+<code>config timeout = 5;</code> inside a procedure changes the timeout
+for the rest of the run. This differs from expect(1), where
+<code>set timeout 5</code> in a procedure sets a local variable that
+only that procedure's <code>expect</code>s see; expectb keeps settings
+in <code>config</code>, out of the variable name space (see <a
+href="design.md">design.md</a>), so there is no local copy to set. To
+give one <code>expect</code> its own timeout, which is what a local
+<code>timeout</code> is mostly for, use <code>within</code>.</li>
+<li><strong><code>expect_before</code> and <code>expect_after</code> in
+effect at the call</strong> stay in effect in the body, as they do in
+expect(1), and one set in the body stays after it returns.</li>
+<li><strong>The I/O object is the run's,</strong> as for every other
+command.</li>
+</ul>
+<h2 id="returning">Returning</h2>
+<ul>
+<li><strong><code>return value;</code></strong> ends the procedure and
+gives the value; <code>return;</code> ends one that returns nothing.
+Falling off the end of the body is a <code>return;</code>.</li>
+<li><strong>With <code>-&gt; type</code>,</strong> each returned value
+is given the type, as a typed assignment gives it. Without one, a
+procedure that returns a value gives it as it is, and every
+<code>return</code> in it must then give one.</li>
+<li><strong>A value keeps its kind:</strong> a procedure may return what
+an <code>expect</code> gave, so a caller can test
+<code>if $r == timeout</code>.</li>
+<li><strong>Using the result of one that returns nothing,</strong> as
+<code>$x = call login(...);</code>, is a syntax error.</li>
+<li><strong><code>return</code> outside a procedure is a syntax
+error;</strong> <code>exit</code> ends the run, as it does now.</li>
+<li><strong><code>break</code> and <code>expect continue</code> don't
+cross a procedure.</strong> A <code>break</code> in a body ends a
+<code>loop</code> in that body, and one with no <code>loop</code> around
+it in the body is a syntax error, even if the call is inside a
+<code>loop</code>. <code>return</code> inside a <code>loop</code>, a
+<code>match</code> clause or an <code>if</code> in the body ends the
+procedure.</li>
+<li><strong><code>exit</code></strong> in a body ends the run, and
+<code>on_exit</code> runs, as it does now.</li>
+</ul>
+<h2 id="memory">Memory</h2>
+<p>Today the resolver gives every binding in the script a slot of its
+own, sized for the longest value it can hold, and
+<code>Expectb::new</code> makes each slot's room before the run.
+Procedures fit that with no new kind of memory, as long as they don't
+recurse:</p>
+<ul>
+<li><strong>A procedure's parameters, the names its body binds, and its
+result each get slots,</strong> once, as a block's names do, not one set
+for each call. A call copies its arguments into the parameter slots,
+runs the body, and copies the result into the caller's name. This is how
+FORTRAN 77 and other languages without recursion work, and needs no
+stack.</li>
+<li><strong>Sizes come from every call.</strong> A parameter's slot is
+sized for the longest argument any call gives it, and a call's result
+for the longest any <code>return</code> gives. The resolver already
+works sizes out over passes until they stop growing; a call adds edges
+to that, from arguments to parameters and from <code>return</code>s to
+the result. The resolver works through procedures in call order, callers
+before the procedures they call, so that each pass carries arguments all
+the way down, and the limit on passes counts passes in which a size
+grew, not procedures.</li>
+<li><strong>Matching room</strong> for the <code>expect</code>s and
+<code>match</code>es in a body is counted once, as it is for those in a
+block. <code>expect_before</code> and <code>expect_after</code> already
+add room for the largest anywhere in the script, so a body run under any
+caller's is covered.</li>
+<li><strong>Nothing is allocated by a call,</strong> so a script with
+procedures, and without recursion, runs under
+<code>--mem-alloc=parsing-only</code>.</li>
+</ul>
+<h3 id="why-recursion-is-different">Why recursion is different</h3>
+<p>A procedure that calls itself, directly or through others, while a
+call to it is still running, would copy its new arguments over the slots
+the running call is using. So recursion needs a frame for each call in
+progress: the procedure's slots saved at the call, and put back at
+return. Each frame is a fixed size, since the slots are, but how many
+there are at once depends on what the script receives, so the memory a
+recursive script needs isn't known when it is parsed.</p>
+<p>With recursion allowed, by <code>--recursion=allow</code> or
+<code>warn</code>:</p>
+<ul>
+<li><p><strong>A call of a procedure in a cycle saves its slots in a
+frame,</strong> allocated when the call is made, and freed when it
+returns. A call of a procedure in no cycle saves nothing, so a script
+that has some recursion pays for it only where it is.</p></li>
+<li><p><strong><code>--mem-alloc=parsing-only</code> refuses a recursive
+script,</strong> naming the cycle, as it refuses one with
+<code>max unbounded</code>:</p>
+<pre><code>expectb: --mem-alloc=parsing-only can&#39;t be kept: these would allocate
+while the script runs: the call of retry at line 14, which recurses</code></pre></li>
+<li><p><strong>Calls nest at most 1000 deep,</strong> Tcl's default
+<code>interp recursionlimit</code>; a call past that fails, as a failed
+<code>expect</code> does, with an error naming the procedure and its
+line. This is needed anyway: expectb runs a body by recursion in Rust,
+and a script that recursed without end would otherwise overflow the
+process's stack. The limit applies to every call, so a script without
+recursion, whose calls nest no deeper than the number of its procedures,
+never meets it.</p></li>
+</ul>
+<h2 id="the---recursion-constraint">The <code>--recursion</code>
+constraint</h2>
+<p>What the parser does when one procedure calls itself, directly or
+through others, set as <code>--overrides</code> sets what a name
+overriding another does:</p>
+<pre><code>--recursion=error    it is a syntax error, so the script doesn&#39;t run
+                     (the default)
+--recursion=warn     it is allowed, with a warning on standard error
+--recursion=allow    recursion is allowed</code></pre>
+<ul>
+<li><p><strong>The default is the restrictive one.</strong> A script
+that needs recursion is refused with a message naming the flag that
+allows it, so the person running it finds out at once what to change.
+With recursion allowed by default, a person who meant to rule it out,
+and whose script recursed anyway, would never be told. expectb is meant
+for environments where memory is short, which expect(1) is not, so
+memory that can't be known before the run is something to ask for, not
+something to get by default. This differs from expect(1), whose
+procedures can always recurse.</p></li>
+<li><p><strong>The check is exact.</strong> The resolver builds the call
+graph, a node for each procedure and an edge for each <code>call</code>
+of one in its body, and finds its cycles, with Tarjan's algorithm for
+strongly connected components: a procedure is recursive when its
+component has more than one procedure in it, or when it calls itself. A
+script can't call a procedure any other way: there are no function
+values, a pattern can't call, and a program's functions can't run
+statements, so no call is hidden from the parser, and the check never
+refuses a script that doesn't recurse.</p></li>
+<li><p><strong>Every cycle is reported, once, with its calls and their
+lines,</strong> shortest first, so the message shows where to break
+it:</p>
+<pre><code>expectb: line 9: recursion: retry calls login at line 9, which calls
+retry at line 4; give --recursion=allow to allow it
+expectb: line 21: recursion: walk calls itself at line 21; give
+--recursion=allow to allow it</code></pre>
+<p>The library's message names <code>CompileOptions::recursion</code>
+instead of the flag, and the C and Python interfaces name their own
+options. With <code>warn</code>, the same lines, without the advice, are
+warnings, and the script runs.</p></li>
+<li><p><strong>A call that is never reached still counts,</strong> such
+as one in an <code>if false { ... }</code>: the check is on the script's
+text, not on what the run does, as every syntax error is.</p></li>
+<li><p><strong><code>-n</code></strong> reports it, as it reports the
+other syntax errors.</p></li>
+<li><p><strong>In the library,</strong> <code>CompileOptions</code>
+gains <code>recursion: Recursion</code>, beside
+<code>overrides: Overrides</code>:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode rust"><code class="sourceCode rust"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co">/// What to do when a procedure calls itself, directly or through</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="co">/// others.</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">pub</span> <span class="kw">enum</span> Recursion <span class="op">{</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">/// Make it an error, so the script doesn&#39;t compile: the default</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">#[</span><span class="kw">default</span><span class="at">]</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="bu">Error</span><span class="op">,</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">/// Allow it, with a warning</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    Warn<span class="op">,</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="co">/// Allow it, saving the procedure&#39;s names at each call</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    Allow<span class="op">,</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>The C and C++ interface has <code>eb_options.recursion</code>, with
+<code>EB_RECURSION_ALLOW</code>, <code>EB_RECURSION_WARN</code> and
+<code>EB_RECURSION_ERROR</code>, and Python
+<code>compile(recursion="error")</code>, as each has
+<code>overrides</code>.</p></li>
+<li><p><strong>With <code>--mem-alloc=parsing-only</code>,</strong> a
+recursive script is refused under every setting: by the parser under
+<code>error</code>, the default, and by <code>Expectb::new</code> under
+<code>warn</code> and <code>allow</code>, as the allocation check
+refuses one with <code>max unbounded</code>.</p></li>
+</ul>
+<h2 id="building-procedures-from-a-program">Building procedures from a
+program</h2>
+<p>The <a href="bindings.md#the-model">bindings</a> build a script from
+statements. Procedures add two builders:
+<code>eb_fn(name, parameters, body)</code>, which declares one in the
+list it is added to, at its top level, and
+<code>eb_return(value)</code>. A program calls one with
+<code>eb_call</code>, as it calls any function, and the recursion check
+runs when the list is compiled, as the other syntax checks do.</p>
+<h2 id="lexing-and-grammar">Lexing and grammar</h2>
+<ul>
+<li><p><strong>New keywords:</strong> <code>fn</code> and
+<code>return</code>. A script that uses either as a bare word, as a
+<code>call</code> argument, would have to change; none of the words a
+call takes today, such as <code>be</code> and <code>le</code>, is
+one.</p></li>
+<li><p><strong>A new token,</strong> <code>-&gt;</code>. <code>-</code>
+followed by <code>&gt;</code> has no meaning today, so nothing
+clashes.</p></li>
+<li><p><strong>Grammar sketch:</strong></p>
+<pre><code>fn-decl   ::= &quot;fn&quot; word &quot;(&quot; [ param ( &quot;,&quot; param )* ] &quot;)&quot;
+              [ &quot;-&gt;&quot; type ] &quot;{&quot; commands &quot;}&quot;
+param     ::= name [ &quot;:&quot; type ]
+return    ::= &quot;return&quot; [ pieces ] &quot;;&quot;</code></pre>
+<p><code>fn-decl</code> is allowed only among the script's top-level
+commands; <code>return</code> anywhere a command is, and checked by the
+resolver to be in a body.</p></li>
+</ul>
+<h2 id="implementation">Implementation</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>What changes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>libexpectb/src/lexer.rs</code></td>
+<td>the <code>fn</code> and <code>return</code> keywords and the
+<code>-&gt;</code> token</td>
+</tr>
+<tr>
+<td><code>libexpectb/src/parser.lalrpop</code></td>
+<td><code>FnDecl</code>, allowed only at the top level, and
+<code>ReturnCmd</code></td>
+</tr>
+<tr>
+<td><code>libexpectb/src/cmd.rs</code></td>
+<td><code>FnDecl</code>, holding its parameters and its body in an
+<code>Rc&lt;Cmds&gt;</code>; <code>Return</code>; a call of a procedure,
+which copies the arguments into the parameter slots, runs the body, and
+stops it at a <code>return</code>, as <code>break</code> stops a
+<code>loop</code>; saving and restoring frames for a procedure in a
+cycle; the depth limit</td>
+</tr>
+<tr>
+<td><code>libexpectb/src/resolve.rs</code></td>
+<td>the table of procedures, read before any call is resolved;
+<code>FunctionRef::Proc</code>; the call graph and its cycles; the
+<code>Recursion</code> setting, its errors and warnings; sizing
+parameters and results from the calls; a note for
+<code>--mem-alloc=parsing-only</code> for each recursive call</td>
+</tr>
+<tr>
+<td><code>libexpectb/src/parse.rs</code></td>
+<td><code>CompileOptions::recursion</code></td>
+</tr>
+<tr>
+<td><code>libexpectb/src/lib.rs</code></td>
+<td>the error for calls nested too deep</td>
+</tr>
+<tr>
+<td><code>libexpectb/capi</code>, <code>libexpectb/python</code></td>
+<td><code>recursion</code> in the options, <code>eb_fn</code> and
+<code>eb_return</code></td>
+</tr>
+<tr>
+<td><code>expectb-cmd/src/main.rs</code></td>
+<td><code>--recursion</code></td>
+</tr>
+<tr>
+<td><code>expectb-cmd/docs/expectb.1</code></td>
+<td>procedures, <code>return</code>, <code>--recursion</code>, and the
+regenerated syntax</td>
+</tr>
+<tr>
+<td><code>libexpectb/docs/libexpectb.3</code></td>
+<td><code>Recursion</code> and the new builders</td>
+</tr>
+<tr>
+<td><code>docs/parity.md</code></td>
+<td><code>proc</code> marked <strong>Yes</strong>, and the list of what
+could come next</td>
+</tr>
+<tr>
+<td><code>examples/</code></td>
+<td>a login procedure called for two users, and a recursive one refused
+by <code>--recursion=error</code></td>
+</tr>
+</tbody>
+</table>
+<p>Tests: a call with and without a result; typed and untyped
+parameters, and an XTCE-typed one; <code>return</code> from inside a
+<code>loop</code> and a <code>match</code>; <code>break</code> refused
+across a call; a body that can't see the top level's names but sees
+<code>--var</code>'s; sizes worked out from several calls; a script with
+procedures running under <code>--mem-alloc=parsing-only</code>; direct,
+mutual and three-way recursion under <code>allow</code>,
+<code>warn</code> and <code>error</code>, with the messages; recursion
+refused by <code>parsing-only</code> under <code>allow</code>; the depth
+limit; and a call before the declaration.</p>
+<h2 id="settled-in-review">Settled in review</h2>
+<ol type="1">
+<li><strong><code>--recursion</code> defaults to
+<code>error</code>.</strong> The general rule is that the more
+restrictive setting is the default: someone who needs the other is told
+so by an error naming the flag, while someone who relied on a permissive
+default to catch a mistake would hear nothing. expectb is meant for
+memory-constrained environments, which expect(1) isn't.</li>
+<li><strong>The keyword is <code>fn</code>,</strong> as Rust's, not
+Tcl's <code>proc</code>, following the Rust-like syntax of the rest of
+the language.</li>
+<li><strong>Settings are the run's,</strong> and a procedure's
+<code>config</code> changes last after it returns. <code>within</code>
+gives one <code>expect</code> its own timeout, which is what a local
+<code>timeout</code> is mostly for in expect(1); a form that sets a
+setting for a block can come later, if a use turns up.</li>
+<li><strong>No default values, and no variable number of
+arguments,</strong> for now: a call gives exactly as many arguments as
+there are parameters. Defaults, as <code>$b: u8 = 2</code>, can be added
+later without breaking a script; Tcl's <code>args</code> fits expectb
+least, as its arrays hold only numbers and have a fixed length.</li>
+<li><strong>No <code>global</code>:</strong> a body sees its parameters,
+its own names and the variables given to the script, and changes the
+caller's names only by returning a value, as a Rust function does. A
+procedure's effect on the script is then plain at each call, as in
+<code>$seq = call next($seq);</code>.</li>
+</ol>
+</body>
+</html>
