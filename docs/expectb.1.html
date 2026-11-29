@@ -1719,7 +1719,10 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       <code class="Ic">match</code> whose first <code class="Ic">try</code>
       matches a later packet takes it, and the packets before it are lost, as
       <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> loses what comes before
-      the pattern that matches.</dd>
+      the pattern that matches. A <code class="Ic">match</code> with more than
+      one <code class="Ic">try</code> of a container, any of them without
+      &#x2018;<code class="Li">^</code>&#x2019;, is warned of when the script is
+      parsed.</dd>
   <dt id="unpack"><a class="permalink" href="#unpack"><code class="Ic">unpack</code></a>
     <code class="Li">${</code><var class="Ar">container</var><code class="Li">}</code>
     <var class="Ar">value</var>;</dt>

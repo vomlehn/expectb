@@ -730,7 +730,10 @@ its capture has the container's type. A pattern searches unless it
 starts with <code>^</code>, as in expect(1), so packets back to back on
 a stream are matched with <code>^ ${C}</code>: otherwise a
 <code>match</code> whose first <code>try</code> matches a later packet
-takes it, and those before it are lost.</li>
+takes it, and those before it are lost. This is kept, for parity with
+expect(1), but a <code>match</code> with more than one container
+<code>try</code>, any of them without <code>^</code>, is warned of when
+the script is parsed.</li>
 </ul>
 <p>It differs from this design in these ways:</p>
 <ul>

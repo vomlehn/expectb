@@ -441,7 +441,9 @@ if $reply != nomatch && $reply.Data == $request.Data { ... }
   container's type. A pattern searches unless it starts with `^`, as in
   expect(1), so packets back to back on a stream are matched with
   `^ ${C}`: otherwise a `match` whose first `try` matches a later packet
-  takes it, and those before it are lost.
+  takes it, and those before it are lost. This is kept, for parity with
+  expect(1), but a `match` with more than one container `try`, any of
+  them without `^`, is warned of when the script is parsed.
 
 It differs from this design in these ways:
 
