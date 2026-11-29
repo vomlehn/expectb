@@ -56,8 +56,8 @@ The marks are: **Yes**, expectb has it; **Partly**, it has some of it;
 | `sleep` | `sleep` | Yes |
 | `timestamp` | `timestamp()` | Yes |
 | `stty` | the `tty` I/O type's settings, and `control io` | Partly |
-| `parity` | | No |
-| `trap` | | No |
+| `parity` | a mask in a pattern, as `hex [41:7f]`; the `tty` I/O type's parity setting | Different |
+| `trap` | none: a signal ends the run | Different |
 | `debug`, `exp_internal`, `strace` | `-d` and `-v`, for the whole run | Partly |
 | `exp_version` | `-V` | Partly |
 | `system`, `exec` | functions a program gives, with `call` | Partly |
@@ -90,10 +90,10 @@ expect(1) is Tcl, with all of Tcl's language. expectb's is its own.
 | `while`, `for`, `foreach` | `loop` with `if` and `break` | Partly |
 | `proc` | `fn`, called with `call`, and `return`; recursion only with `--recursion=allow` | Yes |
 | string commands: `string length`, `format`, `scan` | slices, `as`, `text()` | Partly |
-| `regexp`, `regsub` on a value | patterns match only input | No |
-| `open`, `puts`, `gets`, files | only the log, `config log_file` | No |
+| `regexp`, `regsub` on a value | patterns match only input; values are compared | Different |
+| `open`, `puts`, `gets`, files | only the log, `config log_file`; a program adds others as functions | Different |
 | `env(NAME)` | `env "NAME"` | Yes |
-| `catch`, `error` | | No |
+| `catch`, `error` | `match` clauses for `timeout`, `eof` and `otherwise`; any other error ends the run | Different |
 | `source` | | No |
 | lists, arrays, dicts | arrays of numbers; XTCE containers | Partly |
 | global variables, `timeout` among them | settings in `config`, apart from variables | Different |
@@ -123,6 +123,25 @@ taken for ones.
   have nothing to report. A tester talks to one peer for a run, so these
   rarely matter; the exit status, the one a test is likeliest to want,
   could be had outside the script, from `run-on-pty`.
+- **Errors end the run,** with no `catch` or `error`. What a test most
+  often must survive, a peer that doesn't answer, or answers wrongly or
+  closes, `match`'s `timeout`, `otherwise` and `eof` clauses handle; a
+  failed `send`, I/O error or function is a failed test, which the exit
+  status and the log report.
+- **Patterns match only input,** so there is no `regexp` or `regsub` on
+  values. A value that came is compared, and XTCE decodes a message's
+  fields into typed values, rather than a pattern picking them out.
+- **No files** but the log. A test takes its inputs from `--var` and
+  XTCE, and leaves its results in the log and its exit status; a
+  program that embeds libexpectb can give a script others, as functions
+  it calls with `call`.
+- **No `trap`.** Signals belong to the whole process, and libexpectb is a
+  library that several threads may run scripts in at once, so no script
+  can own one. A signal ends the run, as it ends any program that
+  doesn't catch it.
+- **No `parity` command.** A pattern ignores the top bit with a mask, as
+  `hex [41:7f]`, and the `tty` I/O type sets the line's parity, as
+  `7e1`; what `received()` and the log show is what came.
 
 ## What could come next
 
@@ -149,13 +168,15 @@ scripts, `fn` and `return`, with recursion an error unless
 what the I/O object sends, left with `break`; see
 [interact.md](interact.md). `spawn` is no longer a candidate: starting
 the program before the run, with `pipe` or `run-on-pty`, covers it, as
-[Deliberate differences](#deliberate-differences) says.
+[Deliberate differences](#deliberate-differences) says. Nor are
+`trap`, `parity`, `catch`, files and `regexp` on values, which were
+judged not worth having in a protocol tester, for the reasons given
+there.
 
 1. **Several I/O objects in one run,** with `-i`, `spawn_id` and
    `any_spawn_id`, and `expect_background`. Large: the matcher, the
-   memory sizing and every command that reads or writes change.
-2. **`trap`, `parity`, `catch`, files, `regexp` on values.** Each
-   small to medium, and each worth a use first.
-3. **Probably out of scope:** `fork`, `disconnect`, `overlay`,
+   memory sizing and every command that reads or writes change. Waits
+   for a test that needs two peers at once, rather than two runs.
+2. **Probably out of scope:** `fork`, `disconnect`, `overlay`,
    `interpreter` and the debugger, `-D`, which belong to a Tcl tool
    more than to a protocol tester.

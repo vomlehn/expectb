@@ -426,13 +426,14 @@ terminal, or a terminal through <code>run-on-pty</code></td>
 </tr>
 <tr>
 <td><code>parity</code></td>
-<td></td>
-<td>No</td>
+<td>a mask in a pattern, as <code>hex [41:7f]</code>; the
+<code>tty</code> I/O type's parity setting</td>
+<td>Different</td>
 </tr>
 <tr>
 <td><code>trap</code></td>
-<td></td>
-<td>No</td>
+<td>none: a signal ends the run</td>
+<td>Different</td>
 </tr>
 <tr>
 <td><code>debug</code>, <code>exp_internal</code>,
@@ -568,13 +569,14 @@ own.</p>
 </tr>
 <tr>
 <td><code>regexp</code>, <code>regsub</code> on a value</td>
-<td>patterns match only input</td>
-<td>No</td>
+<td>patterns match only input; values are compared</td>
+<td>Different</td>
 </tr>
 <tr>
 <td><code>open</code>, <code>puts</code>, <code>gets</code>, files</td>
-<td>only the log, <code>config log_file</code></td>
-<td>No</td>
+<td>only the log, <code>config log_file</code>; a program adds others as
+functions</td>
+<td>Different</td>
 </tr>
 <tr>
 <td><code>env(NAME)</code></td>
@@ -583,8 +585,10 @@ own.</p>
 </tr>
 <tr>
 <td><code>catch</code>, <code>error</code></td>
-<td></td>
-<td>No</td>
+<td><code>match</code> clauses for <code>timeout</code>,
+<code>eof</code> and <code>otherwise</code>; any other error ends the
+run</td>
+<td>Different</td>
 </tr>
 <tr>
 <td><code>source</code></td>
@@ -631,6 +635,28 @@ status in the script, so <code>wait</code> and <code>exp_pid</code> have
 nothing to report. A tester talks to one peer for a run, so these rarely
 matter; the exit status, the one a test is likeliest to want, could be
 had outside the script, from <code>run-on-pty</code>.</li>
+<li><strong>Errors end the run,</strong> with no <code>catch</code> or
+<code>error</code>. What a test most often must survive, a peer that
+doesn't answer, or answers wrongly or closes, <code>match</code>'s
+<code>timeout</code>, <code>otherwise</code> and <code>eof</code>
+clauses handle; a failed <code>send</code>, I/O error or function is a
+failed test, which the exit status and the log report.</li>
+<li><strong>Patterns match only input,</strong> so there is no
+<code>regexp</code> or <code>regsub</code> on values. A value that came
+is compared, and XTCE decodes a message's fields into typed values,
+rather than a pattern picking them out.</li>
+<li><strong>No files</strong> but the log. A test takes its inputs from
+<code>--var</code> and XTCE, and leaves its results in the log and its
+exit status; a program that embeds libexpectb can give a script others,
+as functions it calls with <code>call</code>.</li>
+<li><strong>No <code>trap</code>.</strong> Signals belong to the whole
+process, and libexpectb is a library that several threads may run
+scripts in at once, so no script can own one. A signal ends the run, as
+it ends any program that doesn't catch it.</li>
+<li><strong>No <code>parity</code> command.</strong> A pattern ignores
+the top bit with a mask, as <code>hex [41:7f]</code>, and the
+<code>tty</code> I/O type sets the line's parity, as <code>7e1</code>;
+what <code>received()</code> and the log show is what came.</li>
 </ul>
 <h2 id="what-could-come-next">What could come next</h2>
 <p>In the order recommended, with a rough size.</p>
@@ -664,15 +690,16 @@ object sends, left with <code>break</code>; see <a
 href="interact.md">interact.md</a>. <code>spawn</code> is no longer a
 candidate: starting the program before the run, with <code>pipe</code>
 or <code>run-on-pty</code>, covers it, as <a
-href="#deliberate-differences">Deliberate differences</a> says.</p>
+href="#deliberate-differences">Deliberate differences</a> says. Nor are
+<code>trap</code>, <code>parity</code>, <code>catch</code>, files and
+<code>regexp</code> on values, which were judged not worth having in a
+protocol tester, for the reasons given there.</p>
 <ol type="1">
 <li><strong>Several I/O objects in one run,</strong> with
 <code>-i</code>, <code>spawn_id</code> and <code>any_spawn_id</code>,
 and <code>expect_background</code>. Large: the matcher, the memory
-sizing and every command that reads or writes change.</li>
-<li><strong><code>trap</code>, <code>parity</code>, <code>catch</code>,
-files, <code>regexp</code> on values.</strong> Each small to medium, and
-each worth a use first.</li>
+sizing and every command that reads or writes change. Waits for a test
+that needs two peers at once, rather than two runs.</li>
 <li><strong>Probably out of scope:</strong> <code>fork</code>,
 <code>disconnect</code>, <code>overlay</code>, <code>interpreter</code>
 and the debugger, <code>-D</code>, which belong to a Tcl tool more than
