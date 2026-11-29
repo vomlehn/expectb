@@ -171,9 +171,10 @@
 <body>
 <h1 id="design-interact-inside-a-script">Design: <code>interact</code>
 inside a script</h1>
-<p>Status: reviewed, and ready to implement. Nothing here is implemented
-yet; the decisions made in review are under <a
-href="#settled-in-review">Settled in review</a>.</p>
+<p>Status: implemented, as expectb(1) describes. The decisions made in
+review are under <a href="#settled-in-review">Settled in review</a>, and
+the ways the implementation differs from this design under <a
+href="#how-it-was-built">How it was built</a>.</p>
 <p>expect(1)'s <code>interact</code> hands the program to the person at
 the terminal, anywhere in a script. While it runs, patterns on what the
 person types, and on what the program sends, run bodies of commands, and
@@ -477,6 +478,43 @@ sending a reply, <code>eof</code>, <code>timeout</code>, a value from
 </tr>
 </tbody>
 </table>
+<h2 id="how-it-was-built">How it was built</h2>
+<ul>
+<li><strong><code>libexpectb/src/interact.rs</code></strong> has the
+command, <code>Interact</code>, and its session, beside the session
+<code>--interact</code> still runs, which is unchanged.</li>
+<li><strong>What the I/O object sends goes through the input
+buffer</strong> that <code>expect</code> reads from, a byte at a time,
+so a clause's commands see what came after its match: an
+<code>output</code> clause on a prompt can <code>expect</code> what
+follows it. The read is the one <code>expect</code> makes, with
+<code>config input_ber</code>'s errors and the log file, but what came
+is shown to the person by the session, not by
+<code>log_user</code>.</li>
+<li><strong>What the person types is held</strong> while the input
+matcher has a thread that could still match it, and sent once the
+earliest of them starts after it; the matcher gained
+<code>earliest_start()</code> for that.</li>
+<li><strong>Patterns can't use names yet:</strong> they are compiled
+with the script, and one that uses a name would have to be compiled as
+the script runs, as an <code>expect</code>'s is. A pattern written out
+does the same.</li>
+<li><strong>What the person types isn't logged,</strong> and isn't paced
+or given errors as <code>send</code> is: it goes to the I/O object as it
+is typed.</li>
+<li><strong>The matchers' memory isn't counted</strong> against
+<code>--max-match-memory</code>, which counts <code>expect</code>s and
+<code>match</code>es.</li>
+<li><strong>The tests</strong> run at a pseudo-terminal, with
+<code>cat</code> on a pipe as the program, under the default
+<code>--mem-alloc=parsing-only</code>, checked: an escape that leaves,
+what is held then sent, an <code>output</code> clause that replies, a
+value from <code>break</code>, <code>timeout</code>, <code>eof</code>,
+and <code>interact;</code> alone. The person at <code>/dev/tty</code>
+with the <code>stdio</code> I/O object, and the terminal's mode while a
+clause runs, aren't tested automatically, as the test's terminal is
+both.</li>
+</ul>
 <h2 id="settled-in-review">Settled in review</h2>
 <ol type="1">
 <li><strong>The clause words are <code>input</code> and

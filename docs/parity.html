@@ -359,8 +359,11 @@ shows</td>
 </tr>
 <tr>
 <td><code>interact</code></td>
-<td><code>--interact</code>, after the script, with no patterns</td>
-<td>Partly</td>
+<td><code>interact</code>, anywhere, with <code>input</code> and
+<code>output</code> clauses, <code>timeout</code> and <code>eof</code>,
+left with <code>break</code>; <code>--interact</code> after the
+script</td>
+<td>Yes</td>
 </tr>
 <tr>
 <td><code>spawn program</code></td>
@@ -644,10 +647,11 @@ bytes and goes on when there is no <code>full_buffer</code>, it is
 always on: <code>max unbounded</code> scans without limit. Then
 procedures in scripts, <code>fn</code> and <code>return</code>, with
 recursion an error unless <code>--recursion</code> allows it; see <a
-href="procedures.md">procedures.md</a>.</p>
+href="procedures.md">procedures.md</a>. Then <code>interact</code>
+inside a script, with clauses on what the person types and what the I/O
+object sends, left with <code>break</code>; see <a
+href="interact.md">interact.md</a>.</p>
 <ol type="1">
-<li><strong><code>interact</code> inside a script,</strong> with
-patterns and bodies, and <code>return</code> to the script. Medium.</li>
 <li><strong>Programs on a terminal, natively,</strong> as
 <code>spawn</code> does, with <code>wait</code> and <code>exp_pid</code>
 for the program's status and process. Medium.</li>

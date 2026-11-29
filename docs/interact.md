@@ -1,8 +1,9 @@
 # Design: `interact` inside a script
 
-Status: reviewed, and ready to implement. Nothing here is implemented
-yet; the decisions made in review are under
-[Settled in review](#settled-in-review).
+Status: implemented, as expectb(1) describes. The decisions made in
+review are under [Settled in review](#settled-in-review), and the ways
+the implementation differs from this design under
+[How it was built](#how-it-was-built).
 
 expect(1)'s `interact` hands the program to the person at the terminal,
 anywhere in a script. While it runs, patterns on what the person types,
@@ -201,6 +202,35 @@ ends, is kept, as described above.
 | `expectb-cmd/docs/expectb.1`, `libexpectb/docs/libexpectb.3` | `interact`, and `--interact` described through it |
 | `docs/parity.md` | `interact` marked **Yes** |
 | tests | in `expectb-cmd/tests/terminal.rs`, at a pseudo-terminal: an escape sequence that breaks out and the script going on, one held back and then sent when it stops matching, an `output` clause sending a reply, `eof`, `timeout`, a value from `break`, raw mode off in a body and back on after, `parsing-only` |
+
+## How it was built
+
+- **`libexpectb/src/interact.rs`** has the command, `Interact`, and its
+  session, beside the session `--interact` still runs, which is
+  unchanged.
+- **What the I/O object sends goes through the input buffer** that
+  `expect` reads from, a byte at a time, so a clause's commands see
+  what came after its match: an `output` clause on a prompt can
+  `expect` what follows it. The read is the one `expect` makes, with
+  `config input_ber`'s errors and the log file, but what came is shown
+  to the person by the session, not by `log_user`.
+- **What the person types is held** while the input matcher has a
+  thread that could still match it, and sent once the earliest of them
+  starts after it; the matcher gained `earliest_start()` for that.
+- **Patterns can't use names yet:** they are compiled with the script,
+  and one that uses a name would have to be compiled as the script
+  runs, as an `expect`'s is. A pattern written out does the same.
+- **What the person types isn't logged,** and isn't paced or given
+  errors as `send` is: it goes to the I/O object as it is typed.
+- **The matchers' memory isn't counted** against `--max-match-memory`,
+  which counts `expect`s and `match`es.
+- **The tests** run at a pseudo-terminal, with `cat` on a pipe as the
+  program, under the default `--mem-alloc=parsing-only`, checked: an
+  escape that leaves, what is held then sent, an `output` clause that
+  replies, a value from `break`, `timeout`, `eof`, and `interact;`
+  alone. The person at `/dev/tty` with the `stdio` I/O object, and the
+  terminal's mode while a clause runs, aren't tested automatically, as
+  the test's terminal is both.
 
 ## Settled in review
 

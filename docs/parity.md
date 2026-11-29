@@ -44,7 +44,7 @@ The marks are: **Yes**, expectb has it; **Partly**, it has some of it;
 | `log_file -open`, `-leaveopen` | | No |
 | `match_max` | `config match_max`, `--match-max`, and `max` on one `expect` | Yes |
 | `timeout` | `config timeout`, `-t` | Yes |
-| `interact` | `--interact`, after the script, with no patterns | Partly |
+| `interact` | `interact`, anywhere, with `input` and `output` clauses, `timeout` and `eof`, left with `break`; `--interact` after the script | Yes |
 | `spawn program` | the `pipe` I/O type, with no terminal; a terminal through `run-on-pty` | Partly |
 | `spawn -open` | the `fd` I/O type | Yes |
 | `spawn_id`, `-i`, `any_spawn_id`, `user_spawn_id` | one I/O object for a run | No |
@@ -134,17 +134,18 @@ command's `max`, with nothing matched, cuts it short, as `timeout` and
 drops the oldest bytes and goes on when there is no `full_buffer`, it is
 always on: `max unbounded` scans without limit. Then procedures in
 scripts, `fn` and `return`, with recursion an error unless
-`--recursion` allows it; see [procedures.md](procedures.md).
+`--recursion` allows it; see [procedures.md](procedures.md). Then
+`interact` inside a script, with clauses on what the person types and
+what the I/O object sends, left with `break`; see
+[interact.md](interact.md).
 
-1. **`interact` inside a script,** with patterns and bodies, and `return`
-   to the script. Medium.
-2. **Programs on a terminal, natively,** as `spawn` does, with `wait`
+1. **Programs on a terminal, natively,** as `spawn` does, with `wait`
    and `exp_pid` for the program's status and process. Medium.
-3. **Several I/O objects in one run,** with `-i`, `spawn_id` and
+2. **Several I/O objects in one run,** with `-i`, `spawn_id` and
    `any_spawn_id`, and `expect_background`. Large: the matcher, the
    memory sizing and every command that reads or writes change.
-4. **`trap`, `parity`, `catch`, files, `regexp` on values.** Each
+3. **`trap`, `parity`, `catch`, files, `regexp` on values.** Each
    small to medium, and each worth a use first.
-5. **Probably out of scope:** `fork`, `disconnect`, `overlay`,
+4. **Probably out of scope:** `fork`, `disconnect`, `overlay`,
    `interpreter` and the debugger, `-D`, which belong to a Tcl tool
    more than to a protocol tester.
