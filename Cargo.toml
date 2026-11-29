@@ -1,16 +1,18 @@
 [workspace]
 resolver = "2"
+# libexpectb-xtce reads XTCE, for expectb -x, with tcs-xtce from a
+# checkout beside this one, ../tcs-xtce, until tcs-xtce has all expectb
+# needs and is published to crates.io
 members = [
     "libexpectb",
+    "libexpectb/xtce",
     "expectb-cmd",
 ]
-# These build on their own, as they need tcs-xtce from a checkout beside
-# this one for now: the C and Python bindings and libexpectb-xtce, which
-# reads XTCE for them, and the ping tests
+# These build on their own: the C and Python bindings, which are built as
+# libraries for other languages, and the ping tests
 exclude = [
     "libexpectb/capi",
     "libexpectb/python",
-    "libexpectb/xtce",
     "test/ping",
     "test/ping-xtce",
 ]

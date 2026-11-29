@@ -435,9 +435,12 @@ packages</td>
 <tr>
 <td>tcs-xtce, checked out beside expectb as
 <code>../tcs-xtce</code></td>
-<td><code>test/ping</code>, which reads XTCE with its callbacks, and
-<code>test/ping-xtce</code>, which uses its run-time codec, neither yet
-in the version on crates.io</td>
+<td>building at all: the <code>expectb</code> command reads XTCE, for
+<code>-x</code>, with its run-time codec, as do <code>test/ping</code>
+and <code>test/ping-xtce</code>, none of which is yet in the version on
+crates.io; it is used from the checkout until tcs-xtce has all expectb
+needs and is published. <code>make rpm-fedora</code> and
+<code>make deb-ubuntu</code> mount it in their containers</td>
 <td><code>git clone https://github.com/vomlehn/tcs-xtce ../tcs-xtce</code>,
 then <code>make generate</code> there</td>
 </tr>

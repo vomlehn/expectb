@@ -51,6 +51,7 @@
       [<code class="Fl">-t</code> <var class="Ar">timeout</var>]
       [<code class="Fl">--var</code>
       <var class="Ar">name</var>=<var class="Ar">value ...</var>]
+      [<code class="Fl">-x</code> <var class="Ar">xtce-file ...</var>]
       [<code class="Fl">-c</code> <var class="Ar">commands ...</var>]
       [[<code class="Fl">-f</code>] <var class="Ar">cmdfile</var>]
       <var class="Ar">io-type</var>[:<var class="Ar">attributes</var>]
@@ -282,6 +283,18 @@
       <var class="Ar">name</var> may be given with or without its
       &#x2018;<code class="Li">$</code>&#x2019;. This may be given more than
       once.</dd>
+  <dt id="x"><a class="permalink" href="#x"><code class="Fl">-x</code></a>
+    <var class="Ar">xtce-file</var>,
+    <code class="Fl">--xtce</code>=<var class="Ar">xtce-file</var></dt>
+  <dd>Read an XTCE document, whose parameters and containers the script names in
+      <code class="Li">${</code><span class="No">...</span><code class="Li">}</code>;
+      see <a class="Sx" href="#XTCE">XTCE</a>. It may be given more than once,
+      for a mission split across documents, which are resolved together, in the
+      order given. <var class="Ar">xtce-file</var>
+      &#x2018;<code class="Li">-</code>&#x2019; reads the document from standard
+      input, which then can't give the script too, or be the
+      <code class="Cm">stdio</code> I/O object. A script that uses an XTCE name
+      with no document given is a syntax error.</dd>
 </dl>
 </section>
 <section class="Sh">
@@ -1352,8 +1365,8 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       <code class="Li">a[i..j]</code></td>
     <td>an element, and a slice</td>
   </tr>
-  <tr id="x">
-    <td><a class="permalink" href="#x"><code class="Li">-x</code></a>,
+  <tr id="x~2">
+    <td><a class="permalink" href="#x~2"><code class="Li">-x</code></a>,
       <code class="Li">!x</code></td>
     <td>negation, and logical or bitwise not</td>
   </tr>
@@ -1448,12 +1461,14 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
 </section>
 <section class="Ss">
 <h2 class="Ss" id="XTCE"><a class="permalink" href="#XTCE">XTCE</a></h2>
-<p class="Pp">A script run by a program that gives it an XTCE document, through
+<p class="Pp">A script run with an XTCE document, given with
+    <code class="Fl">-x</code>, or by a program through
     <a class="Xr" href="libexpectb.3.html">libexpectb(3)</a>, can name the
     document's parameters and containers by their paths, in
     <code class="Li">${</code><span class="No">...</span><code class="Li">}</code>,
-    as in <code class="Li">${/ICMP/SequenceNumber}</code>. The
-    <code class="Nm">expectb</code> command doesn't read XTCE yet.</p>
+    as in <code class="Li">${/ICMP/SequenceNumber}</code>, as in</p>
+<div class="Bd Bd-indent"><code class="Li">expectb -x icmp.xtce ping.expectb fd
+  3</code></div>
 <dl class="Bl-tag">
   <dt id="$_"><a class="permalink" href="#$_"><code class="Li">${</code></a><var class="Ar">parameter</var><code class="Li">}</code>
     <span class="No">=</span> <var class="Ar">value</var>;</dt>

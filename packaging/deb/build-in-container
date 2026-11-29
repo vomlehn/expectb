@@ -1,8 +1,8 @@
 #!/bin/sh
 # Build the expectb .deb inside an Ubuntu container: "make deb-ubuntu"
 # runs this there, with the repository mounted read-only at /src, the
-# directory to put the package in at /out, and the maintainer to name in
-# MAINTAINER.
+# tcs-xtce checkout beside it at /tcs-xtce, the directory to put the
+# package in at /out, and the maintainer to name in MAINTAINER.
 
 set -e
 
