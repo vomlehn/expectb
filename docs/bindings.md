@@ -171,9 +171,13 @@ let script = login.clone() + work + eb_send(r#""logout\n""#) + login + more;
 - **A function can't run inside itself.** It is called by a `call`
   statement and returns before the next statement, and it can't run
   statements of its own, so nothing can call it again while it runs.
-- **`Rc`, not `Arc`.** A script runs on one thread, so it doesn't need
-  the cost of atomic counts. A script is built and run on the same
-  thread.
+- **`Arc`, not `Rc`.** Everything should be thread-safe, so statements
+  are shared with `Arc`. A compiled script is `Send` and `Sync`, and
+  runs on several threads at once, each run with its own I/O object;
+  commands, I/O objects and functions are `Send`, and commands `Sync`
+  too. A run itself becomes `Send` once the XTCE it may hold is, which
+  waits on tcs-dynxtce. (This was `Rc` at first, as a script was meant
+  to run on one thread; the rule changed in November 2026.)
 
 ### Inside a function
 
@@ -429,9 +433,11 @@ Expectb(functions).run(login + watch + eb_send('"exit\\n"'),
 - **Free-threaded Python,** the build without a GIL (3.13 and later),
   needs nothing different. A script still runs on the thread that built
   it.
-- **A script stays on its thread.** Statements are shared with `Rc`, as
-  in Rust, so the Python classes are marked as not to be sent to other
-  threads. Using one from another thread raises an error.
+- **A script stays on its thread, for now.** Statements are shared with
+  `Arc`, as in Rust, but a script may hold XTCE, which tcs-dynxtce
+  can't yet share between threads, so `Script` and `Xtce` are marked as
+  not to be sent to other threads, and using one from another thread
+  raises an error. They lose the mark once tcs-dynxtce is thread-safe.
 
 ### Python versions
 

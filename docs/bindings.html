@@ -460,9 +460,15 @@ owns.</li>
 a <code>call</code> statement and returns before the next statement, and
 it can't run statements of its own, so nothing can call it again while
 it runs.</li>
-<li><strong><code>Rc</code>, not <code>Arc</code>.</strong> A script
-runs on one thread, so it doesn't need the cost of atomic counts. A
-script is built and run on the same thread.</li>
+<li><strong><code>Arc</code>, not <code>Rc</code>.</strong> Everything
+should be thread-safe, so statements are shared with <code>Arc</code>. A
+compiled script is <code>Send</code> and <code>Sync</code>, and runs on
+several threads at once, each run with its own I/O object; commands, I/O
+objects and functions are <code>Send</code>, and commands
+<code>Sync</code> too. A run itself becomes <code>Send</code> once the
+XTCE it may hold is, which waits on tcs-dynxtce. (This was
+<code>Rc</code> at first, as a script was meant to run on one thread;
+the rule changed in November 2026.)</li>
 </ul>
 <h3 id="inside-a-function">Inside a function</h3>
 <p>A function is given its context, its arguments and storage for its
@@ -783,10 +789,12 @@ peer.</li>
 <li><strong>Free-threaded Python,</strong> the build without a GIL (3.13
 and later), needs nothing different. A script still runs on the thread
 that built it.</li>
-<li><strong>A script stays on its thread.</strong> Statements are shared
-with <code>Rc</code>, as in Rust, so the Python classes are marked as
-not to be sent to other threads. Using one from another thread raises an
-error.</li>
+<li><strong>A script stays on its thread, for now.</strong> Statements
+are shared with <code>Arc</code>, as in Rust, but a script may hold
+XTCE, which tcs-dynxtce can't yet share between threads, so
+<code>Script</code> and <code>Xtce</code> are marked as not to be sent
+to other threads, and using one from another thread raises an error.
+They lose the mark once tcs-dynxtce is thread-safe.</li>
 </ul>
 <h3 id="python-versions">Python versions</h3>
 <p>The bindings are built with PyO3, which supports Python 3 only.

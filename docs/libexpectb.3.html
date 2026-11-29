@@ -478,6 +478,24 @@ static ALLOCATOR: libexpectb::alloc::Counting =
     uses it. The C, C++ and Python bindings use the same crate, so an XTCE
     document given to them is read and resolved exactly as for Rust.</p>
 </section>
+<section class="Ss">
+<h2 class="Ss" id="Threads"><a class="permalink" href="#Threads">Threads</a></h2>
+<p class="Pp">A compiled script, <var class="Vt">Cmds</var>, is
+    <var class="Vt">Send</var> and <var class="Vt">Sync</var>: it may be cloned
+    and run on several threads at once, each run with an I/O object of its own.
+    The <var class="Vt">Cmd</var> and <var class="Vt">Io</var> traits are
+    <var class="Vt">Send</var>, and <var class="Vt">Cmd</var> is
+    <var class="Vt">Sync</var> too, and a function a program adds must be
+    <var class="Vt">Send</var>. An <var class="Vt">Expectb</var>, a run, isn't
+    yet <var class="Vt">Send</var>, as the <var class="Vt">Xtce</var> it may
+    hold isn't: tcs-dynxtce, which libexpectb-xtce reads XTCE with, can't yet be
+    shared between threads. In C, a script may be run from any thread, by one
+    thread at a time, and a function's body and data must be safe to call from
+    whichever thread runs it; an XTCE document, and the scripts parsed with it,
+    must be used by one thread at a time. In Python,
+    <var class="Vt">Script</var> and <var class="Vt">Xtce</var> stay on the
+    thread that made them, for the same reason.</p>
+</section>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="RETURN_VALUES"><a class="permalink" href="#RETURN_VALUES">RETURN
