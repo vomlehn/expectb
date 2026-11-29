@@ -9,10 +9,10 @@ set -eu
 
 # The top of the source tree, expectb and the host the page comes from
 TOP="$(cd "$(dirname "$0")/../.." && pwd)"
-EXPECTB="$TOP/target/debug/expectb-all"
+EXPECTB="$TOP/target/debug/expectb"
 HOST=example.com
 
-(cd "$TOP" && cargo build -q -p expectb-all) || exit
+(cd "$TOP" && cargo build -q -p expectb) || exit
 
 # Fetch the page with examples/http/fetch.expectb over TCP to port 80.
 #

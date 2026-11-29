@@ -11,7 +11,7 @@ HOST=127.0.0.1
 PORT=9999
 
 # Build first so the listener isn't waiting through a compile
-cargo build -q -p expectb-all || exit
+cargo build -q -p expectb || exit
 
 nc_pid=
 
@@ -34,7 +34,7 @@ nc_pid=$!
 # Give netcat time to bind before sending
 sleep 0.2
 
-cargo run -q -p expectb-all -- "$SCRIPT" socket:inet,dgram,udp "$HOST:$PORT" &&
+cargo run -q -p expectb -- "$SCRIPT" socket:inet,dgram,udp "$HOST:$PORT" &&
     status=0 || status=$?
 
 # Let netcat write out the last datagram before it is killed

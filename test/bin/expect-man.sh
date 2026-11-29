@@ -16,12 +16,12 @@ set -eu
 TOP="$(cd "$(dirname "$0")/../.." && pwd)"
 BIN="$TOP/test/bin"
 EXAMPLES="$TOP/examples/expect-man"
-EXPECTB="$TOP/target/debug/expectb-all"
+EXPECTB="$TOP/target/debug/expectb"
 RUN_ON_PTY="$TOP/target/debug/run-on-pty"
 
 # Build expectb and run-on-pty first, so the program isn't waiting
 # through a compile
-(cd "$TOP" && cargo build -q -p expectb-all) || exit
+(cd "$TOP" && cargo build -q -p expectb) || exit
 
 # Skip the example, with exit status 77, if there is no terminal to ask
 # for a password on, as for rlogin and secure-telnet, which ask with

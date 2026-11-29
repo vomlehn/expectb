@@ -14,7 +14,7 @@ HOST=127.0.0.1
 PORT=9998
 
 # Build first so the responder isn't waiting through a compile
-cargo build -q -p expectb-all || exit
+cargo build -q -p expectb || exit
 
 responder_pid=
 
@@ -59,7 +59,7 @@ responder_pid=$!
 # Give the responder time to bind before sending
 sleep 0.2
 
-cargo run -q -p expectb-all -- "$SCRIPT" socket:inet,dgram,udp "$HOST:$PORT" &&
+cargo run -q -p expectb -- "$SCRIPT" socket:inet,dgram,udp "$HOST:$PORT" &&
     status=0 || status=$?
 
 # Let the responder write out the last datagram before it is killed

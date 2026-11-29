@@ -24,7 +24,7 @@ all: test
 .PHONY: test
 test:	.submodule-inited rust-current
 	if [ -t 1 ]; then clear; fi
-	cargo test -p expectb-all $(TEST_OPTS) $(TEST_BIN_OPTS)
+	cargo test -p expectb $(TEST_OPTS) $(TEST_BIN_OPTS)
 	cargo test -p libexpectb
 	$(MAKE) test-bindings
 	$(MAKE) test-ping

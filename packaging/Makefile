@@ -21,7 +21,7 @@ DEB_ARCH := $(shell dpkg --print-architecture 2>/dev/null || \
 # Who the .deb names as its maintainer; set it to override
 MAINTAINER ?= $(shell git config user.name) <$(shell git config user.email)>
 
-BIN = $(TOP)/target/release/expectb-all
+BIN = $(TOP)/target/release/expectb
 MAN1 = $(TOP)/expectb-cmd/docs/expectb.1
 LICENSES = $(TOP)/LICENSE-APACHE $(TOP)/LICENSE-MIT
 
@@ -39,7 +39,7 @@ all: deb rpm
 .PHONY: binary
 binary:
 	cd $(TOP) && CARGO_PROFILE_RELEASE_STRIP=true \
-		cargo build --release -p expectb-all
+		cargo build --release -p expectb
 
 # Copy the command and its man page into the tree in $(ROOT)
 .PHONY: stage

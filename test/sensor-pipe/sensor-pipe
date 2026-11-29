@@ -9,7 +9,7 @@ cd "$(dirname "$0")/../.."
 
 SCRIPT="examples/sensor-pipe/sensor-pipe.expectb"
 
-got=$(cargo run -q -p expectb-all -- "$SCRIPT" pipe test/bin/sensor-pipe)
+got=$(cargo run -q -p expectb -- "$SCRIPT" pipe test/bin/sensor-pipe)
 want="first: 21.5 C
 reading: 21.8 C
 reading: 22.1 C
