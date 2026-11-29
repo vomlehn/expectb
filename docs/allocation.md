@@ -344,6 +344,37 @@ for later.
 A panic allocates its message. A panic during the run is a bug in
 expectb, and ends the run anyway, so it isn't checked.
 
+### Errors a run goes on after
+
+Some errors are a normal outcome that the script handles and goes on
+from: a packet that matches an XTCE container's pattern but doesn't
+decode, such as one whose CRC is wrong, is `nomatch`. The rule for all
+operational software is that allocating after setup needs a designation
+made at parse time or at initialization, except while handling an
+error, where avoiding allocation is highly preferred but not required.
+So:
+
+- **expectb's own error paths allocate nothing,** where a run goes on
+  after them. An `Xtce`'s run-time methods fail with an `XtceError`,
+  whose text, naming the field, is held in place, up to
+  `XTCE_ERROR_MAX` bytes.
+- **What a codec allocates for its own error is allowed.**
+  `alloc::handling_error()` runs a call, and if the call fails, moves
+  what it allocated out of the counts the run is checked against and
+  into `error_allocations` and `error_bytes`. A call that succeeds and
+  allocates is still refused, so a codec that starts allocating on
+  its success path is still caught. libexpectb-xtce wraps each decode
+  in it.
+- **`-v` reports it apart:** "... while it ran, and 3 bytes in 1
+  allocation handling errors; ...".
+- **tcs-dynxtce is asked to allocate nothing either:** today a failed
+  decode copies the field's name into its error; carrying the field's
+  id instead, with the name looked up in the mission when the error is
+  shown, would make the failed path allocation-free. libexpectb-xtce
+  turns the codec's error into an `XtceError` in one function,
+  `codec_error()`, which will look the name up then, so that the field
+  is still named.
+
 ## Looking ahead: XTCE and captures
 
 This fits the decisions already made for captures and for XTCE:

@@ -355,7 +355,13 @@ depth limit; and a call before the declaration.
   less than 128K of its thread's stack would be left, found on Linux
   with `pthread_getattr_np`, in `libexpectb/src/stack.rs`. A deep call
   then fails as a failed `expect` does, rather than overflowing the
-  stack, which aborts the process.
+  stack, which aborts the process. The check is on by default, as the
+  more restrictive choice; `--stack-check=false`, `RunOptions::
+  stack_check` false, or `stack_check` in C and Python leaves it out,
+  and its cost, measuring the stack at each call, for a program that
+  knows its thread's stack is big enough. The two limits fail with
+  different errors, so each says which was reached: `TooDeep` for 1000
+  calls, and `StackShort`, which names the option, for the stack.
 - **The message for recursion** names the flag, in the library too:
   `recursion: f calls itself at line 3; allow it with
   --recursion=allow`. C has `EB_RECURSION_ERROR` (0, so options left at

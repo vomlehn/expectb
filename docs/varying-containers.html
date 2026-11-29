@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>expectb: XTCE containers whose size varies</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+</head>
+<body>
+<h1 id="design-xtce-containers-whose-size-varies">Design: XTCE
+containers whose size varies</h1>
+<p>Status: reviewed, not yet built. The questions review settled, each
+as recommended, are under <a href="#settled-in-review">Settled in
+review</a>.</p>
+<p>Today an XTCE container can be matched, as <code>${C}</code> in a
+pattern or as <code>$p: C = expect</code>, only if its size is fixed:
+its pattern is the container's bytes, with the bits the XTCE fixes
+matched exactly and the others as any byte. Most real protocols have
+packets whose size varies: a CCSDS space packet's length field gives the
+size of what follows, and a field such as a note's length may give the
+size of another. These can't be matched today; the error says which
+field makes the size vary.</p>
+<p>This design lets them be matched on streams and on datagrams, and
+adds <code>match</code> over a value already read, which the <a
+href="xtce.md">XTCE design</a> lists as not yet built, and which falls
+out of the same work.</p>
+<h2 id="goals">Goals</h2>
+<ol type="1">
+<li><strong>Match a container whose size varies,</strong> on a stream
+and on a datagram, with <code>${C}</code> in a pattern,
+<code>$p: C = expect</code> and <code>try ${C}</code>, as a fixed-size
+one is matched now.</li>
+<li><strong>Memory fixed before the run,</strong> as <a
+href="allocation.md">allocation.md</a> needs: the most a container can
+hold is known when the script is parsed, from the XTCE, or is given with
+<code>max</code>.</li>
+<li><strong>The XTCE decides the size,</strong> not the script: the
+script names the container, and the length field, or whatever field
+gives a size, is read as the XTCE says.</li>
+<li><strong>A packet that matches but doesn't decode isn't the
+container,</strong> in a <code>match</code> as in an assignment, so that
+a packet whose CRC is wrong never runs a <code>try</code>'s commands.
+This holds for fixed-size containers too, which today run the
+<code>try</code> and fail when a field is read.</li>
+<li><strong>Simple things simple:</strong> <code>try ^ ${C}</code> and
+<code>$p: C = expect</code> need nothing new written when
+<code>C</code>'s size varies.</li>
+</ol>
+<h2 id="how-a-containers-size-is-found">How a container's size is
+found</h2>
+<p>The script's <code>Xtce</code> gains one method, which libexpectb
+calls as bytes arrive:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode rust"><code class="sourceCode rust"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">/// How much of a container some bytes are, as a packet&#39;s first bytes</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co">/// arrive: it may need more, know its whole length, or not be one.</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> measure(<span class="op">&amp;</span><span class="kw">mut</span> <span class="kw">self</span><span class="op">,</span> container<span class="op">:</span> XtceId<span class="op">,</span> bytes<span class="op">:</span> <span class="op">&amp;</span>[<span class="dt">u8</span>]) <span class="op">-&gt;</span> Measure<span class="op">;</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">pub</span> <span class="kw">enum</span> Measure <span class="op">{</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="co">/// Too few bytes to tell: at least this many more are needed</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    Need(<span class="dt">usize</span>)<span class="op">,</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="co">/// The packet is this many bytes long, all of them counted</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    Length(<span class="dt">usize</span>)<span class="op">,</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="co">/// The bytes can&#39;t start this container</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="bu">Not</span><span class="op">,</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Its default, for an <code>Xtce</code> with no containers that vary,
+gives the fixed size, so existing implementations needn't change.
+libexpectb-xtce implements it with a call tcs-dynxtce would add,
+<code>Mission::measure(node, bytes)</code>: decode as far as the bytes
+go, and say either how long the packet is, once the fields that give its
+size have been read, or how many more bytes are needed to read them. It
+must allocate nothing, as <code>unpack</code> doesn't. This is a request
+to tcs-xtce: <code>unpack</code> today fails with <code>Truncated</code>
+on a short packet, which says a packet is incomplete but not by how
+much.</p>
+<h2 id="the-pattern-of-a-container-whose-size-varies">The pattern of a
+container whose size varies</h2>
+<p>A container's pattern becomes its fixed prefix followed by the rest,
+measured:</p>
+<ul>
+<li><strong>The prefix</strong> is the container's bytes up to the first
+whose position or presence depends on a value, with the bits the XTCE
+fixes matched exactly, as now. For a CCSDS packet, that is the primary
+header, with the APID its restriction criteria give.</li>
+<li><strong>The rest</strong> isn't a pattern. When a thread of the
+matcher reaches the end of the prefix, the command asks
+<code>measure</code> for the packet's length, reading more as
+<code>Need</code> asks, then takes exactly that many bytes.</li>
+<li><strong>The matcher's program</strong> ends the prefix with a new
+instruction, <code>Measure(horn)</code>, which records that the horn has
+matched its prefix, as <code>Match(horn)</code> records a whole match
+now. The program's size, and so the matcher's memory, is the prefix's,
+known when the script is parsed.</li>
+</ul>
+<h2 id="matching-on-a-stream">Matching on a stream</h2>
+<ol type="1">
+<li><strong>The prefix is matched as any pattern is,</strong> searching
+unless <code>^</code> anchors it, and competing with the other
+<code>try</code>s by the rules <code>match</code> has now: among the
+horns that matched, the first written wins, at the earliest place.</li>
+<li><strong>The winning horn's packet is then read whole,</strong>
+without the matcher: <code>measure</code> is asked, more is read as it
+needs, and the packet's bytes, which may be fewer or more than are
+buffered, are taken.</li>
+<li><strong>The packet is then checked,</strong> with the
+<code>Xtce</code>'s <code>check</code>. If it decodes, the
+<code>try</code> runs, with its capture the whole packet, of the
+container's type. If it doesn't, the <code>try</code> doesn't run: see
+the first <a href="#settled-in-review">question settled in
+review</a>.</li>
+<li><strong>A timeout or end of input while the packet is read</strong>
+ends the command as it does now: <code>timeout</code> or
+<code>eof</code>, with what came.</li>
+<li><strong>A length longer than the container can be,</strong> or than
+<code>max</code>, is <code>overrun</code>, with what came, as for a
+pattern now.</li>
+</ol>
+<h2 id="matching-on-a-datagram">Matching on a datagram</h2>
+<p>A read of a datagram socket gives one datagram, so a packet is a
+whole datagram, and needs no reading after its prefix:</p>
+<ul>
+<li>The prefix is matched against the datagram, then
+<code>measure</code> is asked of the datagram's bytes.</li>
+<li>A datagram whose measured length is its own is the container, if it
+decodes; one longer or shorter isn't: see the fifth <a
+href="#settled-in-review">question settled in review</a>.</li>
+</ul>
+<h2 id="match-over-a-value"><code>match</code> over a value</h2>
+<p><code>match</code> may name a value to match instead of the
+input:</p>
+<pre><code>$d = expect within 1 .*;
+match $d {
+    try($h) ^ ${Hk} { ... }
+    try($e) ^ ${Event} { ... }
+    try ^ 0x[00 07] { ... }
+    otherwise { ... }
+}</code></pre>
+<ul>
+<li><strong>The value's bytes are the input:</strong> the same matcher
+runs over them, <code>$</code> is their end, and nothing is read, so
+there is no <code>timeout</code> or <code>eof</code> clause;
+<code>otherwise</code> runs when no <code>try</code> matches.</li>
+<li><strong>A container is measured against the bytes,</strong> so a
+varying one needs no reads.</li>
+<li><strong>The value is any expression a <code>send</code>
+takes,</strong> after <code>match</code>, before its options:
+<code>match $d within ...</code> is refused, as <code>within</code> has
+no meaning without reading.</li>
+</ul>
+<h2 id="memory">Memory</h2>
+<ul>
+<li><strong>The most a container can hold</strong> comes from the XTCE,
+with tcs-dynxtce's <code>max_bytes(node)</code>, when the script is
+parsed. It sizes the capture and the room a packet is read into, as a
+pattern's longest match does now.</li>
+<li><strong>A container with no most,</strong> such as one whose size
+field may be large with no bound the XTCE gives, has no room known
+before the run, and is refused under
+<code>--mem-alloc=parsing-only</code>, unless the command gives
+<code>max</code>: see the second <a href="#settled-in-review">question
+settled in review</a>.</li>
+<li><strong>Measuring allocates nothing,</strong> in libexpectb and, as
+asked, in tcs-dynxtce.</li>
+</ul>
+<h2 id="what-changes">What changes</h2>
+<table>
+<thead>
+<tr>
+<th>Where</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>libexpectb/src/xtce.rs</code></td>
+<td><code>measure</code> and <code>Measure</code> on the
+<code>Xtce</code> trait, with a default for fixed sizes</td>
+</tr>
+<tr>
+<td><code>libexpectb/src/nfa.rs</code>, <code>matcher.rs</code></td>
+<td>the <code>Measure(horn)</code> instruction, and the matcher
+recording a horn whose prefix matched</td>
+</tr>
+<tr>
+<td><code>libexpectb/src/cmd.rs</code></td>
+<td><code>Expect</code> and <code>Match</code> reading a measured packet
+after its prefix, checking it, and the <code>try</code> not running when
+it doesn't decode; <code>match</code> over a value</td>
+</tr>
+<tr>
+<td><code>libexpectb/src/parser.lalrpop</code></td>
+<td><code>match</code> followed by a value</td>
+</tr>
+<tr>
+<td><code>libexpectb/xtce/src/lib.rs</code></td>
+<td><code>pattern()</code> giving a varying container's prefix, and
+<code>measure</code> with tcs-dynxtce</td>
+</tr>
+<tr>
+<td>tcs-dynxtce</td>
+<td><code>Mission::measure(node, bytes)</code>, allocating nothing (a
+request)</td>
+</tr>
+<tr>
+<td><code>expectb-cmd/docs/expectb.1</code>,
+<code>docs/xtce.md</code></td>
+<td>containers that vary, <code>match</code> over a value, the rule for
+a packet that doesn't decode</td>
+</tr>
+<tr>
+<td>tests</td>
+<td>a CCSDS-like packet with a length field back to back on a stream,
+split across reads, on datagrams, too long, cut short by a timeout, with
+a wrong CRC in a <code>match</code>, and <code>match</code> over a
+value</td>
+</tr>
+</tbody>
+</table>
+<h2 id="settled-in-review">Settled in review</h2>
+<p>Each was settled as recommended.</p>
+<ol type="1">
+<li><strong>A packet that matches a <code>try</code>'s container but
+doesn't decode,</strong> such as one with a wrong CRC: the
+<code>try</code> doesn't run; the packet's bytes are taken, and
+<code>otherwise</code> runs with them, as <code>nomatch</code> is the
+value of an assignment now. Going on to try the other <code>try</code>s
+against the same bytes would let a packet be taken for a container it
+isn't, only because the right one failed its check.</li>
+<li><strong>A container with no most size:</strong> refused under
+<code>--mem-alloc=parsing-only</code>, saying to give <code>max</code>,
+as an unbounded pattern is now; with <code>max n</code>, a packet longer
+than <code>n</code> is <code>overrun</code>.</li>
+<li><strong><code>match</code> over a value, its syntax:</strong>
+<code>match &lt;value&gt; {</code>, as above, with no options. A
+keyword, as <code>match in $d {</code>, would read less like Rust.</li>
+<li><strong>A container whose first field varies,</strong> so that its
+prefix is empty and would match anywhere: a syntax error, saying the
+container has no fixed bytes to find it by. Such a container can still
+be matched over a value, where the bytes are known.</li>
+<li><strong>A datagram whose measured length differs from its
+own:</strong> not the container, so <code>nomatch</code>, as a datagram
+is one packet. Taking the measured length and dropping or keeping the
+rest suits streams, not datagrams.</li>
+</ol>
+</body>
+</html>

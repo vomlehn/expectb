@@ -123,7 +123,7 @@ function = expectb.Function(body, args=None, min_args=None,
 ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
                 log_user=True, verbose=False, interact=False,
                 mem_alloc=&quot;parsing-only&quot;, match_max=2000,
-                expect_tty_max=2000)</pre>
+                expect_tty_max=2000, stack_check=True)</pre>
 </div>
 </section>
 <section class="Ss">
@@ -228,7 +228,8 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     what came, 2000 unless set, negative for no limit) and
     <var class="Va">expect_tty_max</var> (the longest line
     <code class="Ic">expect_tty</code> takes, 2000 unless set, negative for no
-    limit). <code class="Fn">eb_options_init</code>() sets
+    limit), and <var class="Va">stack_check</var>, true unless set false.
+    <code class="Fn">eb_options_init</code>() sets
     <var class="Va">mem_alloc</var> to
     <code class="Dv">EB_MEM_ALLOC_PARSING_ONLY</code>.</p>
 <p class="Pp" id="eb_script_parse"><a class="permalink" href="#eb_script_parse"><code class="Fn">eb_script_parse</code></a>()
@@ -428,23 +429,29 @@ expectb::Script with(&quot;send call twice(${/M/Name});&quot;, {}, parse,
 static ALLOCATOR: libexpectb::alloc::Counting =
     libexpectb::alloc::Counting;</pre>
 </div>
-<p class="Pp" id="Expectb::write_memory_report">A command that allocates stops
-    the run with <code class="Dv">ExpectbExecutorError::Allocated</code>, naming
-    it and its line, and a checked run without the allocator fails with
+<p class="Pp" id="alloc::handling_error">A command that allocates stops the run
+    with <code class="Dv">ExpectbExecutorError::Allocated</code>, naming it and
+    its line, and a checked run without the allocator fails with
     <code class="Dv">NotCounting</code> before its first command. With
     <var class="Va">check_allocation</var> false, the run isn't checked, for a
     program that doesn't install the allocator; its commands and I/O object
-    still are.
-    <a class="permalink" href="#Expectb::write_memory_report"><code class="Fn">Expectb::write_memory_report</code></a>()
+    still are. Handling an error may allocate, preferably not, and what it
+    allocates is counted apart and allowed; see
+    <a class="permalink" href="#alloc::handling_error"><code class="Fn">alloc::handling_error</code></a>()
+    under XTCE below. <var class="Va">stack_check</var>, true by default, has
+    each call of a procedure first check that the stack of the thread running
+    the script has room for it, failing with <code class="Dv">StackShort</code>
+    when it hasn't, as <code class="Fl">--stack-check</code> says; false leaves
+    the check out, and a call nested too deep then overflows the stack, which
+    aborts the process.
+    <a class="permalink" href="#Expectb::write_memory_report"><code class="Fn" id="Expectb::write_memory_report">Expectb::write_memory_report</code></a>()
     writes the counts, as the <code class="Ic">memory</code> command does. In C,
     C++ and Python the policy is <var class="Va">mem_alloc</var>:
     <code class="Dv">EB_MEM_ALLOC_PARSING_ONLY</code>, the default, or
     <code class="Dv">EB_MEM_ALLOC_ANY</code> in
     <var class="Vt">eb_options</var>, and &quot;parsing-only&quot;, the default,
-    or &quot;any&quot; for
-    <a class="permalink" href="#run~2"><code class="Fn" id="run~2">run</code></a>();
-    those runs aren't checked, since such programs don't install the
-  allocator.</p>
+    or &quot;any&quot; for <code class="Fn">run</code>(); those runs aren't
+    checked, since such programs don't install the allocator.</p>
 <p class="Pp" id="libexpectb::parse::compile_with_xtce">A script that names XTCE
     parameters and containers, written <code class="Li">${/SC/Tlm/Temp}</code>,
     is compiled with
@@ -481,9 +488,23 @@ static ALLOCATOR: libexpectb::alloc::Counting =
     declared with it, and check that a value is one of it. Those two have
     defaults, which say that there are no parameter types and accept every
     value, so an <var class="Vt">Xtce</var> without them still runs scripts that
-    don't use them. <span class="Pa">test/ping-xtce</span> in expectb's source
-    uses it. The C, C++ and Python bindings use the same crate, so an XTCE
-    document given to them is read and resolved exactly as for Rust.</p>
+    don't use them. The methods a run calls, to set, pack, unpack, check and
+    decode, fail with an <var class="Vt">XtceError</var>, whose text, naming the
+    field that failed where there is one, is held in place, up to
+    <code class="Dv">XTCE_ERROR_MAX</code> bytes, so that making one allocates
+    nothing: bytes that aren't a container, as a packet whose CRC is wrong, are
+    a normal outcome, which the script sees as <code class="Cm">nomatch</code>.
+    An <var class="Vt">Xtce</var> whose codec allocates when a decode fails
+    wraps the call in
+    <a class="permalink" href="#libexpectb::alloc::handling_error"><code class="Fn" id="libexpectb::alloc::handling_error">libexpectb::alloc::handling_error</code></a>(),
+    which counts what a call that fails allocated apart, in
+    <var class="Vt">Counts</var>'s <var class="Va">error_allocations</var> and
+    <var class="Va">error_bytes</var>, as allocated while handling an error,
+    which <code class="Dv">MemAlloc::ParsingOnly</code> allows; what a call that
+    succeeds allocates is counted as any other allocation is, and refused.
+    <span class="Pa">test/ping-xtce</span> in expectb's source uses it. The C,
+    C++ and Python bindings use the same crate, so an XTCE document given to
+    them is read and resolved exactly as for Rust.</p>
 </section>
 <section class="Ss">
 <h2 class="Ss" id="Threads"><a class="permalink" href="#Threads">Threads</a></h2>

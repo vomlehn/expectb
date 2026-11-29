@@ -491,12 +491,19 @@ It differs from this design in these ways:
   with tcs-dynxtce's `parameter_type`, `value_types` and `encode`, the
   room encoding needs made when the type is looked up, so checking
   allocates nothing.
-- **Not yet:** `match` over a value already read (`match $raw { ... }`).
+- **Not yet:** `match` over a value already read (`match $raw { ... }`),
+  and containers whose size varies, both proposed in
+  [varying-containers.md](varying-containers.md).
 - **Waiting on tcs-dynxtce:** a received packet's length field and
   CRC or checksum fields have no value, as `unpack` doesn't give them,
-  so `$p.Length` fails; and bytes that match a container's pattern but
-  don't decode, such as a packet with a wrong CRC, allocate the codec's
-  error while the script runs, which `--mem-alloc=parsing-only` refuses.
+  so `$p.Length` fails; tcs-dynxtce is fixing it.
+- **A packet that doesn't decode** is `nomatch` under the default
+  `--mem-alloc=parsing-only`. The codec allocates a copy of the field's
+  name for its error, which is allowed as allocation while handling an
+  error, counted apart, as [allocation.md](allocation.md#errors-a-run-goes-on-after)
+  describes; tcs-dynxtce is asked to carry the field's id instead, so
+  that nothing is allocated, with the name looked up when the error is
+  shown.
 - **Not needed:** calibrators, and so `raw`, as expectb works at lower
   protocol layers, which don't exchange physical values; a calibrated
   parameter is refused.

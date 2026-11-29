@@ -657,7 +657,14 @@ fails when less than 128K of its thread's stack would be left, found on
 Linux with <code>pthread_getattr_np</code>, in
 <code>libexpectb/src/stack.rs</code>. A deep call then fails as a failed
 <code>expect</code> does, rather than overflowing the stack, which
-aborts the process.</li>
+aborts the process. The check is on by default, as the more restrictive
+choice; <code>--stack-check=false</code>,
+<code>RunOptions:: stack_check</code> false, or <code>stack_check</code>
+in C and Python leaves it out, and its cost, measuring the stack at each
+call, for a program that knows its thread's stack is big enough. The two
+limits fail with different errors, so each says which was reached:
+<code>TooDeep</code> for 1000 calls, and <code>StackShort</code>, which
+names the option, for the stack.</li>
 <li><strong>The message for recursion</strong> names the flag, in the
 library too:
 <code>recursion: f calls itself at line 3; allow it with --recursion=allow</code>.

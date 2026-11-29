@@ -704,6 +704,36 @@ that allocation can't upset a later command. The error and the
 and left for later.</p>
 <p>A panic allocates its message. A panic during the run is a bug in
 expectb, and ends the run anyway, so it isn't checked.</p>
+<h3 id="errors-a-run-goes-on-after">Errors a run goes on after</h3>
+<p>Some errors are a normal outcome that the script handles and goes on
+from: a packet that matches an XTCE container's pattern but doesn't
+decode, such as one whose CRC is wrong, is <code>nomatch</code>. The
+rule for all operational software is that allocating after setup needs a
+designation made at parse time or at initialization, except while
+handling an error, where avoiding allocation is highly preferred but not
+required. So:</p>
+<ul>
+<li><strong>expectb's own error paths allocate nothing,</strong> where a
+run goes on after them. An <code>Xtce</code>'s run-time methods fail
+with an <code>XtceError</code>, whose text, naming the field, is held in
+place, up to <code>XTCE_ERROR_MAX</code> bytes.</li>
+<li><strong>What a codec allocates for its own error is
+allowed.</strong> <code>alloc::handling_error()</code> runs a call, and
+if the call fails, moves what it allocated out of the counts the run is
+checked against and into <code>error_allocations</code> and
+<code>error_bytes</code>. A call that succeeds and allocates is still
+refused, so a codec that starts allocating on its success path is still
+caught. libexpectb-xtce wraps each decode in it.</li>
+<li><strong><code>-v</code> reports it apart:</strong> "... while it
+ran, and 3 bytes in 1 allocation handling errors; ...".</li>
+<li><strong>tcs-dynxtce is asked to allocate nothing either:</strong>
+today a failed decode copies the field's name into its error; carrying
+the field's id instead, with the name looked up in the mission when the
+error is shown, would make the failed path allocation-free.
+libexpectb-xtce turns the codec's error into an <code>XtceError</code>
+in one function, <code>codec_error()</code>, which will look the name up
+then, so that the field is still named.</li>
+</ul>
 <h2 id="looking-ahead-xtce-and-captures">Looking ahead: XTCE and
 captures</h2>
 <p>This fits the decisions already made for captures and for XTCE:</p>
