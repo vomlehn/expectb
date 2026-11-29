@@ -28,8 +28,11 @@ no procedure calls itself, directly or through others.
    needs: a script without recursion needs no stack of frames, and runs
    under `--mem-alloc=parsing-only`.
 5. **A check that no recursion is used,** on by default, which a
-   person running a script, or a program compiling one, can relax, as
-   `--overrides` sets what is done about names that override others.
+   person running a script, or a program compiling one, can relax. A
+   flag may relax a check only because the check's error says exactly
+   where the problem is and which flag allows it, which is why
+   `--overrides`, which changed what names meant far from the script,
+   was removed while this was reviewed.
 
 ## Declaring and calling
 
@@ -197,8 +200,7 @@ With recursion allowed, by `--recursion=allow` or `warn`:
 ## The `--recursion` constraint
 
 What the parser does when one procedure calls itself, directly or
-through others, set as `--overrides` sets what a name overriding another
-does:
+through others:
 
 ```
 --recursion=error    it is a syntax error, so the script doesn't run
@@ -244,8 +246,7 @@ does:
   false { ... }`: the check is on the script's text, not on what the run
   does, as every syntax error is.
 - **`-n`** reports it, as it reports the other syntax errors.
-- **In the library,** `CompileOptions` gains `recursion: Recursion`,
-  beside `overrides: Overrides`:
+- **In the library,** `CompileOptions` gains `recursion: Recursion`:
 
   ```rust
   /// What to do when a procedure calls itself, directly or through
@@ -263,7 +264,7 @@ does:
 
   The C and C++ interface has `eb_options.recursion`, with
   `EB_RECURSION_ALLOW`, `EB_RECURSION_WARN` and `EB_RECURSION_ERROR`,
-  and Python `compile(recursion="error")`, as each has `overrides`.
+  and Python `Script(text, recursion="error")`.
 - **With `--mem-alloc=parsing-only`,** a recursive script is refused
   under every setting: by the parser under `error`, the default, and by
   `Expectb::new` under `warn` and `allow`, as the allocation check

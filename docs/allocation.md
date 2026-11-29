@@ -34,9 +34,9 @@ all.
 ## The option
 
 ```
---mem-alloc=any            memory may be allocated at any time (the default)
 --mem-alloc=parsing-only   memory may be allocated until the script starts
-                           running, and not after
+                           running, and not after (the default)
+--mem-alloc=any            memory may be allocated at any time
 ```
 
 **What "parsing" covers.** Here, parsing means everything before the
@@ -377,7 +377,7 @@ This fits the decisions already made for captures and for XTCE:
 
 ## Settled in review
 
-- The option is `--mem-alloc`, with the values `any`, the default, and
+- The option is `--mem-alloc`, with the values `any` and
   `parsing-only`. "Parsing" means everything before the first command
   runs.
 - An allocation while a checked run is running fails the command that
@@ -389,8 +389,16 @@ This fits the decisions already made for captures and for XTCE:
   proposal had in a `Location`, isn't kept.
 - `-v` reports the memory allocated, and the `memory` command reports it
   anywhere in a script.
-- The default stays `any`, so that a script that uses what still
-  allocates, such as `expect_tty` or `call`, runs without a change.
+- The default was `any` at first, so that a script that used what still
+  allocated ran without a change. It became `parsing-only` in November
+  2026, under the rule that the more restrictive choice is the default:
+  a script that needs memory while it runs is refused, with the line of
+  each command that does and the advice to give it a limit or run with
+  `--mem-alloc=any`, where a permissive default would never say that a
+  script needs memory it can't know before it runs. expectb is meant for
+  places where memory is short, which expect(1) isn't. With it,
+  `--expect-tty-max` defaults to 2000 bytes, expect(1)'s `match_max`,
+  which limits its `expect_user` too, rather than to no limit.
 - The command is `memory;`.
 - expectb has no option to run unchecked; `check_allocation` is for
   programs without the counting allocator.

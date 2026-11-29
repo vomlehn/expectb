@@ -242,11 +242,13 @@ out</td>
 the command line with <code>--var name=value</code> or by a program
 through libexpectb's variable list. Each holds a value of the same kinds
 a name the script binds itself holds, and is bound in a block around the
-script's own, so the script may set the name again, changing it;
-<code>--overrides</code>, or the parse options, can make that a warning
-or an error. There are no positional script arguments like expect(1)'s
-<code>argv</code>: the arguments after the script name name the I/O
-object.</p>
+script's own. They are read-only: a script that assigns to one, or binds
+its name again, is a syntax error. (At first the script could change
+one, which <code>--overrides</code> could make a warning or an error;
+that option was removed in November 2026, as a flag far from the script
+changed what the script meant.) There are no positional script arguments
+like expect(1)'s <code>argv</code>: the arguments after the script name
+name the I/O object.</p>
 <h2 id="an-example">An example</h2>
 <p>The rlogin example from expect(1) reads the password from the user's
 keyboard, with echo turned off. In expectb, it can come from the
@@ -519,10 +521,11 @@ no <code>--set</code> on the command line.</li>
 <li><code>env</code> of an unset variable is an error, reported when the
 script is parsed.</li>
 <li>A line read by <code>expect_tty</code> or
-<code>expect_tty_secret</code> may be any length, which allocates while
-the script runs. <code>--expect-tty-max=n</code> sets a maximum, so the
-storage is allocated before the script runs, and
-<code>--expect-tty-max=none</code> gives no maximum, the default.</li>
+<code>expect_tty_secret</code> is at most 2000 bytes, so its storage is
+allocated before the script runs. <code>--expect-tty-max=n</code> sets
+another maximum, and <code>--expect-tty-max=none</code> none, which
+allocates while the script runs. (No maximum was the default at
+first.)</li>
 <li><code>expect_tty</code> and <code>expect_tty_secret</code> read
 <code>/dev/tty</code>, not standard input. Neither takes a pattern: what
 was typed is checked, if at all, with <code>if</code> or

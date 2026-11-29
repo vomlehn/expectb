@@ -266,9 +266,9 @@ not pause unpredictably, for testing on systems where the allocator is
 slow or shared, and as a step towards running where there is no
 allocator at all.</p>
 <h2 id="the-option">The option</h2>
-<pre><code>--mem-alloc=any            memory may be allocated at any time (the default)
---mem-alloc=parsing-only   memory may be allocated until the script starts
-                           running, and not after</code></pre>
+<pre><code>--mem-alloc=parsing-only   memory may be allocated until the script starts
+                           running, and not after (the default)
+--mem-alloc=any            memory may be allocated at any time</code></pre>
 <p><strong>What "parsing" covers.</strong> Here, parsing means
 everything before the first command runs, not only reading the script.
 An expectb run goes through these steps:</p>
@@ -798,8 +798,8 @@ Python; a checked run on a file; <code>memory;</code></td>
 <h2 id="settled-in-review">Settled in review</h2>
 <ul>
 <li>The option is <code>--mem-alloc</code>, with the values
-<code>any</code>, the default, and <code>parsing-only</code>. "Parsing"
-means everything before the first command runs.</li>
+<code>any</code> and <code>parsing-only</code>. "Parsing" means
+everything before the first command runs.</li>
 <li>An allocation while a checked run is running fails the command that
 made it, with an error; the process isn't aborted.</li>
 <li><code>Expectb::new</code> takes the policy, with the other settings
@@ -810,9 +810,17 @@ It doesn't check allocation itself. A run is checked unless
 proposal had in a <code>Location</code>, isn't kept.</li>
 <li><code>-v</code> reports the memory allocated, and the
 <code>memory</code> command reports it anywhere in a script.</li>
-<li>The default stays <code>any</code>, so that a script that uses what
-still allocates, such as <code>expect_tty</code> or <code>call</code>,
-runs without a change.</li>
+<li>The default was <code>any</code> at first, so that a script that
+used what still allocated ran without a change. It became
+<code>parsing-only</code> in November 2026, under the rule that the more
+restrictive choice is the default: a script that needs memory while it
+runs is refused, with the line of each command that does and the advice
+to give it a limit or run with <code>--mem-alloc=any</code>, where a
+permissive default would never say that a script needs memory it can't
+know before it runs. expectb is meant for places where memory is short,
+which expect(1) isn't. With it, <code>--expect-tty-max</code> defaults
+to 2000 bytes, expect(1)'s <code>match_max</code>, which limits its
+<code>expect_user</code> too, rather than to no limit.</li>
 <li>The command is <code>memory;</code>.</li>
 <li>expectb has no option to run unchecked;
 <code>check_allocation</code> is for programs without the counting

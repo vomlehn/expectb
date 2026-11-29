@@ -62,7 +62,10 @@ $c = $temp as i32;                # a conversion, giving an i32
   carry what XTCE says: size, encoding, byte order and range.
   Calibrators aren't needed: see [xtce.md](xtce.md#no-calibrators).
 - **An assignment with a type binds the name anew,** as Rust's
-  `let x: T` shadows an earlier `x`. One without a type changes the
+  `let x: T` shadows an earlier `x`, but only in a block inside the one
+  where the name is bound: binding it twice in one block is an error, as
+  is binding a variable given to the script again. One without a type
+  changes the
   binding in scope, as expect(1) sets a variable, so a loop can count;
   where there is none, it binds the name, with the type of its value:
   bytes stay bytes, and `$n = $seq + 1;` is a `u16be`. A name declared

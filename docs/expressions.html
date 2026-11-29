@@ -235,10 +235,12 @@ is run with, and carry what XTCE says: size, encoding, byte order and
 range. Calibrators aren't needed: see <a
 href="xtce.md#no-calibrators">xtce.md</a>.</li>
 <li><strong>An assignment with a type binds the name anew,</strong> as
-Rust's <code>let x: T</code> shadows an earlier <code>x</code>. One
-without a type changes the binding in scope, as expect(1) sets a
-variable, so a loop can count; where there is none, it binds the name,
-with the type of its value: bytes stay bytes, and
+Rust's <code>let x: T</code> shadows an earlier <code>x</code>, but only
+in a block inside the one where the name is bound: binding it twice in
+one block is an error, as is binding a variable given to the script
+again. One without a type changes the binding in scope, as expect(1)
+sets a variable, so a loop can count; where there is none, it binds the
+name, with the type of its value: bytes stay bytes, and
 <code>$n = $seq + 1;</code> is a <code>u16be</code>. A name declared
 with a type keeps it, and a value assigned to it later is given it.
 (This was settled after the first review: at first every assignment

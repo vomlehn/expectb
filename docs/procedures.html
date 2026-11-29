@@ -264,9 +264,11 @@ href="allocation.md">allocation.md</a> needs: a script without recursion
 needs no stack of frames, and runs under
 <code>--mem-alloc=parsing-only</code>.</li>
 <li><strong>A check that no recursion is used,</strong> on by default,
-which a person running a script, or a program compiling one, can relax,
-as <code>--overrides</code> sets what is done about names that override
-others.</li>
+which a person running a script, or a program compiling one, can relax.
+A flag may relax a check only because the check's error says exactly
+where the problem is and which flag allows it, which is why
+<code>--overrides</code>, which changed what names meant far from the
+script, was removed while this was reviewed.</li>
 </ol>
 <h2 id="declaring-and-calling">Declaring and calling</h2>
 <pre><code>fn login($user, $pass) {
@@ -441,8 +443,7 @@ never meets it.</p></li>
 <h2 id="the---recursion-constraint">The <code>--recursion</code>
 constraint</h2>
 <p>What the parser does when one procedure calls itself, directly or
-through others, set as <code>--overrides</code> sets what a name
-overriding another does:</p>
+through others:</p>
 <pre><code>--recursion=error    it is a syntax error, so the script doesn&#39;t run
                      (the default)
 --recursion=warn     it is allowed, with a warning on standard error
@@ -483,8 +484,7 @@ text, not on what the run does, as every syntax error is.</p></li>
 <li><p><strong><code>-n</code></strong> reports it, as it reports the
 other syntax errors.</p></li>
 <li><p><strong>In the library,</strong> <code>CompileOptions</code>
-gains <code>recursion: Recursion</code>, beside
-<code>overrides: Overrides</code>:</p>
+gains <code>recursion: Recursion</code>:</p>
 <div class="sourceCode" id="cb5"><pre
 class="sourceCode rust"><code class="sourceCode rust"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co">/// What to do when a procedure calls itself, directly or through</span></span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="co">/// others.</span></span>
@@ -500,8 +500,7 @@ class="sourceCode rust"><code class="sourceCode rust"><span id="cb5-1"><a href="
 <p>The C and C++ interface has <code>eb_options.recursion</code>, with
 <code>EB_RECURSION_ALLOW</code>, <code>EB_RECURSION_WARN</code> and
 <code>EB_RECURSION_ERROR</code>, and Python
-<code>compile(recursion="error")</code>, as each has
-<code>overrides</code>.</p></li>
+<code>Script(text, recursion="error")</code>.</p></li>
 <li><p><strong>With <code>--mem-alloc=parsing-only</code>,</strong> a
 recursive script is refused under every setting: by the parser under
 <code>error</code>, the default, and by <code>Expectb::new</code> under

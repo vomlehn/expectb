@@ -46,7 +46,6 @@
       [<code class="Fl">--match-max</code>=<var class="Ar">size</var>]
       [<code class="Fl">--max-match-memory</code>=<var class="Ar">size</var>]
       [<code class="Fl">--mem-alloc</code>=<var class="Ar">when</var>]
-      [<code class="Fl">--overrides</code>=<var class="Ar">what</var>]
       [<code class="Fl">-r</code> <var class="Ar">max-retries</var>]
       [<code class="Fl">-t</code> <var class="Ar">timeout</var>]
       [<code class="Fl">--var</code>
@@ -144,9 +143,12 @@
       <code class="Ic">expect_tty_secret</code> take from
       <span class="Pa">/dev/tty</span>, in bytes, which may end in
       &#x2018;<code class="Li">K</code>&#x2019; or
-      &#x2018;<code class="Li">M</code>&#x2019;, or
-      <code class="Cm">none</code>, the default, for no limit. A statement that
-      gives its own <code class="Ic">max</code> keeps to that instead.</dd>
+      &#x2018;<code class="Li">M</code>&#x2019;, or <code class="Cm">none</code>
+      for no limit; the default is 2000 bytes,
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
+      <code class="Ic">match_max</code>, which limits its
+      <code class="Ic">expect_user</code> too. A statement that gives its own
+      <code class="Ic">max</code> keeps to that instead.</dd>
   <dt id="interact"><a class="permalink" href="#interact"><code class="Fl">--interact</code></a></dt>
   <dd>Once the script has run to its end successfully, connect the terminal to
       the I/O object, as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
@@ -196,18 +198,24 @@
       is 64K. See <a class="Sx" href="#Memory">Memory</a> under
       <a class="Sx" href="#MATCHING">MATCHING</a>.</dd>
   <dt id="mem-alloc"><a class="permalink" href="#mem-alloc"><code class="Fl">--mem-alloc</code></a>=<var class="Ar">when</var></dt>
-  <dd>When memory may be allocated: <code class="Cm">any</code>, the default, at
-      any time; or <code class="Cm">parsing-only</code>, only until the script
-      starts running, so that it runs without pausing for the allocator. Under
-      <code class="Cm">parsing-only</code>, everything a run needs is allocated
-      before its first command; if the I/O object or any command can't run
-      without allocating, the script doesn't run, and
+  <dd>When memory may be allocated: <code class="Cm">parsing-only</code>, the
+      default, only until the script starts running, so that it runs in memory
+      known before it starts and without pausing for the allocator; or
+      <code class="Cm">any</code>, at any time. The more restrictive choice is
+      the default because <code class="Nm">expectb</code> is meant for places
+      where memory is short: a script that needs memory while it runs is
+      refused, saying which command needs it, and <code class="Cm">any</code>
+      runs it. Under <code class="Cm">parsing-only</code>, everything a run
+      needs is allocated before its first command; if the I/O object or any
+      command can't run without allocating, the script doesn't run, and
       <code class="Nm">expectb</code> names the I/O object and each such
-      command, with its line. The run is then checked: a command that allocates
-      anyway, through a bug, stops the script with an error naming it and its
-      line. What the <code class="Fl">-v</code> and <code class="Fl">-d</code>
-      traces allocate isn't counted. With <code class="Fl">-n</code>, the
-      commands are checked without running them.
+      command, with its line, and says to give each a limit or to run with
+      <code class="Fl">--mem-alloc</code>=<code class="Cm">any</code>. The run
+      is then checked: a command that allocates anyway, through a bug, stops the
+      script with an error naming it and its line. What the
+      <code class="Fl">-v</code> and <code class="Fl">-d</code> traces allocate
+      isn't counted. With <code class="Fl">-n</code>, the commands are checked
+      without running them.
     <p class="Pp">The <code class="Cm">file</code>,
         <code class="Cm">fifo</code>, <code class="Cm">pipe</code>,
         <code class="Cm">fd</code>, <code class="Cm">stdio</code>,
@@ -236,17 +244,6 @@
     <code class="Fl">--no-execute</code></dt>
   <dd>Parse the script and report any errors, but don't execute it or create the
       I/O object.</dd>
-  <dt id="overrides"><a class="permalink" href="#overrides"><code class="Fl">--overrides</code></a>=<var class="Ar">what</var></dt>
-  <dd>What binding a name anew in a block inside one where it is already bound
-      does, as a <code class="Ic">try</code>, a clause's name, or an assignment
-      with a type, such as <code class="Li">$x: u8 = 1;</code>, does; the new
-      binding overrides the old one until the block ends. It also says what
-      setting a name given with <code class="Fl">--var</code> does, which
-      changes it. <var class="Ar">what</var> is <code class="Cm">allow</code>,
-      the default, to allow it without a word; <code class="Cm">warn</code>, to
-      allow it with a warning on standard error; or
-      <code class="Cm">error</code>, to make it an error, so the script doesn't
-      run.</dd>
   <dt id="r"><a class="permalink" href="#r"><code class="Fl">-r</code></a>
     <var class="Ar">max-retries</var>,
     <code class="Fl">--max-retries</code>=<var class="Ar">max-retries</var></dt>
@@ -278,11 +275,11 @@
       <var class="Ar">value</var>, as if the script began by setting it, as
       <code class="Li">$</code><var class="Ar">name</var>
       <code class="Li">=</code> &quot;<var class="Ar">value</var>&quot;; does,
-      but in a block around the script's own, so the script may set it again,
-      changing it; see <code class="Fl">--overrides</code>.
-      <var class="Ar">name</var> may be given with or without its
-      &#x2018;<code class="Li">$</code>&#x2019;. This may be given more than
-      once.</dd>
+      but in a block around the script's own. It is read-only: a script that
+      assigns to it, or binds its name again, is a syntax error, so the script
+      uses the value it was given. <var class="Ar">name</var> may be given with
+      or without its &#x2018;<code class="Li">$</code>&#x2019;. This may be
+      given more than once.</dd>
   <dt id="x"><a class="permalink" href="#x"><code class="Fl">-x</code></a>
     <var class="Ar">xtce-file</var>,
     <code class="Fl">--xtce</code>=<var class="Ar">xtce-file</var></dt>
@@ -1230,9 +1227,15 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     loop can count: <code class="Li">$i = 0; loop { $i += 1; ... }</code>. A
     name given a type, as <code class="Li">$</code><var class="Ar">name</var>:
     <var class="Ar">type</var> <span class="No">=</span>
-    <var class="Ar">source</var>;, is bound anew, and an inner block's binding
-    hides an outer one until that block ends. Using a name where it isn't bound
-    is a syntax error. A name's value comes from:</p>
+    <var class="Ar">source</var>;, is bound anew. In a block inside one where
+    the name is bound, that hides the outer binding until the block ends; the
+    type shows that it may. Nothing else binds a name anew where it is already
+    bound, so these are syntax errors, each saying to use another name: binding
+    a name a second time in the same block, with a type or not, or as a
+    <code class="Ic">pattern</code>; a <code class="Ic">try</code>'s name, or a
+    clause's, that would hide a name bound outside it; and binding again, or
+    assigning to, a variable given with <code class="Fl">--var</code>. Using a
+    name where it isn't bound is a syntax error. A name's value comes from:</p>
 <dl class="Bl-tag">
   <dt><var class="Ar">value</var></dt>
   <dd>byte and text strings, names and expressions, joined: <code class="Li">$x
@@ -1289,8 +1292,11 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     in parentheses, for its own commands, as <code class="Li">try($s) hex
     [10:f0] .{3} { ... }</code>; a script that has no use for it writes
     <code class="Li">$_</code>, as in <code class="Li">try($_) &quot;OK&quot; {
-    ... }</code>. The parentheses are always there, so a pattern after them may
-    start with a group, as in <code class="Li">try($c)</code>
+    ... }</code>. <code class="Li">$_</code> discards what is bound to it: it is
+    never bound, so it may be written in any number of
+    <code class="Ic">try</code>s and clauses, even inside one another, and
+    reading it is a syntax error. The parentheses are always there, so a pattern
+    after them may start with a group, as in <code class="Li">try($c)</code>
     (<code class="Li">&quot;ok&quot;</code> |
     <code class="Li">&quot;OK&quot;</code>) <code class="Li">{ ... }</code>.</p>
 <p class="Pp" id="received~2">An assigned <code class="Ic">expect</code> or
@@ -1321,12 +1327,13 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
 <p class="Pp"><code class="Ic">expect_tty</code> and
     <code class="Ic">expect_tty_secret</code> read
     <span class="Pa">/dev/tty</span>, and fail if there is none. A line may be
-    any length, unless <code class="Fl">--expect-tty-max</code> limits it; a
-    longer one is an error, not truncated. <code class="Ic">max</code>
-    <var class="Ar">bytes</var> or <code class="Ic">max unbounded</code>, as in
-    <code class="Li">$notes = expect_tty max unbounded &quot;Notes:
-    &quot;;</code>, sets that one statement's limit, whatever
-    <code class="Fl">--expect-tty-max</code> says.</p>
+    at most 2000 bytes, unless <code class="Fl">--expect-tty-max</code> sets
+    another limit, or none; a longer one is an error, not truncated.
+    <code class="Ic">max</code> <var class="Ar">bytes</var> or
+    <code class="Ic">max unbounded</code>, as in <code class="Li">$notes =
+    expect_tty max unbounded &quot;Notes: &quot;;</code>, sets that one
+    statement's limit, whatever <code class="Fl">--expect-tty-max</code>
+  says.</p>
 </section>
 <section class="Ss">
 <h2 class="Ss" id="Expressions"><a class="permalink" href="#Expressions">Expressions</a></h2>

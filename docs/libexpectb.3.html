@@ -116,13 +116,14 @@
 <div class="Bd Li">
 <pre>import expectb
 script = expectb.Script(text, max_match_memory=65536, variables=None,
-                        overrides=&quot;allow&quot;, functions=None, xtce=None)
+                        functions=None, xtce=None)
 xtce = expectb.Xtce(text)
 function = expectb.Function(body, args=None, min_args=None,
                             max_len=None)
 ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
                 log_user=True, verbose=False, interact=False,
-                mem_alloc=&quot;any&quot;, match_max=2000, expect_tty_max=None)</pre>
+                mem_alloc=&quot;parsing-only&quot;, match_max=2000,
+                expect_tty_max=2000)</pre>
 </div>
 </section>
 <section class="Ss">
@@ -181,16 +182,18 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
       to, as variables: each a name, which the script writes with a
       &#x2018;<code class="Li">$</code>&#x2019; in front, and a value of the
       same kinds a variable the script sets itself holds. The script starts as
-      if it had set them, in a block around its own, so a script that sets one
-      changes it. <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> gives a
-      script its command line as <var class="Va">$argv</var>; expectb scripts
-      have no built-in arguments, and get them this way instead.</dd>
-  <dt>Overriding</dt>
-  <dd>Binding a name anew in a block inside one where it is already bound, as a
-      try's name, a clause's or an assignment with a type does, overrides it
-      until the inner block ends, and an assignment changes a variable given to
-      the script. Both are allowed; the parse options can instead make them
-      warnings, given with the parsed script, or errors.</dd>
+      if it had set them, in a block around its own. They are read-only: a
+      script that assigns to one, or binds its name again, doesn't parse.
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> gives a script its
+      command line as <var class="Va">$argv</var>; expectb scripts have no
+      built-in arguments, and get them this way instead.</dd>
+  <dt>Hiding</dt>
+  <dd>Only an assignment with a type may bind a name anew in a block inside one
+      where it is already bound, hiding it until the inner block ends. Binding a
+      name twice in one block, a try's name or a clause's that would hide one,
+      and binding a variable given to the script again, are errors, whatever the
+      options. <code class="Li">$_</code> is never bound, so it may be written
+      anywhere a name is bound, and can't be read.</dd>
   <dt>Running</dt>
   <dd>The I/O object is opened, the script is run on it, and the I/O object is
       closed when the script ends. A script succeeds when it runs to its end, or
@@ -224,8 +227,10 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     an <code class="Ic">expect</code> or <code class="Ic">match</code> keeps of
     what came, 2000 unless set, negative for no limit) and
     <var class="Va">expect_tty_max</var> (the longest line
-    <code class="Ic">expect_tty</code> takes, negative for none, the
-  default).</p>
+    <code class="Ic">expect_tty</code> takes, 2000 unless set, negative for no
+    limit). <code class="Fn">eb_options_init</code>() sets
+    <var class="Va">mem_alloc</var> to
+    <code class="Dv">EB_MEM_ALLOC_PARSING_ONLY</code>.</p>
 <p class="Pp" id="eb_script_parse"><a class="permalink" href="#eb_script_parse"><code class="Fn">eb_script_parse</code></a>()
     parses a script; <var class="Fa">max_match_memory</var> is 0 for expectb's
     default of 64K, or negative for no limit.
@@ -235,13 +240,10 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     <var class="Fa">count</var> <var class="Fa">variables</var>.
     <a class="permalink" href="#eb_parse_options_init"><code class="Fn" id="eb_parse_options_init">eb_parse_options_init</code></a>()
     sets an <var class="Vt">eb_parse_options</var> to the defaults; its fields
-    are <var class="Va">max_match_memory</var>, as above, and
-    <var class="Va">overrides</var>: <code class="Dv">EB_OVERRIDES_ALLOW</code>,
-    the default, <code class="Dv">EB_OVERRIDES_WARN</code> or
-    <code class="Dv">EB_OVERRIDES_ERROR</code>; <var class="Va">functions</var>
-    and <var class="Va">function_count</var>, the functions the script may call
-    besides the built-in ones, as below; and <var class="Va">xtce</var>, the
-    XTCE document the script's
+    are <var class="Va">max_match_memory</var>, as above;
+    <var class="Va">functions</var> and <var class="Va">function_count</var>,
+    the functions the script may call besides the built-in ones, as below; and
+    <var class="Va">xtce</var>, the XTCE document the script's
     <code class="Li">${</code><span class="No">...</span><code class="Li">}</code>
     names are looked up in, or <code class="Dv">NULL</code>, the default, for
     none, which makes any such name an error.</p>
@@ -260,10 +262,11 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     <code class="Dv">EB_ARG_VALUE</code> or <code class="Dv">EB_ARG_WORD</code>
     (a bare word); <var class="Va">min_args</var>, the fewest it takes;
     <var class="Va">max_len</var>, the longest result it gives, or negative if
-    that isn't known; <var class="Va">body</var>; and
-    <var class="Va">data</var>, given to <var class="Va">body</var> as its first
-    argument. <var class="Va">body</var> is given the arguments as
-    <var class="Vt">eb_value</var>s, a word as
+    that isn't known, which makes a script that calls it refused under the
+    default <code class="Dv">EB_MEM_ALLOC_PARSING_ONLY</code>;
+    <var class="Va">body</var>; and <var class="Va">data</var>, given to
+    <var class="Va">body</var> as its first argument. <var class="Va">body</var>
+    is given the arguments as <var class="Vt">eb_value</var>s, a word as
     <code class="Dv">EB_VALUE_WORD</code> with its bytes, and an
     <var class="Vt">eb_result</var>, which it writes its result to with
     <a class="permalink" href="#eb_result_write"><code class="Fn">eb_result_write</code></a>();
@@ -353,8 +356,7 @@ expectb::Script with(&quot;send call twice(${/M/Name});&quot;, {}, parse,
     <var class="Fa">max_match_memory</var> is <code class="Dv">None</code> for
     no limit. <var class="Fa">variables</var> is a dict from each variable's
     name to its value: bytes or a str, as bytes; an int or a float, as a number;
-    or <code class="Dv">None</code>. <var class="Fa">overrides</var> is
-    &quot;allow&quot;, &quot;warn&quot; or &quot;error&quot;.
+    or <code class="Dv">None</code>; they are read-only.
     <var class="Fa">functions</var> is a dict from the name of each function the
     script may call to a callable, or to an
     <var class="Vt">expectb.Function</var> giving the kinds of its arguments,
@@ -382,8 +384,8 @@ expectb::Script with(&quot;send call twice(${/M/Name});&quot;, {}, parse,
     parses a script into its commands, and
     <a class="permalink" href="#libexpectb::parse::compile_with_options"><code class="Fn" id="libexpectb::parse::compile_with_options">libexpectb::parse::compile_with_options</code></a>()
     parses one with a <var class="Vt">CompileOptions</var>, holding the memory
-    limit and an <var class="Vt">Overrides</var>, and variables, each a name and
-    a <var class="Vt">libexpectb::value::Value</var>, the type a script's own
+    limit, and variables, each a name and a
+    <var class="Vt">libexpectb::value::Value</var>, the type a script's own
     variables hold, patterns included, giving a <var class="Vt">Compiled</var>
     with the commands, the memory budget and the warnings;
     <a class="permalink" href="#libexpectb::io::open"><code class="Fn" id="libexpectb::io::open">libexpectb::io::open</code></a>()
@@ -392,12 +394,14 @@ expectb::Script with(&quot;send call twice(${/M/Name});&quot;, {}, parse,
     whose fields are the settings of expectb's command line options, among them
     <var class="Va">match_max</var>, 2000 by default as in
     <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>, and
-    <var class="Va">expect_tty_max</var>, and whose
+    <var class="Va">expect_tty_max</var>, 2000 by default, and whose
     <a class="permalink" href="#default"><code class="Fn" id="default">default</code></a>()
-    gives expectb's defaults; then <code class="Fn">execute</code>() runs them,
-    returning an <var class="Vt">Ending</var>:
-    <code class="Dv">Completed</code>, or <code class="Dv">Exited</code> with
-    the status of an <code class="Ic">exit</code>.</p>
+    gives expectb's defaults, among them <var class="Va">mem_alloc</var>
+    <code class="Dv">MemAlloc::ParsingOnly</code>, the more restrictive choice;
+    then <code class="Fn">execute</code>() runs them, returning an
+    <var class="Vt">Ending</var>: <code class="Dv">Completed</code>, or
+    <code class="Dv">Exited</code> with the status of an
+    <code class="Ic">exit</code>.</p>
 <p class="Pp" id="Expectb::new"><a class="permalink" href="#Expectb::new"><code class="Fn">Expectb::new</code></a>()
     returns a <var class="Vt">Result</var>. With <var class="Va">mem_alloc</var>
     <code class="Dv">MemAlloc::ParsingOnly</code>, nothing may be allocated once
@@ -427,10 +431,10 @@ static ALLOCATOR: libexpectb::alloc::Counting =
     <a class="permalink" href="#Expectb::write_memory_report"><code class="Fn">Expectb::write_memory_report</code></a>()
     writes the counts, as the <code class="Ic">memory</code> command does. In C,
     C++ and Python the policy is <var class="Va">mem_alloc</var>:
-    <code class="Dv">EB_MEM_ALLOC_ANY</code> or
-    <code class="Dv">EB_MEM_ALLOC_PARSING_ONLY</code> in
-    <var class="Vt">eb_options</var>, and &quot;any&quot; or
-    &quot;parsing-only&quot; for
+    <code class="Dv">EB_MEM_ALLOC_PARSING_ONLY</code>, the default, or
+    <code class="Dv">EB_MEM_ALLOC_ANY</code> in
+    <var class="Vt">eb_options</var>, and &quot;parsing-only&quot;, the default,
+    or &quot;any&quot; for
     <a class="permalink" href="#run~2"><code class="Fn" id="run~2">run</code></a>();
     those runs aren't checked, since such programs don't install the
   allocator.</p>

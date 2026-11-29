@@ -28,6 +28,11 @@ use std::net::{SocketAddr, ToSocketAddrs};
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::path::PathBuf;
 
+/// Count every allocation, so that the run is checked, as expectb's
+/// default, --mem-alloc=parsing-only, checks it
+#[global_allocator]
+static ALLOCATOR: libexpectb::alloc::Counting = libexpectb::alloc::Counting;
+
 /// The status ping(8) exits with when it can't ping at all
 const TROUBLE: i32 = 2;
 

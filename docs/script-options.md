@@ -50,9 +50,11 @@ Values also come in as variables the script is started with, given on
 the command line with `--var name=value` or by a program through
 libexpectb's variable list. Each holds a value of the same kinds a name
 the script binds itself holds, and is bound in a block around the
-script's own, so the script may set the name again, changing it;
-`--overrides`, or the parse options, can make that a warning or an
-error. There are no positional script arguments like expect(1)'s
+script's own. They are read-only: a script that assigns to one, or
+binds its name again, is a syntax error. (At first the script could
+change one, which `--overrides` could make a warning or an error; that
+option was removed in November 2026, as a flag far from the script
+changed what the script meant.) There are no positional script arguments like expect(1)'s
 `argv`: the arguments after the script name name the I/O object.
 
 ## An example
@@ -273,10 +275,11 @@ is bound with `$name =`; `config` also starts a statement of its own,
   on the command line.
 - `env` of an unset variable is an error, reported when the script is
   parsed.
-- A line read by `expect_tty` or `expect_tty_secret` may be any length,
-  which allocates while the script runs. `--expect-tty-max=n` sets a
-  maximum, so the storage is allocated before the script runs, and
-  `--expect-tty-max=none` gives no maximum, the default.
+- A line read by `expect_tty` or `expect_tty_secret` is at most 2000
+  bytes, so its storage is allocated before the script runs.
+  `--expect-tty-max=n` sets another maximum, and `--expect-tty-max=none`
+  none, which allocates while the script runs. (No maximum was the
+  default at first.)
 - `expect_tty` and `expect_tty_secret` read `/dev/tty`, not standard input.
   Neither takes a pattern: what was typed is checked, if at all, with
   `if` or `match` over the value.

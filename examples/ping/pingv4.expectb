@@ -30,31 +30,35 @@ config log_user = false;
 
 $sent = 0;
 $received = 0;
+# The variables given are read-only, so the sequence number is counted in
+# a name of the script's own. It is declared with the type icmp.xtce gives
+# SequenceNumber, a big-endian 16-bit integer, so that $seq = 0 below
+# keeps it, as a name copied without a type would not
+$seq: u16be = $sequence_number;
 
 println "PING " text($host);
 loop {
-    send $request_type $code $checksum $identifier $sequence_number $data;
+    send $request_type $code $checksum $identifier $seq $data;
     $sent += 1;
 
     # The reply to this request, whatever its Checksum and Identifier,
     # skipping any late one to an earlier request
-    $echo = expect within 1 $reply_type $code .{4} $sequence_number $data;
+    $echo = expect within 1 $reply_type $code .{4} $seq $data;
     if $echo == timeout || $echo == eof || $echo == nomatch {
-        println "no reply to icmp_seq=" $sequence_number;
+        println "no reply to icmp_seq=" $seq;
     } else {
         $received += 1;
-        println "reply from " text($host) ": icmp_seq=" $sequence_number;
+        println "reply from " text($host) ": icmp_seq=" $seq;
     }
 
     if $count != none && $sent == $count {
         break;
     }
-    # The sequence number wraps, as ping's does; it keeps the type the
-    # XTCE gives it
-    if $sequence_number == 65535 {
-        $sequence_number = 0;
+    # The sequence number wraps, as ping's does
+    if $seq == 65535 {
+        $seq = 0;
     } else {
-        $sequence_number += 1;
+        $seq += 1;
     }
     sleep 1;
 }

@@ -102,10 +102,16 @@ script is parsed:
   the block it is in.
 - A name bound by `try($name) ...` lives only in that try's block.
 - Assigning to a name that is already bound, in the same block or one
-  around it, changes that binding, as expect(1) sets a variable. A
-  `try($name)`, a clause's name, or an assignment with a type, binds the
-  name anew instead; in an inner block, the new binding hides the outer
-  one until that block ends.
+  around it, changes that binding, as expect(1) sets a variable. Only an
+  assignment with a type binds a name anew where it is already bound,
+  and only in an inner block, where the new binding hides the outer one
+  until that block ends: the type shows that it may. Binding a name a
+  second time in one block, or a `try($name)` or clause name that would
+  hide one, is a parse error that says to use another name. `$_` is
+  never bound, so it may be used for any number of tries and clauses,
+  and can't be read. (At first these all bound the name anew, and
+  `--overrides` said what to do about hiding; that was changed in
+  November 2026, as a flag far from the script changed its meaning.)
 - Using a name that isn't bound at that point is a parse error.
 
 This follows from your rule that a try that doesn't win is discarded.
@@ -289,13 +295,14 @@ expect .*? $prompt;
 - **`pattern` binds a pattern,** written in the pattern syntax of
   `expect` and `try`. In a pattern, a name bound this way matches its
   pattern, where a name bound to bytes matches exactly those bytes.
-- **It is reused until the name is bound again,** as expect(1) reuses
+- **It is reused wherever the name is in scope,** as expect(1) reuses
   the regular expression it compiled from a variable until the
   variable's value changes. Names are scoped to blocks and every use is
   checked when the script is parsed, so at each use the parser knows
-  which `pattern` binding is current. Each pattern is compiled once,
-  with the rest of the script, and every command that uses the name
-  until it is bound again runs that compiled pattern.
+  which `pattern` binding is meant. Each pattern is compiled once, with
+  the rest of the script, and every command that uses the name runs that
+  compiled pattern. A name can't be bound to a second pattern in the
+  same block; another pattern takes another name.
 - **Patterns are only written in the script.** expect(1) can compile a
   regular expression from a string it read while running. expectb can't,
   since compiling while running would allocate; a pattern is written in
