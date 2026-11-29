@@ -11,9 +11,9 @@ that names an XTCE container sends and expects exactly the bits the
 protocol defines, and the document, not the script, is where they are
 written down.
 
-This builds on the XTCE notes of the [matching design](matching.md#looking-ahead-xtce-and-captures),
-on [captures and names](captures.md), on [conditions and functions](conditions.md)
-and on [no allocation while running](allocation.md). Everything expectb
+This builds on the XTCE notes of the [matching design](matching.html#looking-ahead-xtce-and-captures),
+on [captures and names](captures.html), on [conditions and functions](conditions.html)
+and on [no allocation while running](allocation.html). Everything expectb
 knows about XTCE comes from [tcs-xtce](https://github.com/vomlehn/tcs-xtce):
 the run-time codec this design needs is proposed in tcs-xtce's
 `docs/runtime-codec-design.rst`, and the names this document uses from
@@ -86,7 +86,7 @@ let mut eb = Expectb::new(read_size, max_retries, timeout, verbose, io,
 - `compile` borrows the `Mission` to look names up and to work out
   sizes. `Expectb::new` then owns it.
 - The table of functions is given the same way: see
-  [conditions.md](conditions.md#where-functions-come-from).
+  [conditions.md](conditions.html#where-functions-come-from).
 - `Expectb::new` checks that its `Mission` is the one the script was
   compiled with, by comparing their digests, so commands can't run
   against a different document from the one they were checked against.
@@ -94,7 +94,7 @@ let mut eb = Expectb::new(read_size, max_retries, timeout, verbose, io,
 ## Names
 
 XTCE names are paths in `${...}`, which
-[captures.md](captures.md#names) gives to XTCE: every `${...}` is an
+[captures.md](captures.html#names) gives to XTCE: every `${...}` is an
 XTCE name, and a script's own names are bare, such as `$reply`.
 
 | Example | Names |
@@ -161,7 +161,7 @@ space_system ${/SC/Tlm} {
 ## Typed values
 
 A value so far is bytes, or `nomatch`, `timeout` or `eof`
-([captures.md](captures.md#the-value-of-an-expect-or-a-match)). A
+([captures.md](captures.html#the-value-of-an-expect-or-a-match)). A
 parameter's value has its XTCE type instead: an integer, a float, an
 enumeration, a boolean, a string, binary, a time, an aggregate or an
 array.
@@ -209,7 +209,7 @@ numbers appeared only in `sleep` and in CRC declarations.
 `==` and `!=` compare typed values by their type, and `<`, `<=`, `>`
 and `>=` now compare the types that have an order: integers, floats
 and times. The ordering
-[conditions.md](conditions.md#conditions) kept back was waiting for
+[conditions.md](conditions.html#conditions) kept back was waiting for
 exactly these types.
 
 ```
@@ -300,7 +300,7 @@ if $r == nomatch {
   disagrees or a CRC that fails all make the `unpack` fail.
 - **Failing gives `nomatch`,** as nothing matching does for `expect`
   and `match`, and an assigned `unpack` gives the same set of values
-  they do (see [captures.md](captures.md#the-value-of-an-expect-or-a-match)):
+  they do (see [captures.md](captures.html#the-value-of-an-expect-or-a-match)):
   - when the bytes decode, the bytes, of kind bytes;
   - when they don't, `nomatch`, with the bytes, which
     `call received($r)` gives.
@@ -358,7 +358,7 @@ with an expectb script for it to check, so there is no need for it.
 What follows is kept as the design, should that change.
 
 One built-in function, in the table of functions that
-[conditions.md](conditions.md#where-functions-come-from) describes, and
+[conditions.md](conditions.html#where-functions-come-from) describes, and
 called with `call` like any other:
 
 - **`xtce_digest()`** gives the 16-byte digest of the mission, as
@@ -407,7 +407,7 @@ XTCE, as `test/ping-xtce` does: `${...}` names of parameters, read in
 expressions and set with `${...} = value;`, `pack` with a block, and
 `unpack`, bare and assigned. Beyond this design, a script's own name can
 have a container's type, as
-[expressions.md](expressions.md#declaring-a-type-and-assigning)
+[expressions.md](expressions.html#declaring-a-type-and-assigning)
 proposes for XTCE types:
 
 ```
@@ -481,7 +481,7 @@ It differs from this design in these ways:
   with tcs-xtce, and the result is given to the script parser. Giving
   none says the script has no XTCE, and any `${...}` in it is an error.
 - **Parameter types for a script's own names,** as
-  [expressions.md](expressions.md#declaring-a-type-and-assigning)
+  [expressions.md](expressions.html#declaring-a-type-and-assigning)
   proposes: `$c: /SC/Tlm/CountType = 42;` and `$t = $c as
   /SC/Tlm/TempType;`. An `Xtce` looks the type up with
   `parameter_type()`, giving the built-in type a value of it is held as,
@@ -492,20 +492,21 @@ It differs from this design in these ways:
   room encoding needs made when the type is looked up, so checking
   allocates nothing.
 - **Not yet:** containers whose size varies, as
-  [varying-containers.md](varying-containers.md) designs; and `match`
+  [varying-containers.md](varying-containers.html) designs; and `match`
   over a value already read (`match $raw { ... }`), which is left for
   later, as an assignment, `$p: C = $raw;`, already checks bytes to be
   a container.
-- **Waiting on tcs-dynxtce:** a received packet's length field and
-  CRC or checksum fields have no value, as `unpack` doesn't give them,
-  so `$p.Length` fails; tcs-dynxtce is fixing it.
+- **A received packet's length field and CRC or checksum fields** are
+  read as any other, as `$p.Length` and `$p.Crc`, once tcs-xtce's PR #35
+  is merged; a field that gives another's size or count, as a note's
+  length, still has no value after `unpack`.
 - **A packet that doesn't decode** is `nomatch` under the default
-  `--mem-alloc=parsing-only`. The codec allocates a copy of the field's
-  name for its error, which is allowed as allocation while handling an
-  error, counted apart, as
-  [allocation.md](allocation.md#errors-a-run-goes-on-after) describes; tcs-dynxtce is asked to carry the field's id instead, so
-  that nothing is allocated, with the name looked up when the error is
-  shown.
+  `--mem-alloc=parsing-only`, allocating nothing: tcs-dynxtce's error
+  holds the field's number, whose name libexpectb-xtce looks up in the
+  mission, as
+  [allocation.md](allocation.html#errors-a-run-goes-on-after) describes.
+  In a `match`, such a packet doesn't run its `try`: its bytes are
+  taken, and `otherwise` runs with them.
 - **Not needed:** calibrators, and so `raw`, as expectb works at lower
   protocol layers, which don't exchange physical values; a calibrated
   parameter is refused.

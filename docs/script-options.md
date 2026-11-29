@@ -7,8 +7,8 @@ then, since they use the terminal, `expect_tty` and `expect_tty_secret`,
 as expect(1)'s `expect_tty`, with `--expect-tty-max`, and `send_user`
 `send_tty`.
 
-This builds on the [captures design](captures.md), which introduces
-names and values, and the [conditions design](conditions.md), which
+This builds on the [captures design](captures.html), which introduces
+names and values, and the [conditions design](conditions.html), which
 introduces functions. How these statements work, as a script writer
 needs to know it, will be described in the expectb(1) man page once
 they are implemented.
@@ -34,7 +34,7 @@ they are implemented.
    or an unknown setting, is reported when the script is parsed, like a
    syntax error, so the script sends nothing.
 7. Keep the memory a script needs known before it runs, as
-   [allocation.md](allocation.md) requires.
+   [allocation.md](allocation.html) requires.
 
 Values come in through four statements, each giving a value that is
 bound to a name, as `$reply = expect ...;` binds a match:
@@ -158,7 +158,7 @@ expect_tty_secret "password on " text($host) ": ";
   statement. A command can't be given settings of its own.
 - **Getting.** `$x = config name;` gives a setting's value now. Its
   value is a whole number or a number with a fraction, the typed values
-  of [xtce.md](xtce.md#typed-values), without needing any XTCE, or
+  of [xtce.md](xtce.html#typed-values), without needing any XTCE, or
   `none`, or, for the hosts, text as bytes.
 - **Settings that can't change** are the ones whose memory is allocated
   before the script runs, such as `read_size`, and the ones that
@@ -233,7 +233,7 @@ a line of any length in expect(1):
 - **With no maximum,** the line's storage starts small and grows as the
   line is read, so it is memory allocated while the script runs, as for
   a capture with `max unbounded` in
-  [captures.md](captures.md#captures-of-a-pattern-with-no-longest-match). Under
+  [captures.md](captures.html#captures-of-a-pattern-with-no-longest-match). Under
   `--mem-alloc=parsing-only`, a script that asks is refused before it
   runs, giving the line of the first ask, and the error suggests
   `--expect-tty-max`.

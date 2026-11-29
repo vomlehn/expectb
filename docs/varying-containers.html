@@ -236,7 +236,9 @@
 <body>
 <h1 id="design-xtce-containers-whose-size-varies">Design: XTCE
 containers whose size varies</h1>
-<p>Status: reviewed, not yet built. The questions review settled, each
+<p>Status: reviewed; goal 4, a packet that matches but doesn't decode,
+is built, for containers of fixed size, and the rest waits on
+tcs-dynxtce's <code>measure</code>. The questions review settled, each
 as recommended, are under <a href="#settled-in-review">Settled in
 review</a>.</p>
 <p>Today an XTCE container can be matched, as <code>${C}</code> in a
@@ -249,7 +251,7 @@ size of another. These can't be matched today; the error says which
 field makes the size vary.</p>
 <p>This design lets them be matched on streams and on datagrams.
 <code>match</code> over a value already read, which the <a
-href="xtce.md">XTCE design</a> lists as not yet built, was part of it,
+href="xtce.html">XTCE design</a> lists as not yet built, was part of it,
 and is left for later: see <a href="#left-for-later">Left for
 later</a>.</p>
 <h2 id="goals">Goals</h2>
@@ -259,7 +261,7 @@ and on a datagram, with <code>${C}</code> in a pattern,
 <code>$p: C = expect</code> and <code>try ${C}</code>, as a fixed-size
 one is matched now.</li>
 <li><strong>Memory fixed before the run,</strong> as <a
-href="allocation.md">allocation.md</a> needs: the most a container can
+href="allocation.html">allocation.md</a> needs: the most a container can
 hold is known when the script is parsed, from the XTCE, or is given with
 <code>max</code>.</li>
 <li><strong>The XTCE decides the size,</strong> not the script: the

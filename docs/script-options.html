@@ -179,11 +179,12 @@ they use the terminal, <code>expect_tty</code> and
 <code>expect_tty_secret</code>, as expect(1)'s <code>expect_tty</code>,
 with <code>--expect-tty-max</code>, and <code>send_user</code>
 <code>send_tty</code>.</p>
-<p>This builds on the <a href="captures.md">captures design</a>, which
-introduces names and values, and the <a href="conditions.md">conditions
-design</a>, which introduces functions. How these statements work, as a
-script writer needs to know it, will be described in the expectb(1) man
-page once they are implemented.</p>
+<p>This builds on the <a href="captures.html">captures design</a>, which
+introduces names and values, and the <a
+href="conditions.html">conditions design</a>, which introduces
+functions. How these statements work, as a script writer needs to know
+it, will be described in the expectb(1) man page once they are
+implemented.</p>
 <h2 id="goals">Goals</h2>
 <ol type="1">
 <li>Let a script take values that don't belong in it, such as a
@@ -207,7 +208,7 @@ statement.</li>
 or an unknown setting, is reported when the script is parsed, like a
 syntax error, so the script sends nothing.</li>
 <li>Keep the memory a script needs known before it runs, as <a
-href="allocation.md">allocation.md</a> requires.</li>
+href="allocation.html">allocation.md</a> requires.</li>
 </ol>
 <p>Values come in through four statements, each giving a value that is
 bound to a name, as <code>$reply = expect ...;</code> binds a match:</p>
@@ -397,7 +398,7 @@ given settings of its own.</p></li>
 <li><p><strong>Getting.</strong> <code>$x = config name;</code> gives a
 setting's value now. Its value is a whole number or a number with a
 fraction, the typed values of <a
-href="xtce.md#typed-values">xtce.md</a>, without needing any XTCE, or
+href="xtce.html#typed-values">xtce.md</a>, without needing any XTCE, or
 <code>none</code>, or, for the hosts, text as bytes.</p></li>
 <li><p><strong>Settings that can't change</strong> are the ones whose
 memory is allocated before the script runs, such as
@@ -475,7 +476,7 @@ any length in expect(1):</p>
 <li><strong>With no maximum,</strong> the line's storage starts small
 and grows as the line is read, so it is memory allocated while the
 script runs, as for a capture with <code>max unbounded</code> in <a
-href="captures.md#captures-of-a-pattern-with-no-longest-match">captures.md</a>.
+href="captures.html#captures-of-a-pattern-with-no-longest-match">captures.md</a>.
 Under <code>--mem-alloc=parsing-only</code>, a script that asks is
 refused before it runs, giving the line of the first ask, and the error
 suggests <code>--expect-tty-max</code>.</li>

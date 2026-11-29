@@ -22,12 +22,12 @@ It differs from expect(1) where its purpose does:
   the protocol requires, failing as soon as it doesn't.
 - **Bit-for-bit protocol definitions.** A script may use an XTCE
   document, which specifies each piece of a protocol bit for bit, and
-  build, match and read messages by name. See [xtce.md](xtce.md).
+  build, match and read messages by name. See [xtce.md](xtce.html).
 - **Bit error injection,** to see how an implementation copes with a
   noisy link, as below.
 - **Memory fixed before the run.** Everything a script needs is worked
   out when it is parsed and allocated before it runs. See
-  [allocation.md](allocation.md).
+  [allocation.md](allocation.html).
 
 ## How it is built
 
@@ -46,7 +46,7 @@ It differs from expect(1) where its purpose does:
   most memory each value and the matcher can need; then `Expectb` runs
   the commands on an I/O object, allocating nothing it didn't allocate
   at the start. Each language binding parses and runs scripts the same
-  way, through the same Rust code. See [bindings.md](bindings.md).
+  way, through the same Rust code. See [bindings.md](bindings.html).
 
 ## I/O objects
 
@@ -164,13 +164,13 @@ stream of errors again.
 
 ## The other design documents
 
-- [Matching](matching.md): grep-style patterns, matched by a streaming
+- [Matching](matching.html): grep-style patterns, matched by a streaming
   automaton whose memory is fixed when the script is parsed.
-- [Allocation](allocation.md): `--mem-alloc=parsing-only`, and
+- [Allocation](allocation.html): `--mem-alloc=parsing-only`, and
   allocating everything before the run.
-- [Typed variables and expressions](expressions.md).
-- [Captures and names](captures.md).
-- [Conditions and functions](conditions.md).
-- [Values from outside the script](script-options.md).
-- [XTCE types](xtce.md): bit-for-bit protocol definitions.
-- [Language bindings](bindings.md): Rust, C, C++ and Python.
+- [Typed variables and expressions](expressions.html).
+- [Captures and names](captures.html).
+- [Conditions and functions](conditions.html).
+- [Values from outside the script](script-options.html).
+- [XTCE types](xtce.html): bit-for-bit protocol definitions.
+- [Language bindings](bindings.html): Rust, C, C++ and Python.

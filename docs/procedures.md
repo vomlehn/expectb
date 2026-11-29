@@ -2,7 +2,7 @@
 
 Status: implemented, as expectb(1) describes, but for the builders for
 programs, `eb_fn` and `eb_return`, which wait for the statement
-builders of [bindings.md](bindings.md). The decisions made in review are
+builders of [bindings.md](bindings.html). The decisions made in review are
 under [Settled in review](#settled-in-review), and the ways the
 implementation differs from this design under
 [How it was built](#how-it-was-built).
@@ -11,8 +11,8 @@ An expect(1) script is Tcl, so it names a group of commands with `proc`
 and runs it from several places, and a procedure can itself `expect`
 and `send`. expectb has no way to do that: the functions a program gives
 compute a value, and can't run statements. This is item 3 of
-[parity.md](parity.md#what-could-come-next), and the first open question
-of [bindings.md](bindings.md#open-questions).
+[parity.md](parity.html#what-could-come-next), and the first open question
+of [bindings.md](bindings.html#open-questions).
 
 This design adds procedures written in the script, and a parser
 constraint, `--recursion`, which checks, when the script is parsed, that
@@ -27,7 +27,7 @@ no procedure calls itself, directly or through others.
    change, and a procedure is declared and called the way the rest of
    the language already reads.
 3. **Rust-like syntax,** where it doesn't fight the language as it is.
-4. **Memory fixed before the run,** as [allocation.md](allocation.md)
+4. **Memory fixed before the run,** as [allocation.md](allocation.html)
    needs: a script without recursion needs no stack of frames, and runs
    under `--mem-alloc=parsing-only`.
 5. **A check that no recursion is used,** on by default, which a
@@ -62,7 +62,7 @@ $line = call reply("OK");
 - **`fn` declares one,** as in Rust: `fn name(parameters) { ... }`, with
   `-> type` after the parameters when it returns a value. Tcl's `proc`
   was the other choice; `fn` follows the [Rust-like
-  syntax](expressions.md#goals) the language already uses for types and
+  syntax](expressions.html#goals) the language already uses for types and
   operators.
 - **The name is a bare word,** like a CRC a script declares with `crc`
   and like the program's functions, since it names a function, not a
@@ -84,7 +84,7 @@ $line = call reply("OK");
   has: `$count: u16be`, or `$data`, untyped. A typed parameter gives
   each argument its type, as `$x: T = ...;` does, and an XTCE parameter
   type checks it, as
-  [expressions.md](expressions.md#implementation) describes for names.
+  [expressions.md](expressions.html#implementation) describes for names.
   An untyped one takes the argument's value and type as they are, as an
   untyped assignment does.
 - **Arguments are values,** as a function's are: pieces joined, an
@@ -109,7 +109,7 @@ $line = call reply("OK");
   differs from expect(1), where `set timeout 5` in a procedure sets a
   local variable that only that procedure's `expect`s see; expectb keeps
   settings in `config`, out of the variable name space (see
-  [design.md](design.md)), so there is no local copy to set. To give
+  [design.md](design.html)), so there is no local copy to set. To give
   one `expect` its own timeout, which is what a local `timeout` is
   mostly for, use `within`.
 - **`expect_before` and `expect_after` in effect at the call** stay in
@@ -275,7 +275,7 @@ through others:
 
 ## Building procedures from a program
 
-The [bindings](bindings.md#the-model) build a script from statements.
+The [bindings](bindings.html#the-model) build a script from statements.
 Procedures add two builders: `eb_fn(name, parameters, body)`, which
 declares one in the list it is added to, at its top level, and
 `eb_return(value)`. A program calls one with `eb_call`, as it calls any

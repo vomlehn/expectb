@@ -182,7 +182,7 @@ a body can <code>return</code> to the script, which goes on after the
 <code>interact</code>. expectb has only <code>--interact</code>, which
 hands the I/O object over once the script has ended, with no patterns.
 This is item 1 of <a
-href="parity.md#what-could-come-next">parity.md</a>.</p>
+href="parity.html#what-could-come-next">parity.md</a>.</p>
 <h2 id="goals">Goals</h2>
 <ol type="1">
 <li><strong>Parity with expect(1)'s <code>interact</code>,</strong> as
@@ -196,7 +196,7 @@ and the script goes on after it.</li>
 resembles: the same clauses, names in parentheses and pattern language,
 so nothing new needs learning but which side a pattern watches.</li>
 <li><strong>Memory fixed before the run,</strong> as <a
-href="allocation.md">allocation.md</a> needs, so <code>interact</code>
+href="allocation.html">allocation.md</a> needs, so <code>interact</code>
 runs under the default <code>--mem-alloc=parsing-only</code>.</li>
 </ol>
 <h2 id="what-expect1-has">What expect(1) has</h2>
@@ -254,8 +254,8 @@ match</td>
 </tr>
 <tr>
 <td><code>-i</code>, <code>-u</code>, spawn ids</td>
-<td>none: one I/O object for a run, as <a href="parity.md">parity.md</a>
-says</td>
+<td>none: one I/O object for a run, as <a
+href="parity.html">parity.md</a> says</td>
 </tr>
 <tr>
 <td><code>null</code></td>
@@ -337,7 +337,7 @@ nothing after it.</li>
 <li><strong><code>break;</code> in a body ends the
 <code>interact</code>,</strong> and the script goes on after it.
 expect(1) uses <code>return</code>, but in expectb <code>return</code>
-leaves a procedure, as <a href="procedures.md">procedures.md</a>
+leaves a procedure, as <a href="procedures.html">procedures.md</a>
 describes, and <code>interact</code> is, like <code>loop</code>, a
 command that repeats until left, which <code>break</code> leaves.
 <code>return</code> in a body of an <code>interact</code> inside a
@@ -393,7 +393,7 @@ under <code>--mem-alloc=parsing-only</code>:</p>
 <li><strong>The patterns are compiled with the script,</strong> one
 program for the <code>input</code> clauses and one for the
 <code>output</code> clauses, and their matchers' thread lists are made
-with the others', as the <a href="matching.md">matching design</a> has
+with the others', as the <a href="matching.html">matching design</a> has
 them.</li>
 <li><strong>What is held back</strong> of what is typed is at most the
 longest match of an <code>input</code> pattern, which must therefore

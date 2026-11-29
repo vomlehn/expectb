@@ -11,7 +11,7 @@ and on what the program sends, run bodies of commands, and a body can
 `return` to the script, which goes on after the `interact`. expectb has
 only `--interact`, which hands the I/O object over once the script has
 ended, with no patterns. This is item 1 of
-[parity.md](parity.md#what-could-come-next).
+[parity.md](parity.html#what-could-come-next).
 
 ## Goals
 
@@ -24,7 +24,7 @@ ended, with no patterns. This is item 1 of
 3. **Read like `match`,** the command it resembles: the same clauses,
    names in parentheses and pattern language, so nothing new needs
    learning but which side a pattern watches.
-4. **Memory fixed before the run,** as [allocation.md](allocation.md)
+4. **Memory fixed before the run,** as [allocation.md](allocation.html)
    needs, so `interact` runs under the default
    `--mem-alloc=parsing-only`.
 
@@ -42,7 +42,7 @@ ended, with no patterns. This is item 1 of
 | `-nobuffer`, passing on what is typed while it may still match | left out: it defeats matching what is typed |
 | `-reset`, the terminal's own mode while a body runs | always: see [The terminal](#the-terminal) |
 | `-indices`, `interact_out` | the clause's name, as `try` binds one |
-| `-i`, `-u`, spawn ids | none: one I/O object for a run, as [parity.md](parity.md) says |
+| `-i`, `-u`, spawn ids | none: one I/O object for a run, as [parity.md](parity.html) says |
 | `null` | `input($k) 0x[00] { ... }` |
 | `interp` | none: there is no Tcl interpreter to hand over to |
 
@@ -110,7 +110,7 @@ interact within (60) {
 
 - **`break;` in a body ends the `interact`,** and the script goes on
   after it. expect(1) uses `return`, but in expectb `return` leaves a
-  procedure, as [procedures.md](procedures.md) describes, and `interact`
+  procedure, as [procedures.md](procedures.html) describes, and `interact`
   is, like `loop`, a command that repeats until left, which `break`
   leaves. `return` in a body of an `interact` inside a procedure leaves
   the procedure, and the `interact` with it.
@@ -159,7 +159,7 @@ Everything is made before the run, so `interact` runs under
 - **The patterns are compiled with the script,** one program for the
   `input` clauses and one for the `output` clauses, and their matchers'
   thread lists are made with the others', as the
-  [matching design](matching.md) has them.
+  [matching design](matching.html) has them.
 - **What is held back** of what is typed is at most the longest match of
   an `input` pattern, which must therefore have one: an `input` pattern
   with no longest match, such as `"a" .*`, is a syntax error, as holding

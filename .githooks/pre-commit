@@ -11,7 +11,7 @@
 
 docs_md='design|matching|allocation|bindings|expressions|xtce|captures'
 docs_md="$docs_md|conditions|script-options|parity|procedures|interact|varying-containers"
-docs_inputs="^(README\\.md|docs/(lalrpop2bnf\\.py|Makefile|($docs_md)\\.md)"
+docs_inputs="^(README\\.md|test/README\\.md|docs/(lalrpop2bnf\\.py|Makefile|($docs_md)\\.md)"
 docs_inputs="$docs_inputs|expectb-cmd|libexpectb)\$"
 
 git diff --cached --name-only | grep -Eq "$docs_inputs" || exit 0
@@ -22,7 +22,9 @@ make -s -C docs all || {
 }
 
 status=0
-for page in expectb-cmd/docs/expectb.1 libexpectb/docs/libexpectb.3; do
+for page in expectb-cmd/docs/expectb.1 libexpectb/docs/libexpectb.3 \
+	expectb-cmd/README.md libexpectb/README.md libexpectb/xtce/README.md \
+	libexpectb/python/README.md; do
 	repo=${page%%/*}
 	# git sets these for the repository being committed to; the
 	# submodule has its own
@@ -35,8 +37,10 @@ for page in expectb-cmd/docs/expectb.1 libexpectb/docs/libexpectb.3; do
 done
 [ $status -eq 0 ] || exit $status
 
-git add README.html docs/expectb.1.html docs/libexpectb.3.html \
+git add README.html test/README.html docs/expectb.1.html docs/libexpectb.3.html \
 	docs/design.html docs/matching.html docs/allocation.html docs/bindings.html \
 	docs/expressions.html docs/xtce.html docs/captures.html \
 	docs/conditions.html docs/script-options.html docs/parity.html \
-	docs/procedures.html docs/interact.html docs/varying-containers.html
+	docs/procedures.html docs/interact.html docs/varying-containers.html \
+	docs/packages/libexpectb.html docs/packages/libexpectb-xtce.html \
+	docs/packages/expectb.html docs/packages/expectb-python.html

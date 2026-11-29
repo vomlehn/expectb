@@ -39,7 +39,7 @@ A script is a tree of statements, built by the program and then run:
 - **A list of statements** is what `eb_parse` returns, what a body
   holds, and what is run. Lists join, in order.
 - **The program's code is functions,** in the table of functions that
-  [conditions.md](conditions.md#where-functions-come-from) describes,
+  [conditions.md](conditions.html#where-functions-come-from) describes,
   given when the script is run. The script calls them with `call f(...);`
   or `$x = call f(...);`, which can go anywhere a statement can go,
   including inside a `try` or a `loop`. There are no callbacks besides.
@@ -182,7 +182,7 @@ let script = login.clone() + work + eb_send(r#""logout\n""#) + login + more;
 ### Inside a function
 
 A function is given its context, its arguments and storage for its
-result, as [conditions.md](conditions.md#where-functions-come-from)
+result, as [conditions.md](conditions.html#where-functions-come-from)
 says:
 
 | Given | What it is |
@@ -577,7 +577,7 @@ Still to come: the builders, such as `eb_send` and `eb_match`.
    script. The expect(1)-like way to name a group of statements and run
    it from several places would be procedures written in the script
    itself. Are they wanted? (Answered: yes. Scripts have them, `fn` and
-   `return`, as [procedures.md](procedures.md) describes; the builders
+   `return`, as [procedures.md](procedures.html) describes; the builders
    `eb_fn` and `eb_return` wait for the statement builders here.)
 2. **Event loops.** A run blocks until the script ends. Fitting a run
    into Rust `async`, Python `asyncio` or a C `poll` loop would need a

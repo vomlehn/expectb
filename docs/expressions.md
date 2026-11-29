@@ -7,8 +7,8 @@ This design adds numbers with types, Rust-like operators, arrays and
 indexing to expectb scripts, so that a script can compute a sequence
 number, a length or a checksum field rather than only send and expect
 bytes. It is written to be compatible with the XTCE work in
-[xtce.md](xtce.md), which will supply most real types, and with the
-rule in [allocation.md](allocation.md) that every value's size is known
+[xtce.md](xtce.html), which will supply most real types, and with the
+rule in [allocation.md](allocation.html) that every value's size is known
 before a script runs.
 
 ## Goals
@@ -60,7 +60,7 @@ $c = $temp as i32;                # a conversion, giving an i32
   script that doesn't use XTCE still has numbers.
 - **XTCE types** come from the XTCE document the script is run with, and
   carry what XTCE says: size, encoding, byte order and range.
-  Calibrators aren't needed: see [xtce.md](xtce.md#no-calibrators).
+  Calibrators aren't needed: see [xtce.md](xtce.html#no-calibrators).
 - **An assignment with a type binds the name anew,** as Rust's
   `let x: T` shadows an earlier `x`, but only in a block inside the one
   where the name is bound: binding it twice in one block is an error, as
@@ -218,7 +218,7 @@ computing it first: `$want = $n as u16be; expect $want;`.
 Every built-in type has a fixed size, an XTCE type's size is known from
 its encoding or bounded by its length field, and every array has a
 fixed length, so each name's room is known when the script is parsed,
-as [allocation.md](allocation.md) needs. Expressions are worked out
+as [allocation.md](allocation.html) needs. Expressions are worked out
 into room made before the run: a value too big for its type is an
 overflow error, never a bigger buffer.
 
@@ -259,7 +259,7 @@ with these differences and gaps:
   `space_system`, so that `$x as /SC/T / 2` still divides; a relative
   path with a `/` in it, as `as Tlm/TempType`, would be read as
   division. Aggregate types aren't values a name can hold, and
-  calibrated types are refused. See [xtce.md](xtce.md#implementation)
+  calibrated types are refused. See [xtce.md](xtce.html#implementation)
   for containers, `${...}` and `.field`.
 - **Arrays are of numbers only,** one dimension; an array of arrays is
   an error for now.

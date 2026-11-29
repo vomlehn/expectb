@@ -3,8 +3,8 @@
 Status: implemented, as expectb(1) describes, apart from the details
 expectb(1) notes where the implementation differs.
 
-This builds on the designs for [matching](matching.md) and for
-[captures and names](captures.md). How conditions and functions work, as
+This builds on the designs for [matching](matching.html) and for
+[captures and names](captures.html). How conditions and functions work, as
 a script writer needs to know it, will be described in the expectb(1)
 man page once they are implemented.
 
@@ -58,7 +58,7 @@ if $reply == timeout {
 - **The kind of a value is tested with its word.** An assigned
   `expect` or `match` gives a value of kind `nomatch`, `timeout` or
   `eof` when nothing matched (see
-  [captures.md](captures.md#the-value-of-an-expect-or-a-match)), so
+  [captures.md](captures.html#the-value-of-an-expect-or-a-match)), so
   `if $reply == nomatch { ... }` asks whether nothing matched, and
   `== timeout` and `== eof` ask why the input stopped. Such a value
   equals only its own word, whatever its bytes, and is never equal to
@@ -132,7 +132,7 @@ call log_event("login");       # a call whose result isn't needed
 - **Memory.** A function's result has a size known when the script is
   parsed, so its storage is allocated with everything else, and
   computing it allocates nothing. That fits
-  [allocation.md](allocation.md).
+  [allocation.md](allocation.html).
 
 The cost is a line: a CRC can't be written in the middle of the `send`
 that sends it, but is computed into a name first. In return, a value is
@@ -171,7 +171,7 @@ let mut eb = Expectb::new(read_size, max_retries, timeout, verbose, io,
   as a key, a counter or a connection to something else in the program:
   a `Box<dyn FnMut(&Context, &[Arg], &mut [u8]) -> Result<usize,
   FunctionError> + 'a>`. `'a` is the lifetime of what it borrows, as for
-  callbacks in [bindings.md](bindings.md); a closure that owns its state
+  callbacks in [bindings.md](bindings.html); a closure that owns its state
   is `'static`. A script runs on one thread, so the closure needn't be
   `Send`.
 - **It writes its result into the buffer it is given,** which is as long
@@ -216,7 +216,7 @@ this table.
 ### Printing a value as text
 
 For now a value prints as hex bytes, as `0x[61 6c 69 63 65]`, as
-[captures.md](captures.md#printing) describes. That is right for binary
+[captures.md](captures.html#printing) describes. That is right for binary
 data, but a user name, a host name or an HTTP header is text, and should
 print as text. `text()` says to print a value that way:
 
@@ -229,7 +229,7 @@ eprintln "got: " text($status);       # got: HTTP/1.1 404 Not Found
 - **It only says how to print.** `text($x)` is allowed only among the
   things printed by `print`, `println`, `eprint` and `eprintln`, and in
   the prompts of `expect_tty` and `expect_tty_secret` (see
-  [script-options.md](script-options.md#asking-the-user)). Anywhere
+  [script-options.md](script-options.html#asking-the-user)). Anywhere
   else, such as in `send`, a pattern, a condition or an assignment, it
   is a parse error. Those places already use a value's bytes exactly as
   they are, so `text()` would mean nothing there. It isn't a function:
@@ -286,7 +286,7 @@ This is expect(1)'s `$expect_out(buffer)` in its `eof` pattern.
 The host the script is talking to, which expect(1) scripts keep in a
 variable such as `$host`, is one of the values `config` gives, as
 `$host = config peer_host;`: see
-[script-options.md](script-options.md#config).
+[script-options.md](script-options.html#config).
 
 ### Numbers
 
@@ -463,7 +463,7 @@ Each distinct set of parameters gets a 256-entry table, made when the
 script is parsed. A CRC is then a table lookup per byte, with no
 allocation while the script runs. A table is 256 entries of up to
 16 bytes, 4K at most, and is counted against `--max-match-memory`, or its
-successor once [allocation.md](allocation.md) settles how memory is
+successor once [allocation.md](allocation.html) settles how memory is
 reported.
 
 ## XTCE
@@ -472,12 +472,12 @@ reported.
   CRC field can be computed by the same code when `pack` fills it in and
   when `unpack` checks it. `match $value { ... }` would apply that check
   before a try wins, as the
-  [XTCE notes](matching.md#two-levels-recognising-bytes-then-decoding-them)
+  [XTCE notes](matching.html#two-levels-recognising-bytes-then-decoding-them)
   propose.
 - **Comparisons.** `==` and `!=` compare raw bytes, which is what XTCE
   treats as primary. Comparing decoded or calibrated values, and
   ordering them with `<` and `>`, comes with XTCE's typed parameters,
-  in [xtce.md](xtce.md#comparing).
+  in [xtce.md](xtce.html#comparing).
 - **Strings.** `text()` takes bytes as UTF-8, which is what expectb's
   text strings already are. XTCE string parameters carry their own
   encoding, such as UTF-16, so printing a decoded XTCE string will

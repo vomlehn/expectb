@@ -1,6 +1,8 @@
 # Design: XTCE containers whose size varies
 
-Status: reviewed, not yet built. The questions review settled, each as
+Status: reviewed; goal 4, a packet that matches but doesn't decode,
+is built, for containers of fixed size, and the rest waits on
+tcs-dynxtce's `measure`. The questions review settled, each as
 recommended, are under [Settled in review](#settled-in-review).
 
 Today an XTCE container can be matched, as `${C}` in a pattern or as
@@ -12,7 +14,7 @@ a field such as a note's length may give the size of another. These
 can't be matched today; the error says which field makes the size vary.
 
 This design lets them be matched on streams and on datagrams. `match`
-over a value already read, which the [XTCE design](xtce.md) lists as not
+over a value already read, which the [XTCE design](xtce.html) lists as not
 yet built, was part of it, and is left for later: see
 [Left for later](#left-for-later).
 
@@ -21,7 +23,7 @@ yet built, was part of it, and is left for later: see
 1. **Match a container whose size varies,** on a stream and on a
    datagram, with `${C}` in a pattern, `$p: C = expect` and `try ${C}`,
    as a fixed-size one is matched now.
-2. **Memory fixed before the run,** as [allocation.md](allocation.md)
+2. **Memory fixed before the run,** as [allocation.md](allocation.html)
    needs: the most a container can hold is known when the script is
    parsed, from the XTCE, or is given with `max`.
 3. **The XTCE decides the size,** not the script: the script names the

@@ -131,7 +131,7 @@ characters need care:
 - Inside a hex string, `lo-hi` is a new form beside `hh` and `hh:mm`.
   The form `lo-hi:mm` is not allowed.
 - `$` followed directly by a letter, a digit, `_` or `{` starts a name,
-  as in [captures.md](captures.md#names). Any other `$` in a pattern is
+  as in [captures.md](captures.html#names). Any other `$` in a pattern is
   the end anchor, so `"#" " " $;` ends with the anchor, and `$prompt` is
   a name. Inside a text string, `$` is just a character, as now.
 
@@ -226,7 +226,7 @@ wins. expectb does the same while matching as the bytes arrive:
   before.
 - **If no horn recorded a match,** the command gives `nomatch`,
   `timeout` or `eof` (see
-  [captures.md](captures.md#the-value-of-an-expect-or-a-match)), and
+  [captures.md](captures.html#the-value-of-an-expect-or-a-match)), and
   `otherwise` runs if there is one.
 
 `expect` is the same with one horn. If that horn records no match,
@@ -487,7 +487,7 @@ datagram simply follow those of the one before.
 
 Describing data structures with XTCE will need *captures*: matched
 bytes saved under a name, to be printed, sent back or decoded later.
-Their design is in [captures.md](captures.md). A capture is always the
+Their design is in [captures.md](captures.html). A capture is always the
 whole match of an `expect`, bound with `$name =`, or of a `try`, bound
 with `try($name)`, and there
 are no capture groups, so patterns add no structure of their own: XTCE

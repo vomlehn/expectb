@@ -110,9 +110,9 @@ taken for ones.
 - **No capture groups.** A capture is the whole match. Structure inside
   a message comes from XTCE.
 - **Settings in `config`,** out of the variable name space; see
-  [design.md](design.md).
+  [design.md](design.html).
 - **Memory fixed before the run,** so `match_max` is a limit known when
-  the script is parsed. See [allocation.md](allocation.md).
+  the script is parsed. See [allocation.md](allocation.html).
 - **The program is started before the run,** not by `spawn`. The `pipe`
   I/O type starts one with no terminal; `run-on-pty program -- expectb
   ... fd 3` starts one on a pseudo-terminal, as its controlling
@@ -163,10 +163,10 @@ command's `max`, with nothing matched, cuts it short, as `timeout` and
 drops the oldest bytes and goes on when there is no `full_buffer`, it is
 always on: `max unbounded` scans without limit. Then procedures in
 scripts, `fn` and `return`, with recursion an error unless
-`--recursion` allows it; see [procedures.md](procedures.md). Then
+`--recursion` allows it; see [procedures.md](procedures.html). Then
 `interact` inside a script, with clauses on what the person types and
 what the I/O object sends, left with `break`; see
-[interact.md](interact.md). `spawn` is no longer a candidate: starting
+[interact.md](interact.html). `spawn` is no longer a candidate: starting
 the program before the run, with `pipe` or `run-on-pty`, covers it, as
 [Deliberate differences](#deliberate-differences) says. Nor are
 `trap`, `parity`, `catch`, files and `regexp` on values, which were

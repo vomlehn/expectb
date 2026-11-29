@@ -172,7 +172,7 @@
 <h1 id="design-captures-and-names">Design: captures and names</h1>
 <p>Status: implemented, as expectb(1) describes, apart from the details
 expectb(1) notes where the implementation differs.</p>
-<p>This builds on the <a href="matching.md">matching design</a>. How
+<p>This builds on the <a href="matching.html">matching design</a>. How
 names and captures work, as a script writer needs to know it, will be
 described in the expectb(1) man page once they are implemented.</p>
 <h2 id="goals">Goals</h2>
@@ -229,7 +229,7 @@ array.</p>
 <p>A <code>$</code> that isn't followed by a letter, a digit,
 <code>_</code> or <code>{</code> isn't a name. In a pattern it is the
 end anchor of the <a
-href="matching.md#the-end-of-what-has-arrived">matching design</a>, as
+href="matching.html#the-end-of-what-has-arrived">matching design</a>, as
 in <code>"#" " " $</code>, and anywhere else it is a syntax error.</p>
 <p>The sigil means a name can never be confused with a keyword, so
 <code>$send</code> and <code>$loop</code> are ordinary names. It also
@@ -240,7 +240,7 @@ names are always bare names, so the two can't be confused, and a script
 name can never hide an XTCE parameter. Hierarchy comes from XTCE, which
 is the only source of it, so script names don't need any. How XTCE names
 are resolved, relative ones included, is in the <a
-href="xtce.md#names">XTCE design</a>.</p>
+href="xtce.html#names">XTCE design</a>.</p>
 <p>Text strings never interpolate names: in <code>"$x"</code>, the
 <code>$</code> is just a character. There is no need to interpolate,
 because values and strings written next to each other are joined, as in
@@ -275,7 +275,7 @@ the bytes the try matched, if that try wins.</li>
 </ul>
 <p>A capture holds the bytes the pattern <em>matched</em>, not the bytes
 the command <em>consumed</em>. The command may consume more, under the
-rule in <a href="matching.md#what-is-consumed">What is consumed</a>.
+rule in <a href="matching.html#what-is-consumed">What is consumed</a>.
 With <code>"ab" ( "cd" )?</code> given <code>abcx</code>, the capture is
 <code>ab</code>, even though the <code>c</code> is consumed too.</p>
 <h2 id="scope-and-lifetime">Scope and lifetime</h2>
@@ -383,10 +383,11 @@ A timeout or end of input gives <code>timeout</code> or
 <code>eof</code>, and doesn't run <code>otherwise</code>.</li>
 <li><strong>The bytes of <code>nomatch</code> are the bytes
 consumed.</strong> The byte that made the last pattern fail is not
-consumed, under the rule in <a href="matching.md#what-is-consumed">What
-is consumed</a>, so it is left for the next command and isn't part of
-the value. If the very first byte fails, the bytes are empty, but the
-kind is still <code>nomatch</code>.</li>
+consumed, under the rule in <a
+href="matching.html#what-is-consumed">What is consumed</a>, so it is
+left for the next command and isn't part of the value. If the very first
+byte fails, the bytes are empty, but the kind is still
+<code>nomatch</code>.</li>
 <li><strong>A pattern that can match nothing is allowed.</strong> The
 kind says what happened, so an empty match, from <code>"a"?</code> for
 example, is a match of kind bytes, and isn't confused with anything
@@ -421,7 +422,7 @@ that go with <code>$x</code>, as a value of kind bytes, so they can be
 sent, printed or compared like any other. For a value that is already of
 kind bytes, it is the value itself. It is described with the other
 functions in <a
-href="conditions.md#the-bytes-that-came">conditions.md</a>.</li>
+href="conditions.html#the-bytes-that-came">conditions.md</a>.</li>
 <li><strong>They aren't bytes.</strong> Using a value of kind
 <code>nomatch</code>, <code>timeout</code> or <code>eof</code> where
 bytes are needed, as in <code>send $x;</code>, as an atom in a pattern,
@@ -571,7 +572,7 @@ script syntax and in expectb's error messages;</li>
 </ul>
 <p>To print a value that is text as text, use <code>text()</code>,
 described in <a
-href="conditions.md#printing-a-value-as-text">conditions.md</a>.</p>
+href="conditions.html#printing-a-value-as-text">conditions.md</a>.</p>
 <pre><code>println &quot;status &quot; $status;    # prints: status 0x[12 34 56]</code></pre>
 <p>Much richer formatting is planned, probably in the style of either
 Rust's <code>print!()</code> or C's <code>printf()</code>, but not both.
@@ -692,7 +693,7 @@ it, so nothing is shared between commands.</p>
 <p>How captured bytes are decoded into XTCE parameters, with
 <code>pack</code>, <code>unpack</code> and <code>match</code> over a
 value, is in the <a
-href="matching.md#two-levels-recognising-bytes-then-decoding-them">XTCE
+href="matching.html#two-levels-recognising-bytes-then-decoding-them">XTCE
 notes of the matching design</a>.</p>
 <ul>
 <li><strong>Names.</strong> XTCE parameters are named by their own paths

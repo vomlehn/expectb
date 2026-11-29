@@ -238,10 +238,10 @@
 functions</h1>
 <p>Status: implemented, as expectb(1) describes, apart from the details
 expectb(1) notes where the implementation differs.</p>
-<p>This builds on the designs for <a href="matching.md">matching</a> and
-for <a href="captures.md">captures and names</a>. How conditions and
-functions work, as a script writer needs to know it, will be described
-in the expectb(1) man page once they are implemented.</p>
+<p>This builds on the designs for <a href="matching.html">matching</a>
+and for <a href="captures.html">captures and names</a>. How conditions
+and functions work, as a script writer needs to know it, will be
+described in the expectb(1) man page once they are implemented.</p>
 <h2 id="goals">Goals</h2>
 <ol type="1">
 <li>Let a script act on what it received after an <code>expect</code> or
@@ -292,7 +292,7 @@ two apart means "equal" always means equal.</li>
 assigned <code>expect</code> or <code>match</code> gives a value of kind
 <code>nomatch</code>, <code>timeout</code> or <code>eof</code> when
 nothing matched (see <a
-href="captures.md#the-value-of-an-expect-or-a-match">captures.md</a>),
+href="captures.html#the-value-of-an-expect-or-a-match">captures.md</a>),
 so <code>if $reply == nomatch { ... }</code> asks whether nothing
 matched, and <code>== timeout</code> and <code>== eof</code> ask why the
 input stopped. Such a value equals only its own word, whatever its
@@ -372,7 +372,7 @@ message and the line.</li>
 <li><strong>Memory.</strong> A function's result has a size known when
 the script is parsed, so its storage is allocated with everything else,
 and computing it allocates nothing. That fits <a
-href="allocation.md">allocation.md</a>.</li>
+href="allocation.html">allocation.md</a>.</li>
 </ul>
 <p>The cost is a line: a CRC can't be written in the middle of the
 <code>send</code> that sends it, but is computed into a name first. In
@@ -408,8 +408,8 @@ its own, such as a key, a counter or a connection to something else in
 the program: a
 <code>Box&lt;dyn FnMut(&amp;Context, &amp;[Arg], &amp;mut [u8]) -&gt; Result&lt;usize, FunctionError&gt; + 'a&gt;</code>.
 <code>'a</code> is the lifetime of what it borrows, as for callbacks in
-<a href="bindings.md">bindings.md</a>; a closure that owns its state is
-<code>'static</code>. A script runs on one thread, so the closure
+<a href="bindings.html">bindings.md</a>; a closure that owns its state
+is <code>'static</code>. A script runs on one thread, so the closure
 needn't be <code>Send</code>.</li>
 <li><strong>It writes its result into the buffer it is given,</strong>
 which is as long as the entry's longest result, and returns how many
@@ -456,9 +456,9 @@ table.</p>
 <h3 id="printing-a-value-as-text">Printing a value as text</h3>
 <p>For now a value prints as hex bytes, as
 <code>0x[61 6c 69 63 65]</code>, as <a
-href="captures.md#printing">captures.md</a> describes. That is right for
-binary data, but a user name, a host name or an HTTP header is text, and
-should print as text. <code>text()</code> says to print a value that
+href="captures.html#printing">captures.md</a> describes. That is right
+for binary data, but a user name, a host name or an HTTP header is text,
+and should print as text. <code>text()</code> says to print a value that
 way:</p>
 <pre><code>println &quot;logged in as &quot; text($user);  # logged in as alice
 $status = expect &quot;HTTP/1.1 &quot; .{3} .{0,64}? 0x[0d 0a];
@@ -469,7 +469,7 @@ allowed only among the things printed by <code>print</code>,
 <code>println</code>, <code>eprint</code> and <code>eprintln</code>, and
 in the prompts of <code>expect_tty</code> and
 <code>expect_tty_secret</code> (see <a
-href="script-options.md#asking-the-user">script-options.md</a>).
+href="script-options.html#asking-the-user">script-options.md</a>).
 Anywhere else, such as in <code>send</code>, a pattern, a condition or
 an assignment, it is a parse error. Those places already use a value's
 bytes exactly as they are, so <code>text()</code> would mean nothing
@@ -526,7 +526,7 @@ more.</li>
 <p>The host the script is talking to, which expect(1) scripts keep in a
 variable such as <code>$host</code>, is one of the values
 <code>config</code> gives, as <code>$host = config peer_host;</code>:
-see <a href="script-options.md#config">script-options.md</a>.</p>
+see <a href="script-options.html#config">script-options.md</a>.</p>
 <h3 id="numbers">Numbers</h3>
 <p>CRC declarations are the only place numbers appear outside
 <code>sleep</code>:</p>
@@ -861,7 +861,7 @@ script is parsed. A CRC is then a table lookup per byte, with no
 allocation while the script runs. A table is 256 entries of up to 16
 bytes, 4K at most, and is counted against
 <code>--max-match-memory</code>, or its successor once <a
-href="allocation.md">allocation.md</a> settles how memory is
+href="allocation.html">allocation.md</a> settles how memory is
 reported.</p>
 <h2 id="xtce">XTCE</h2>
 <ul>
@@ -870,13 +870,13 @@ so an XTCE CRC field can be computed by the same code when
 <code>pack</code> fills it in and when <code>unpack</code> checks it.
 <code>match $value { ... }</code> would apply that check before a try
 wins, as the <a
-href="matching.md#two-levels-recognising-bytes-then-decoding-them">XTCE
+href="matching.html#two-levels-recognising-bytes-then-decoding-them">XTCE
 notes</a> propose.</li>
 <li><strong>Comparisons.</strong> <code>==</code> and <code>!=</code>
 compare raw bytes, which is what XTCE treats as primary. Comparing
 decoded or calibrated values, and ordering them with <code>&lt;</code>
 and <code>&gt;</code>, comes with XTCE's typed parameters, in <a
-href="xtce.md#comparing">xtce.md</a>.</li>
+href="xtce.html#comparing">xtce.md</a>.</li>
 <li><strong>Strings.</strong> <code>text()</code> takes bytes as UTF-8,
 which is what expectb's text strings already are. XTCE string parameters
 carry their own encoding, such as UTF-16, so printing a decoded XTCE

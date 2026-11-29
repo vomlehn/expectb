@@ -177,9 +177,9 @@ href="#implementation">Implementation</a>.</p>
 indexing to expectb scripts, so that a script can compute a sequence
 number, a length or a checksum field rather than only send and expect
 bytes. It is written to be compatible with the XTCE work in <a
-href="xtce.md">xtce.md</a>, which will supply most real types, and with
-the rule in <a href="allocation.md">allocation.md</a> that every value's
-size is known before a script runs.</p>
+href="xtce.html">xtce.md</a>, which will supply most real types, and
+with the rule in <a href="allocation.html">allocation.md</a> that every
+value's size is known before a script runs.</p>
 <h2 id="goals">Goals</h2>
 <ol type="1">
 <li><strong>Simple things stay simple.</strong> A script that doesn't
@@ -233,7 +233,7 @@ doesn't use XTCE still has numbers.</li>
 <li><strong>XTCE types</strong> come from the XTCE document the script
 is run with, and carry what XTCE says: size, encoding, byte order and
 range. Calibrators aren't needed: see <a
-href="xtce.md#no-calibrators">xtce.md</a>.</li>
+href="xtce.html#no-calibrators">xtce.md</a>.</li>
 <li><strong>An assignment with a type binds the name anew,</strong> as
 Rust's <code>let x: T</code> shadows an earlier <code>x</code>, but only
 in a block inside the one where the name is bound: binding it twice in
@@ -474,9 +474,9 @@ means computing it first:
 <p>Every built-in type has a fixed size, an XTCE type's size is known
 from its encoding or bounded by its length field, and every array has a
 fixed length, so each name's room is known when the script is parsed, as
-<a href="allocation.md">allocation.md</a> needs. Expressions are worked
-out into room made before the run: a value too big for its type is an
-overflow error, never a bigger buffer.</p>
+<a href="allocation.html">allocation.md</a> needs. Expressions are
+worked out into room made before the run: a value too big for its type
+is an overflow error, never a bigger buffer.</p>
 <h2 id="grammar-sketch">Grammar sketch</h2>
 <pre><code>assignment ::= name [ &quot;:&quot; type ] assign-op source &quot;;&quot;
 assign-op  ::= &quot;=&quot; | &quot;+=&quot; | &quot;-=&quot; | &quot;*=&quot; | &quot;/=&quot; | &quot;%=&quot; | &quot;&amp;=&quot; | &quot;|=&quot;
@@ -510,7 +510,7 @@ reads as one token, or is a single name, relative to the enclosing
 divides; a relative path with a <code>/</code> in it, as
 <code>as Tlm/TempType</code>, would be read as division. Aggregate types
 aren't values a name can hold, and calibrated types are refused. See <a
-href="xtce.md#implementation">xtce.md</a> for containers,
+href="xtce.html#implementation">xtce.md</a> for containers,
 <code>${...}</code> and <code>.field</code>.</li>
 <li><strong>Arrays are of numbers only,</strong> one dimension; an array
 of arrays is an error for now.</li>

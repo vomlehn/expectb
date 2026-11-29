@@ -216,13 +216,14 @@
       is then checked: a command that allocates anyway, through a bug, stops the
       script with an error naming it and its line. Handling an error may
       allocate, as for a message saying what went wrong, and isn't counted,
-      though nothing in <code class="Nm">expectb</code> does so but the XTCE
-      codec: a packet that matches a container's pattern but doesn't decode,
-      such as one whose CRC is wrong, is <code class="Cm">nomatch</code> and the
-      run goes on. <code class="Fl">-v</code> reports what handling errors
-      allocated apart from the rest. What the <code class="Fl">-v</code> and
-      <code class="Fl">-d</code> traces allocate isn't counted. With
-      <code class="Fl">-n</code>, the commands are checked without running them.
+      though nothing in <code class="Nm">expectb</code> does: a packet that
+      matches a container's pattern but doesn't decode, such as one whose CRC is
+      wrong, is <code class="Cm">nomatch</code> and the run goes on, with
+      nothing allocated. If something handling an error does allocate,
+      <code class="Fl">-v</code> reports it apart from the rest. What the
+      <code class="Fl">-v</code> and <code class="Fl">-d</code> traces allocate
+      isn't counted. With <code class="Fl">-n</code>, the commands are checked
+      without running them.
     <p class="Pp">The <code class="Cm">file</code>,
         <code class="Cm">fifo</code>, <code class="Cm">pipe</code>,
         <code class="Cm">fd</code>, <code class="Cm">stdio</code>,
@@ -1726,11 +1727,17 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       <code class="Li">try($p)
       ${</code><var class="Ar">container</var><code class="Li">}</code>, or with
       &#x2018;<code class="Li">^</code>&#x2019; before it, the name has the
-      container's type, and is <code class="Cm">nomatch</code> with its bytes if
-      they match the pattern but don't decode, as when a CRC is wrong. Like any
-      pattern, it searches what came, unless it starts with
-      &#x2018;<code class="Li">^</code>&#x2019;: when packets come one after
-      another on a stream, write <code class="Li">^
+      container's type. Bytes that match the pattern but don't decode, as when a
+      CRC is wrong, aren't the container: in a <code class="Ic">match</code>,
+      the <code class="Ic">try</code> doesn't run, the bytes are taken, and
+      <code class="Ic">otherwise</code> runs with them, as
+      <code class="Cm">nomatch</code>; an assigned <code class="Ic">match</code>
+      or <code class="Ic">expect</code> of the container is
+      <code class="Cm">nomatch</code> with them, and a bare
+      <code class="Ic">expect</code> of it fails, as for any pattern that
+      doesn't match. Like any pattern, it searches what came, unless it starts
+      with &#x2018;<code class="Li">^</code>&#x2019;: when packets come one
+      after another on a stream, write <code class="Li">^
       ${</code><var class="Ar">container</var><code class="Li">}</code>, so that
       each is matched where the last ended; otherwise a
       <code class="Ic">match</code> whose first <code class="Ic">try</code>

@@ -726,13 +726,13 @@ refused, so a codec that starts allocating on its success path is still
 caught. libexpectb-xtce wraps each decode in it.</li>
 <li><strong><code>-v</code> reports it apart:</strong> "... while it
 ran, and 3 bytes in 1 allocation handling errors; ...".</li>
-<li><strong>tcs-dynxtce is asked to allocate nothing either:</strong>
-today a failed decode copies the field's name into its error; carrying
-the field's id instead, with the name looked up in the mission when the
-error is shown, would make the failed path allocation-free.
-libexpectb-xtce turns the codec's error into an <code>XtceError</code>
-in one function, <code>codec_error()</code>, which will look the name up
-then, so that the field is still named.</li>
+<li><strong>tcs-dynxtce allocates nothing either:</strong> a failed
+decode's error holds the field's number, not a copy of its name, and
+<code>codec_error()</code> in libexpectb-xtce looks the name up in the
+mission, borrowed, when it makes the <code>XtceError</code>, so the
+field is still named and a bad packet allocates nothing at all.
+<code>handling_error()</code> stays, so that a codec that does allocate
+for its errors is still allowed to.</li>
 </ul>
 <h2 id="looking-ahead-xtce-and-captures">Looking ahead: XTCE and
 captures</h2>

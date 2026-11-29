@@ -367,13 +367,13 @@ So:
   in it.
 - **`-v` reports it apart:** "... while it ran, and 3 bytes in 1
   allocation handling errors; ...".
-- **tcs-dynxtce is asked to allocate nothing either:** today a failed
-  decode copies the field's name into its error; carrying the field's
-  id instead, with the name looked up in the mission when the error is
-  shown, would make the failed path allocation-free. libexpectb-xtce
-  turns the codec's error into an `XtceError` in one function,
-  `codec_error()`, which will look the name up then, so that the field
-  is still named.
+- **tcs-dynxtce allocates nothing either:** a failed decode's error
+  holds the field's number, not a copy of its name, and
+  `codec_error()` in libexpectb-xtce looks the name up in the mission,
+  borrowed, when it makes the `XtceError`, so the field is still named
+  and a bad packet allocates nothing at all. `handling_error()` stays,
+  so that a codec that does allocate for its errors is still allowed
+  to.
 
 ## Looking ahead: XTCE and captures
 

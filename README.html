@@ -209,7 +209,7 @@ encoding, byte order and position, and the values that tell one message
 from another. The script then builds, matches and reads messages by
 their XTCE names instead of writing their bytes out by hand, and every
 name and value is checked against the document when the script is
-parsed. See <a href="docs/xtce.md">the XTCE design</a>.</li>
+parsed. See <a href="docs/xtce.html">the XTCE design</a>.</li>
 <li><strong>Bit error injection:</strong> a bit error rate, set with
 <code>config input_ber</code> and <code>config output_ber</code>,
 separately for input and output, as a floating-point value such as
@@ -223,7 +223,7 @@ errors.</li>
 <h2 id="documentation">Documentation</h2>
 <p><a href="docs/index.html">The documentation index</a> links to the
 manual pages and holds the implementation notes and design documents,
-starting with <a href="docs/design.md">the overall design</a>. The
+starting with <a href="docs/design.html">the overall design</a>. The
 manual pages are:</p>
 <ul>
 <li><a href="docs/expectb.1.html">expectb(1)</a>: the
@@ -231,6 +231,19 @@ manual pages are:</p>
 its scripts</li>
 <li><a href="docs/libexpectb.3.html">libexpectb(3)</a>: the library
 <code>expectb</code> is built on</li>
+</ul>
+<p>Each of expectb's packages has a page, made from the README that
+crates.io or PyPI would show; none is published yet, and the crates are
+<code>publish = false</code>, as expectb is used from its checkout:</p>
+<ul>
+<li><a href="docs/packages/expectb.html">expectb</a>, the crate: the
+command</li>
+<li><a href="docs/packages/libexpectb.html">libexpectb</a>, the crate:
+the library</li>
+<li><a href="docs/packages/libexpectb-xtce.html">libexpectb-xtce</a>,
+the crate: XTCE for scripts</li>
+<li><a href="docs/packages/expectb-python.html">expectb</a>, the Python
+package</li>
 </ul>
 <p>These HTML pages are made by <code>make html</code> from the man
 pages, <a
@@ -256,7 +269,7 @@ of a directory. The exceptions are <code>examples/ping</code>, ICMP echo
 with its XTCE, and <code>examples/ping-xtce</code>, the same with
 scripts that use the XTCE, which <code>test/ping</code> and
 <code>test/ping-xtce</code>, Rust programs, run over a socket they open.
-See <a href="test/README.md">test/README.md</a>.</p>
+See <a href="test/README.html">test/README.md</a>.</p>
 <h2 id="using-libexpectb-from-c-c-and-python">Using libexpectb from C,
 C++ and Python</h2>
 <p>libexpectb runs scripts for other programs, as the

@@ -245,11 +245,11 @@ names an XTCE container sends and expects exactly the bits the protocol
 defines, and the document, not the script, is where they are written
 down.</p>
 <p>This builds on the XTCE notes of the <a
-href="matching.md#looking-ahead-xtce-and-captures">matching design</a>,
-on <a href="captures.md">captures and names</a>, on <a
-href="conditions.md">conditions and functions</a> and on <a
-href="allocation.md">no allocation while running</a>. Everything expectb
-knows about XTCE comes from <a
+href="matching.html#looking-ahead-xtce-and-captures">matching
+design</a>, on <a href="captures.html">captures and names</a>, on <a
+href="conditions.html">conditions and functions</a> and on <a
+href="allocation.html">no allocation while running</a>. Everything
+expectb knows about XTCE comes from <a
 href="https://github.com/vomlehn/tcs-xtce">tcs-xtce</a>: the run-time
 codec this design needs is proposed in tcs-xtce's
 <code>docs/runtime-codec-design.rst</code>, and the names this document
@@ -318,7 +318,7 @@ readers for a mission split across documents.</li>
 <li><code>compile</code> borrows the <code>Mission</code> to look names
 up and to work out sizes. <code>Expectb::new</code> then owns it.</li>
 <li>The table of functions is given the same way: see <a
-href="conditions.md#where-functions-come-from">conditions.md</a>.</li>
+href="conditions.html#where-functions-come-from">conditions.md</a>.</li>
 <li><code>Expectb::new</code> checks that its <code>Mission</code> is
 the one the script was compiled with, by comparing their digests, so
 commands can't run against a different document from the one they were
@@ -326,7 +326,7 @@ checked against.</li>
 </ul>
 <h2 id="names">Names</h2>
 <p>XTCE names are paths in <code>${...}</code>, which <a
-href="captures.md#names">captures.md</a> gives to XTCE: every
+href="captures.html#names">captures.md</a> gives to XTCE: every
 <code>${...}</code> is an XTCE name, and a script's own names are bare,
 such as <code>$reply</code>.</p>
 <table>
@@ -422,8 +422,8 @@ again.</p></li>
 <h2 id="typed-values">Typed values</h2>
 <p>A value so far is bytes, or <code>nomatch</code>,
 <code>timeout</code> or <code>eof</code> (<a
-href="captures.md#the-value-of-an-expect-or-a-match">captures.md</a>). A
-parameter's value has its XTCE type instead: an integer, a float, an
+href="captures.html#the-value-of-an-expect-or-a-match">captures.md</a>).
+A parameter's value has its XTCE type instead: an integer, a float, an
 enumeration, a boolean, a string, binary, a time, an aggregate or an
 array.</p>
 <ul>
@@ -501,8 +501,8 @@ declarations.</p>
 type, and <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code> and
 <code>&gt;=</code> now compare the types that have an order: integers,
 floats and times. The ordering <a
-href="conditions.md#conditions">conditions.md</a> kept back was waiting
-for exactly these types.</p>
+href="conditions.html#conditions">conditions.md</a> kept back was
+waiting for exactly these types.</p>
 <pre><code>unpack ${/SC/Tlm/HK} $raw;
 if ${/SC/Tlm/Mode} != &quot;SAFE&quot; {
     eprintln &quot;mode is &quot; ${/SC/Tlm/Mode};
@@ -583,7 +583,7 @@ field that disagrees or a CRC that fails all make the
 matching does for <code>expect</code> and <code>match</code>, and an
 assigned <code>unpack</code> gives the same set of values they do (see
 <a
-href="captures.md#the-value-of-an-expect-or-a-match">captures.md</a>):</p>
+href="captures.html#the-value-of-an-expect-or-a-match">captures.md</a>):</p>
 <ul>
 <li>when the bytes decode, the bytes, of kind bytes;</li>
 <li>when they don't, <code>nomatch</code>, with the bytes, which
@@ -642,7 +642,7 @@ matched, or <code>nomatch</code> and the value. <code>timeout</code> and
 with an expectb script for it to check, so there is no need for it. What
 follows is kept as the design, should that change.</p>
 <p>One built-in function, in the table of functions that <a
-href="conditions.md#where-functions-come-from">conditions.md</a>
+href="conditions.html#where-functions-come-from">conditions.md</a>
 describes, and called with <code>call</code> like any other:</p>
 <ul>
 <li><p><strong><code>xtce_digest()</code></strong> gives the 16-byte
@@ -693,7 +693,7 @@ of parameters, read in expressions and set with
 <code>${...} = value;</code>, <code>pack</code> with a block, and
 <code>unpack</code>, bare and assigned. Beyond this design, a script's
 own name can have a container's type, as <a
-href="expressions.md#declaring-a-type-and-assigning">expressions.md</a>
+href="expressions.html#declaring-a-type-and-assigning">expressions.md</a>
 proposes for XTCE types:</p>
 <pre><code>$request: /ICMP/V4/EchoRequest = { SequenceNumber = $seq; Data = $d; };
 send $request;
@@ -774,7 +774,7 @@ reads and resolves with tcs-xtce, and the result is given to the script
 parser. Giving none says the script has no XTCE, and any
 <code>${...}</code> in it is an error.</li>
 <li><strong>Parameter types for a script's own names,</strong> as <a
-href="expressions.md#declaring-a-type-and-assigning">expressions.md</a>
+href="expressions.html#declaring-a-type-and-assigning">expressions.md</a>
 proposes: <code>$c: /SC/Tlm/CountType = 42;</code> and
 <code>$t = $c as /SC/Tlm/TempType;</code>. An <code>Xtce</code> looks
 the type up with <code>parameter_type()</code>, giving the built-in type
@@ -786,24 +786,25 @@ a value of it is held as, an integer of 1 to 64 bits as the smallest of
 <code>encode</code>, the room encoding needs made when the type is
 looked up, so checking allocates nothing.</li>
 <li><strong>Not yet:</strong> containers whose size varies, as <a
-href="varying-containers.md">varying-containers.md</a> designs; and
+href="varying-containers.html">varying-containers.md</a> designs; and
 <code>match</code> over a value already read
 (<code>match $raw { ... }</code>), which is left for later, as an
 assignment, <code>$p: C = $raw;</code>, already checks bytes to be a
 container.</li>
-<li><strong>Waiting on tcs-dynxtce:</strong> a received packet's length
-field and CRC or checksum fields have no value, as <code>unpack</code>
-doesn't give them, so <code>$p.Length</code> fails; tcs-dynxtce is
-fixing it.</li>
+<li><strong>A received packet's length field and CRC or checksum
+fields</strong> are read as any other, as <code>$p.Length</code> and
+<code>$p.Crc</code>, once tcs-xtce's PR #35 is merged; a field that
+gives another's size or count, as a note's length, still has no value
+after <code>unpack</code>.</li>
 <li><strong>A packet that doesn't decode</strong> is
 <code>nomatch</code> under the default
-<code>--mem-alloc=parsing-only</code>. The codec allocates a copy of the
-field's name for its error, which is allowed as allocation while
-handling an error, counted apart, as <a
-href="allocation.md#errors-a-run-goes-on-after">allocation.md</a>
-describes; tcs-dynxtce is asked to carry the field's id instead, so that
-nothing is allocated, with the name looked up when the error is
-shown.</li>
+<code>--mem-alloc=parsing-only</code>, allocating nothing: tcs-dynxtce's
+error holds the field's number, whose name libexpectb-xtce looks up in
+the mission, as <a
+href="allocation.html#errors-a-run-goes-on-after">allocation.md</a>
+describes. In a <code>match</code>, such a packet doesn't run its
+<code>try</code>: its bytes are taken, and <code>otherwise</code> runs
+with them.</li>
 <li><strong>Not needed:</strong> calibrators, and so <code>raw</code>,
 as expectb works at lower protocol layers, which don't exchange physical
 values; a calibrated parameter is refused.</li>

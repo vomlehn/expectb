@@ -191,12 +191,12 @@ does what the protocol requires, failing as soon as it doesn't.</li>
 <li><strong>Bit-for-bit protocol definitions.</strong> A script may use
 an XTCE document, which specifies each piece of a protocol bit for bit,
 and build, match and read messages by name. See <a
-href="xtce.md">xtce.md</a>.</li>
+href="xtce.html">xtce.md</a>.</li>
 <li><strong>Bit error injection,</strong> to see how an implementation
 copes with a noisy link, as below.</li>
 <li><strong>Memory fixed before the run.</strong> Everything a script
 needs is worked out when it is parsed and allocated before it runs. See
-<a href="allocation.md">allocation.md</a>.</li>
+<a href="allocation.html">allocation.md</a>.</li>
 </ul>
 <h2 id="how-it-is-built">How it is built</h2>
 <ul>
@@ -217,7 +217,7 @@ out the most memory each value and the matcher can need; then
 <code>Expectb</code> runs the commands on an I/O object, allocating
 nothing it didn't allocate at the start. Each language binding parses
 and runs scripts the same way, through the same Rust code. See <a
-href="bindings.md">bindings.md</a>.</li>
+href="bindings.html">bindings.md</a>.</li>
 </ul>
 <h2 id="io-objects">I/O objects</h2>
 <p>An I/O object is what a script talks to: a socket, a terminal, a
@@ -328,19 +328,20 @@ so a failure can be reproduced. Setting the seed, or a rate, starts the
 stream of errors again.</p>
 <h2 id="the-other-design-documents">The other design documents</h2>
 <ul>
-<li><a href="matching.md">Matching</a>: grep-style patterns, matched by
-a streaming automaton whose memory is fixed when the script is
+<li><a href="matching.html">Matching</a>: grep-style patterns, matched
+by a streaming automaton whose memory is fixed when the script is
 parsed.</li>
-<li><a href="allocation.md">Allocation</a>:
+<li><a href="allocation.html">Allocation</a>:
 <code>--mem-alloc=parsing-only</code>, and allocating everything before
 the run.</li>
-<li><a href="expressions.md">Typed variables and expressions</a>.</li>
-<li><a href="captures.md">Captures and names</a>.</li>
-<li><a href="conditions.md">Conditions and functions</a>.</li>
-<li><a href="script-options.md">Values from outside the script</a>.</li>
-<li><a href="xtce.md">XTCE types</a>: bit-for-bit protocol
+<li><a href="expressions.html">Typed variables and expressions</a>.</li>
+<li><a href="captures.html">Captures and names</a>.</li>
+<li><a href="conditions.html">Conditions and functions</a>.</li>
+<li><a href="script-options.html">Values from outside the
+script</a>.</li>
+<li><a href="xtce.html">XTCE types</a>: bit-for-bit protocol
 definitions.</li>
-<li><a href="bindings.md">Language bindings</a>: Rust, C, C++ and
+<li><a href="bindings.html">Language bindings</a>: Rust, C, C++ and
 Python.</li>
 </ul>
 </body>

@@ -3,7 +3,7 @@
 Status: implemented, as expectb(1) describes, apart from the details
 expectb(1) notes where the implementation differs.
 
-This builds on the [matching design](matching.md). How names and
+This builds on the [matching design](matching.html). How names and
 captures work, as a script writer needs to know it, will be described in
 the expectb(1) man page once they are implemented.
 
@@ -41,7 +41,7 @@ spelling: `/` between SpaceSystems, `.` for members of an aggregate and
 
 A `$` that isn't followed by a letter, a digit, `_` or `{` isn't a
 name. In a pattern it is the end anchor of the
-[matching design](matching.md#the-end-of-what-has-arrived), as in
+[matching design](matching.html#the-end-of-what-has-arrived), as in
 `"#" " " $`, and anywhere else it is a syntax error.
 
 The sigil means a name can never be confused with a keyword, so `$send`
@@ -53,7 +53,7 @@ starting with `/`, or relative. A script's own names are always bare
 names, so the two can't be confused, and a script name can never hide
 an XTCE parameter. Hierarchy comes from XTCE, which is the only source
 of it, so script names don't need any. How XTCE names are resolved,
-relative ones included, is in the [XTCE design](xtce.md#names).
+relative ones included, is in the [XTCE design](xtce.html#names).
 
 Text strings never interpolate names: in `"$x"`, the `$` is just a
 character. There is no need to interpolate, because values and strings
@@ -90,7 +90,7 @@ match {
 
 A capture holds the bytes the pattern *matched*, not the bytes the
 command *consumed*. The command may consume more, under the rule in
-[What is consumed](matching.md#what-is-consumed). With `"ab" ( "cd" )?`
+[What is consumed](matching.html#what-is-consumed). With `"ab" ( "cd" )?`
 given `abcx`, the capture is `ab`, even though the `c` is consumed too.
 
 ## Scope and lifetime
@@ -170,7 +170,7 @@ so they can fail outright.
   input gives `timeout` or `eof`, and doesn't run `otherwise`.
 - **The bytes of `nomatch` are the bytes consumed.** The byte that made
   the last pattern fail is not consumed, under the rule in
-  [What is consumed](matching.md#what-is-consumed), so it is left for
+  [What is consumed](matching.html#what-is-consumed), so it is left for
   the next command and isn't part of the value. If the very first byte
   fails, the bytes are empty, but the kind is still `nomatch`.
 - **A pattern that can match nothing is allowed.** The kind says what
@@ -200,7 +200,7 @@ so they can fail outright.
   so they can be sent, printed or compared like any other. For a value
   that is already of kind bytes, it is the value itself. It is
   described with the other functions in
-  [conditions.md](conditions.md#the-bytes-that-came).
+  [conditions.md](conditions.html#the-bytes-that-came).
 - **They aren't bytes.** Using a value of kind `nomatch`, `timeout` or
   `eof` where bytes are needed, as in `send $x;`, as an atom in a
   pattern, joined with other pieces or as a function's argument other
@@ -327,7 +327,7 @@ strings, and print a value as its bytes in hex:
 - an empty value prints as `0x[]`.
 
 To print a value that is text as text, use `text()`, described in
-[conditions.md](conditions.md#printing-a-value-as-text).
+[conditions.md](conditions.html#printing-a-value-as-text).
 
 ```
 println "status " $status;    # prints: status 0x[12 34 56]
@@ -443,7 +443,7 @@ shared between commands.
 
 How captured bytes are decoded into XTCE parameters, with `pack`,
 `unpack` and `match` over a value, is in the
-[XTCE notes of the matching design](matching.md#two-levels-recognising-bytes-then-decoding-them).
+[XTCE notes of the matching design](matching.html#two-levels-recognising-bytes-then-decoding-them).
 
 - **Names.** XTCE parameters are named by their own paths in
   `${...}`, absolute or relative. A script's own names are bare and

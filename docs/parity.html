@@ -620,10 +620,10 @@ or exact pattern is written in it.</li>
 <li><strong>No capture groups.</strong> A capture is the whole match.
 Structure inside a message comes from XTCE.</li>
 <li><strong>Settings in <code>config</code>,</strong> out of the
-variable name space; see <a href="design.md">design.md</a>.</li>
+variable name space; see <a href="design.html">design.md</a>.</li>
 <li><strong>Memory fixed before the run,</strong> so
 <code>match_max</code> is a limit known when the script is parsed. See
-<a href="allocation.md">allocation.md</a>.</li>
+<a href="allocation.html">allocation.md</a>.</li>
 <li><strong>The program is started before the run,</strong> not by
 <code>spawn</code>. The <code>pipe</code> I/O type starts one with no
 terminal; <code>run-on-pty program -- expectb ... fd 3</code> starts one
@@ -684,10 +684,10 @@ bytes and goes on when there is no <code>full_buffer</code>, it is
 always on: <code>max unbounded</code> scans without limit. Then
 procedures in scripts, <code>fn</code> and <code>return</code>, with
 recursion an error unless <code>--recursion</code> allows it; see <a
-href="procedures.md">procedures.md</a>. Then <code>interact</code>
+href="procedures.html">procedures.md</a>. Then <code>interact</code>
 inside a script, with clauses on what the person types and what the I/O
 object sends, left with <code>break</code>; see <a
-href="interact.md">interact.md</a>. <code>spawn</code> is no longer a
+href="interact.html">interact.md</a>. <code>spawn</code> is no longer a
 candidate: starting the program before the run, with <code>pipe</code>
 or <code>run-on-pty</code>, covers it, as <a
 href="#deliberate-differences">Deliberate differences</a> says. Nor are

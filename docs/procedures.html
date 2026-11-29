@@ -237,17 +237,19 @@
 <h1 id="design-procedures-in-scripts">Design: procedures in scripts</h1>
 <p>Status: implemented, as expectb(1) describes, but for the builders
 for programs, <code>eb_fn</code> and <code>eb_return</code>, which wait
-for the statement builders of <a href="bindings.md">bindings.md</a>. The
-decisions made in review are under <a href="#settled-in-review">Settled
-in review</a>, and the ways the implementation differs from this design
-under <a href="#how-it-was-built">How it was built</a>.</p>
+for the statement builders of <a href="bindings.html">bindings.md</a>.
+The decisions made in review are under <a
+href="#settled-in-review">Settled in review</a>, and the ways the
+implementation differs from this design under <a
+href="#how-it-was-built">How it was built</a>.</p>
 <p>An expect(1) script is Tcl, so it names a group of commands with
 <code>proc</code> and runs it from several places, and a procedure can
 itself <code>expect</code> and <code>send</code>. expectb has no way to
 do that: the functions a program gives compute a value, and can't run
 statements. This is item 3 of <a
-href="parity.md#what-could-come-next">parity.md</a>, and the first open
-question of <a href="bindings.md#open-questions">bindings.md</a>.</p>
+href="parity.html#what-could-come-next">parity.md</a>, and the first
+open question of <a
+href="bindings.html#open-questions">bindings.md</a>.</p>
 <p>This design adds procedures written in the script, and a parser
 constraint, <code>--recursion</code>, which checks, when the script is
 parsed, that no procedure calls itself, directly or through others.</p>
@@ -263,8 +265,8 @@ of the language already reads.</li>
 <li><strong>Rust-like syntax,</strong> where it doesn't fight the
 language as it is.</li>
 <li><strong>Memory fixed before the run,</strong> as <a
-href="allocation.md">allocation.md</a> needs: a script without recursion
-needs no stack of frames, and runs under
+href="allocation.html">allocation.md</a> needs: a script without
+recursion needs no stack of frames, and runs under
 <code>--mem-alloc=parsing-only</code>.</li>
 <li><strong>A check that no recursion is used,</strong> on by default,
 which a person running a script, or a program compiling one, can relax.
@@ -296,7 +298,7 @@ $line = call reply(&quot;OK&quot;);</code></pre>
 <code>fn name(parameters) { ... }</code>, with <code>-&gt; type</code>
 after the parameters when it returns a value. Tcl's <code>proc</code>
 was the other choice; <code>fn</code> follows the <a
-href="expressions.md#goals">Rust-like syntax</a> the language already
+href="expressions.html#goals">Rust-like syntax</a> the language already
 uses for types and operators.</li>
 <li><strong>The name is a bare word,</strong> like a CRC a script
 declares with <code>crc</code> and like the program's functions, since
@@ -320,9 +322,9 @@ a block could come later, if a use turns up.</li>
 assignment has: <code>$count: u16be</code>, or <code>$data</code>,
 untyped. A typed parameter gives each argument its type, as
 <code>$x: T = ...;</code> does, and an XTCE parameter type checks it, as
-<a href="expressions.md#implementation">expressions.md</a> describes for
-names. An untyped one takes the argument's value and type as they are,
-as an untyped assignment does.</li>
+<a href="expressions.html#implementation">expressions.md</a> describes
+for names. An untyped one takes the argument's value and type as they
+are, as an untyped assignment does.</li>
 <li><strong>Arguments are values,</strong> as a function's are: pieces
 joined, an expression, or a name. Each is worked out, left to right, and
 copied into the parameter before the body runs. There are as many
@@ -348,7 +350,7 @@ for the rest of the run. This differs from expect(1), where
 <code>set timeout 5</code> in a procedure sets a local variable that
 only that procedure's <code>expect</code>s see; expectb keeps settings
 in <code>config</code>, out of the variable name space (see <a
-href="design.md">design.md</a>), so there is no local copy to set. To
+href="design.html">design.md</a>), so there is no local copy to set. To
 give one <code>expect</code> its own timeout, which is what a local
 <code>timeout</code> is mostly for, use <code>within</code>.</li>
 <li><strong><code>expect_before</code> and <code>expect_after</code> in
@@ -512,8 +514,8 @@ refuses one with <code>max unbounded</code>.</p></li>
 </ul>
 <h2 id="building-procedures-from-a-program">Building procedures from a
 program</h2>
-<p>The <a href="bindings.md#the-model">bindings</a> build a script from
-statements. Procedures add two builders:
+<p>The <a href="bindings.html#the-model">bindings</a> build a script
+from statements. Procedures add two builders:
 <code>eb_fn(name, parameters, body)</code>, which declares one in the
 list it is added to, at its top level, and
 <code>eb_return(value)</code>. A program calls one with

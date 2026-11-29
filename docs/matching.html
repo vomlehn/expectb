@@ -346,8 +346,8 @@ but <code>"a"+5</code> is a syntax error, not <code>"a"+ 5</code>.</li>
 is not allowed.</li>
 <li><code>$</code> followed directly by a letter, a digit,
 <code>_</code> or <code>{</code> starts a name, as in <a
-href="captures.md#names">captures.md</a>. Any other <code>$</code> in a
-pattern is the end anchor, so <code>"#" " " $;</code> ends with the
+href="captures.html#names">captures.md</a>. Any other <code>$</code> in
+a pattern is the end anchor, so <code>"#" " " $;</code> ends with the
 anchor, and <code>$prompt</code> is a name. Inside a text string,
 <code>$</code> is just a character, as now.</li>
 </ul>
@@ -437,7 +437,7 @@ pattern allows, as a greedy regular expression in expect(1) takes all of
 expect(1)'s buffer. A lazy one stops at its first match, as before.</li>
 <li><strong>If no horn recorded a match,</strong> the command gives
 <code>nomatch</code>, <code>timeout</code> or <code>eof</code> (see <a
-href="captures.md#the-value-of-an-expect-or-a-match">captures.md</a>),
+href="captures.html#the-value-of-an-expect-or-a-match">captures.md</a>),
 and <code>otherwise</code> runs if there is one.</li>
 </ul>
 <p><code>expect</code> is the same with one horn. If that horn records
@@ -755,7 +755,7 @@ recorded for <code>Expectb::new</code></td>
 captures</h2>
 <p>Describing data structures with XTCE will need <em>captures</em>:
 matched bytes saved under a name, to be printed, sent back or decoded
-later. Their design is in <a href="captures.md">captures.md</a>. A
+later. Their design is in <a href="captures.html">captures.md</a>. A
 capture is always the whole match of an <code>expect</code>, bound with
 <code>$name =</code>, or of a <code>try</code>, bound with
 <code>try($name)</code>, and there are no capture groups, so patterns

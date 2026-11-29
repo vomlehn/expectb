@@ -50,6 +50,23 @@ syntax and commands of its scripts.</dd>
 <dd>The Rust library <code>expectb</code> is built on.</dd>
 </dl>
 
+<h2>Package pages</h2>
+
+<p>What crates.io and PyPI would show for each of expectb's packages,
+made from the package's README. None is published yet: the crates are
+<code>publish = false</code>, as expectb is used from its checkout.</p>
+
+<dl>
+<dt><a href="packages/expectb.html">expectb</a>, the crate</dt>
+<dd>The <code>expectb</code> command.</dd>
+<dt><a href="packages/libexpectb.html">libexpectb</a>, the crate</dt>
+<dd>The library that parses and runs scripts.</dd>
+<dt><a href="packages/libexpectb-xtce.html">libexpectb-xtce</a>, the crate</dt>
+<dd>XTCE documents for scripts, read with tcs-xtce's run-time codec.</dd>
+<dt><a href="packages/expectb-python.html">expectb</a>, the Python package</dt>
+<dd>libexpectb from Python.</dd>
+</dl>
+
 <h2>Implementation notes</h2>
 
 <h3>How this documentation is made</h3>
@@ -105,6 +122,20 @@ each language.</dd>
 <dt><a href="expressions.html">Typed variables and expressions</a> (proposed)</dt>
 <dd>Types from Rust and XTCE, Rust-like operators beside joining by
 juxtaposition, arrays and indexing, all of fixed size.</dd>
+<dt><a href="captures.html">Captures and names</a></dt>
+<dd>What an <code>expect</code> or <code>match</code> gives: its value,
+captures by assignment and <code>try($name)</code>, and the names a
+script binds.</dd>
+<dt><a href="conditions.html">Conditions and functions</a></dt>
+<dd><code>if</code> and its conditions, and the functions a script calls
+with <code>call</code>, built in or given by a program.</dd>
+<dt><a href="script-options.html">Values from outside the script</a></dt>
+<dd><code>--var</code>, <code>env</code>, and lines read from the person at
+the terminal with <code>expect_tty</code> and
+<code>expect_tty_secret</code>.</dd>
+<dt><a href="xtce.html">XTCE types</a></dt>
+<dd>Scripts that name XTCE parameters and containers: typed values,
+packing, unpacking and matching packets by name.</dd>
 </dl>
 
 </body>

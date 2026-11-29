@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>expectb: tests of the examples</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<h1 id="tests-of-the-examples">Tests of the examples</h1>
+<p>Each directory here runs the scripts of the directory of the same
+name in <a href="../examples">examples</a>:
+<code>test/expect-man/rlogin</code> runs
+<code>examples/expect-man/rlogin.expectb</code>, and
+<code>test/mask-sock/mask-sock</code> runs
+<code>examples/mask-sock/mask-sock.expectb</code>. Each starts whatever
+its script talks to and runs expectb on it, and can be run from
+anywhere.</p>
+<p><a href="bin">bin</a> holds the tools they share:</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>run-tests</code></td>
+<td>runs every script of some directories, as
+<code>test/bin/run-tests expect-man</code>, or of all of them, and says
+which passed, failed or were skipped; options after <code>--</code> go
+to each script</td>
+</tr>
+<tr>
+<td><code>expect-man.sh</code></td>
+<td>the shell functions the expect-man scripts use</td>
+</tr>
+<tr>
+<td><code>responder.py</code></td>
+<td>plays the program each expect(1) example talks to, and logs what it
+receives</td>
+</tr>
+<tr>
+<td><code>http.sh</code></td>
+<td>the shell function the http scripts use</td>
+</tr>
+<tr>
+<td><code>fake-login</code></td>
+<td>plays rlogin's other end: asks for a password, <code>secret</code>,
+then runs <code>sh</code></td>
+</tr>
+<tr>
+<td><code>sensor-pipe</code></td>
+<td>plays sensor-pipe's sensor on its standard input and output, with
+readings that are the same each run</td>
+</tr>
+</tbody>
+</table>
+<p>The socket scripts start a UDP listener or responder with
+<code>nc</code> or Python for their script to talk to.
+<code>sensor-sock</code> shows typed values and expressions: its
+responder plays a sensor that answers a request carrying a big-endian
+sequence number and a checksum with a reading, its flags and a CRC.</p>
+<p><code>sensor-pipe</code> shows procedures, <code>fn</code>,
+<code>call</code> and <code>return</code>, on the same protocol, through
+a pipe to <code>bin/sensor-pipe</code>, so it needs no network; it
+checks what the script prints, as the readings don't change from run to
+run.</p>
+<h2 id="http">http</h2>
+<p><code>test/http/fetch-v4</code> and <code>test/http/fetch-v6</code>
+fetch <code>http://example.com/</code> over the Internet with
+<code>examples/http/fetch.expectb</code>, over IPv4 and over IPv6: it
+sends an HTTP/1.0 GET over a TCP connection to port 80, and checks for a
+200 status line, the end of the headers, then the page's
+<code>Example Domain</code> title and its end. example.com is kept by
+IANA for documentation and examples, and serves its short page over
+plain HTTP. <code>fetch-v6</code> is skipped where there is no IPv6
+route to the Internet.</p>
+<pre><code>test/bin/run-tests http</code></pre>
+<h2 id="ping">ping</h2>
+<p><code>test/ping</code> is a Rust program, not a shell script, as it
+opens the socket its scripts talk over:</p>
+<pre><code>cargo run --manifest-path test/ping/Cargo.toml -- [-c count] v4|v6 host</code></pre>
+<p>It pings the host as ping(8) does, until it is stopped or
+<code>-c</code> times, with <a
+href="../examples/ping">examples/ping</a>'s <code>pingv4.expectb</code>
+or <code>pingv6.expectb</code>:</p>
+<ul>
+<li>It reads <code>examples/ping/icmp.xtce</code>, the XTCE of ICMP's
+and ICMPv6's echo messages, with tcs-xtce's callbacks, and gives the
+script what it says as variables: the request's and the reply's Type and
+their Code, from the containers' restriction criteria, and a value of
+each other field, of the expectb type the field's XTCE type gives, such
+as <code>u16be</code> for SequenceNumber.</li>
+<li>It opens an ICMP or ICMPv6 socket, on Linux an unprivileged "ping"
+socket, which the kernel fills in the checksum and identifier of,
+connects it to the host, and runs the script with it as its I/O
+object.</li>
+</ul>
+<p>Once expectb reads XTCE itself, the scripts will name the containers,
+and <code>test/ping</code> will only open the socket.</p>
+<p><code>cargo test --manifest-path test/ping/Cargo.toml</code> checks
+how it reads the XTCE, runs both scripts on replies read from a file,
+and pings 127.0.0.1 and ::1, skipping a family that can't be pinged, as
+where net.ipv4.ping_group_range leaves the user out or IPv6 is turned
+off.</p>
+<p>It builds on its own, not in expectb's workspace, as for now it needs
+<a href="https://github.com/vomlehn/tcs-xtce">tcs-xtce</a> checked out
+beside expectb, at <code>../tcs-xtce</code>: the callbacks it uses
+aren't yet in the version on crates.io.</p>
+<h2 id="ping-xtce">ping-xtce</h2>
+<p><code>test/ping-xtce</code> pings as <code>test/ping</code> does,
+with <a href="../examples/ping-xtce">examples/ping-xtce</a>'s scripts,
+which build and read the messages with XTCE rather than typed values:
+each request is a value of the type <code>/ICMP/V4/EchoRequest</code>,
+given its fields as <code>{ SequenceNumber = $seq; Data = ...; }</code>,
+each reply is expected as one of the type
+<code>/ICMP/V4/EchoReply</code>, whose pattern the XTCE gives, and the
+reply's <code>$reply.SequenceNumber</code> and <code>$reply.Data</code>
+are checked against the request's, or the same in <code>/ICMP/V6</code>.
+Each request's Data is different, so a payload that comes back changed
+is caught:</p>
+<pre><code>cargo run --manifest-path test/ping-xtce/Cargo.toml -- [-c count] v4|v6 host</code></pre>
+<p>It reads <code>examples/ping/icmp.xtce</code> with tcs-xtce's
+run-time codec, tcs-dynxtce, and gives it to libexpectb as an
+<code>Xtce</code>, which the scripts' names are looked up in and their
+packets packed and unpacked with.
+<code>cargo test --manifest-path test/ping-xtce/Cargo.toml</code> tests
+it as test/ping's tests test that. Like test/ping, it builds on its own,
+with tcs-xtce checked out beside expectb, as tcs-dynxtce isn't on
+crates.io yet.</p>
+<h2 id="the-expect1-man-page-examples">The expect(1) man page
+examples</h2>
+<p>Each <code>.expectb</code> script in <a
+href="../examples/expect-man">examples/expect-man</a> is the expectb
+version of an example in the expect(1) man page (Expect 5.45). It starts
+with the expect(1) code in a comment, says what the code does, and lists
+where expectb differs.</p>
+<p>They are run the way an expect(1) script is run: from a terminal,
+with the program the script talks to on a pseudo-terminal, as
+expect(1)'s <code>spawn</code> would run it. expectb doesn't start
+programs itself, so <code>run-on-pty</code>, which
+<code>cargo build</code> builds into <code>target/debug</code> beside
+expectb, starts the program on a pseudo-terminal and runs expectb with
+the terminal's other side as file descriptor 3, which expectb's
+<code>fd</code> I/O type takes:</p>
+<pre><code>run-on-pty python3 test/bin/responder.py send-hello log -- \
+    expectb examples/expect-man/send-hello.expectb fd 3</code></pre>
+<p>which is what <code>test/expect-man/send-hello</code> does. To run
+them all:</p>
+<pre><code>test/bin/run-tests expect-man</code></pre>
+<p><code>rlogin</code> and <code>secure-telnet</code> ask you for a
+password, as their expect(1) versions do, and are skipped with no
+terminal. <code>cargo test --test expect_man</code> runs every example
+as a test, typing the passwords itself at a pseudo-terminal it runs
+expectb on.</p>
+<p><code>rlogin</code> logs in to a real shell: <code>fake-login</code>
+asks for a password, <code>secret</code>, then runs <code>sh</code>. To
+use that shell yourself once the script has logged in, as an expect(1)
+script would with <code>interact</code>, run:</p>
+<pre><code>test/expect-man/rlogin --interact</code></pre>
+<p>and type <code>exit</code> to end. <code>--interact</code> is an
+expectb option: after a script succeeds, it connects the terminal to the
+I/O object until the other end closes.</p>
+<table>
+<thead>
+<tr>
+<th>Script</th>
+<th>expect(1) example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>send-hello</code></td>
+<td><code>send "hello world\r"</code></td>
+</tr>
+<tr>
+<td><code>login-glob</code></td>
+<td><code>expect</code> with busy, failed, "invalid password", timeout
+and connected</td>
+</tr>
+<tr>
+<td><code>login-regexp</code></td>
+<td>the same, using <code>-re "failed|invalid password"</code></td>
+</tr>
+<tr>
+<td><code>leftover</code></td>
+<td><code>expect "cd"</code> given <code>abcdefgh\n</code>, leaving
+<code>efgh\n</code></td>
+</tr>
+<tr>
+<td><code>indices</code></td>
+<td><code>expect -indices -re "b(b*).*(k+)"</code></td>
+</tr>
+<tr>
+<td><code>rlogin</code></td>
+<td>the rlogin fragment using <code>exp_continue</code>, which expectb
+writes <code>expect continue</code></td>
+</tr>
+<tr>
+<td><code>send-human</code></td>
+<td><code>send -h</code> with two <code>send_human</code> settings</td>
+</tr>
+<tr>
+<td><code>secure-telnet</code></td>
+<td><code>sleep 5</code> before sending a password that isn't prompted
+for</td>
+</tr>
+<tr>
+<td><code>uart-speed</code></td>
+<td>retrying with <code>\r</code> until a slow serial interface gives a
+prompt</td>
+</tr>
+</tbody>
+</table>
+<h2 id="usage-examples">Usage examples</h2>
+<p>The man page's <code>#!/usr/bin/expect -f</code> line works for
+expectb too, since <code>#</code> starts a comment. With
+<code>#!/usr/bin/expectb -f</code> as the first line, a script is run as
+<code>./script.expectb io-type io-args</code>, such as
+<code>run-on-pty program -- ./script.expectb fd 3</code>.</p>
+<p><code>expect -c "strace 4" script.exp</code> traces the commands a
+script runs. In expectb, <code>-v</code> prints each command as it is
+executed: <code>expectb -v script.expectb socket:...</code>.</p>
+<h2 id="examples-with-no-expectb-version">Examples with no expectb
+version</h2>
+<p>These depend on things expectb doesn't do, because it tests one
+protocol connection rather than driving programs for a user:</p>
+<ul>
+<li>The <code>fork</code> and <code>disconnect</code> examples, which
+run in the background and ask the user for a password with
+<code>expect_user</code>.</li>
+<li><code>expect -i $proc2 ...</code> and
+<code>expect_before -info -i $proc</code>: expectb has only one I/O
+object.</li>
+<li><code>expect_after</code> on <code>$user_spawn_id</code>, and the
+<code>interact</code> examples with patterns and actions of their own,
+such as <code>~g</code> or Ctrl-Z: expectb's <code>--interact</code>
+only passes everything through, as a plain <code>interact</code>
+does.</li>
+<li><code>spawn login</code> and <code>spawn tip modem</code> with
+<code>interact -u</code>, and <code>overlay</code>: expectb doesn't
+start programs on a pseudo-terminal; something outside it, such as
+<code>run-on-pty</code>, does.</li>
+<li><code>if {[info vars tty_spawn_id]}</code>, reading a password with
+<code>stty -echo</code>, <code>timestamp</code> formats, and
+<code>trap</code>: these are about the terminal, the user and signals,
+not the connection.</li>
+</ul>
+</body>
+</html>

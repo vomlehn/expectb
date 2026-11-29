@@ -33,6 +33,12 @@ FIX_LINKS = sed \
 	-e 's,href="$(MAN_SITE)/libexpectb\.3",href="libexpectb.3.html",g'
 MAN_SITE = https://manpages.debian.org
 
+# The pages of expectb's packages, made from the READMEs that crates.io
+# and PyPI would show, which are in the submodules: each package's
+# README, as HTML here, as the man pages are
+PACKAGE_PAGES = packages/libexpectb.html packages/libexpectb-xtce.html \
+	packages/expectb.html packages/expectb-python.html
+
 .PHONY: all
 all: grammar html
 
@@ -50,7 +56,34 @@ $(EXPECTB_MAN): lalrpop2bnf.py $(GRAMMAR_SRC) $(LEXER_SRC)
 html: expectb.1.html libexpectb.3.html design.html matching.html \
 	allocation.html bindings.html expressions.html xtce.html captures.html \
 	conditions.html script-options.html parity.html procedures.html \
-	interact.html varying-containers.html ../README.html
+	interact.html varying-containers.html ../README.html \
+	../test/README.html $(PACKAGE_PAGES)
+
+packages/libexpectb.html: ../libexpectb/README.md Makefile
+	@mkdir -p packages
+	pandoc --from gfm --to html5 --standalone \
+		--metadata pagetitle="libexpectb: the crate" --output $@ $<
+
+packages/libexpectb-xtce.html: ../libexpectb/xtce/README.md Makefile
+	@mkdir -p packages
+	pandoc --from gfm --to html5 --standalone \
+		--metadata pagetitle="libexpectb-xtce: the crate" --output $@ $<
+
+packages/expectb.html: ../expectb-cmd/README.md Makefile
+	@mkdir -p packages
+	pandoc --from gfm --to html5 --standalone \
+		--metadata pagetitle="expectb: the crate" --output $@ $<
+
+packages/expectb-python.html: ../libexpectb/python/README.md Makefile
+	@mkdir -p packages
+	pandoc --from gfm --to html5 --standalone \
+		--metadata pagetitle="expectb: the Python package" --output $@ $<
+
+# Beside test/README.md, so its relative links work unchanged
+../test/README.html: ../test/README.md Makefile
+	pandoc --from gfm --to html5 --standalone \
+		--metadata pagetitle="expectb: tests of the examples" \
+		--output $@ ../test/README.md
 
 # Beside README.md, so the README's relative links work unchanged
 ../README.html: ../README.md Makefile
@@ -146,4 +179,5 @@ clean:
 		allocation.html \
 		bindings.html expressions.html xtce.html captures.html \
 		conditions.html script-options.html parity.html procedures.html \
-		interact.html varying-containers.html ../README.html *.tmp
+		interact.html varying-containers.html ../README.html *.tmp \
+		../test/README.html $(PACKAGE_PAGES)
