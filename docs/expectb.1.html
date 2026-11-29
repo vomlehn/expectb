@@ -639,7 +639,7 @@ call-args           ::= [ call-arg ( &quot;,&quot; call-arg )* ]
 else-part           ::= &quot;else&quot; block
                       | &quot;else&quot; &quot;if&quot; item+ block [ else-part ]
 item                ::= string | name | &quot;timeout&quot; | &quot;eof&quot; | &quot;overrun&quot; | &quot;nomatch&quot; | &quot;none&quot; | &quot;true&quot; | &quot;false&quot; | number | based-number | call-expr | xtce-name | &quot;-&quot; | &quot;+&quot; | &quot;*&quot; | &quot;/&quot; | &quot;%&quot; | &quot;&lt;&lt;&quot; | &quot;&gt;&gt;&quot; | &quot;&amp;&quot; | &quot;^&quot; | &quot;|&quot; | &quot;==&quot; | &quot;!=&quot; | &quot;&lt;&quot; | &quot;&lt;=&quot; | &quot;&gt;&quot; | &quot;&gt;=&quot; | &quot;&amp;&amp;&quot; | &quot;||&quot; | &quot;!&quot;
-                      | ( &quot;hex&quot; | &quot;dec&quot; | &quot;bin&quot; ) &quot;[&quot; digits* &quot;]&quot;
+                      | ( &quot;0x[&quot; | &quot;0d[&quot; | &quot;0b[&quot; ) digits* &quot;]&quot;
                       | &quot;.&quot; word
                       | &quot;as&quot; as-type
                       | [ &quot;text&quot; ] &quot;(&quot; item+ &quot;)&quot;
@@ -659,7 +659,7 @@ quantified          ::= atom | &quot;..&quot;
 quantifier          ::= &quot;*&quot; | &quot;*?&quot; | &quot;+&quot; | &quot;+?&quot; | &quot;?&quot; | &quot;??&quot; | repeat | lazy-repeat
                       | &quot;{(&quot; item+ &quot;)&quot; [ &quot;,&quot; ] &quot;}&quot; [ &quot;?&quot; ]
                       | &quot;{(&quot; item+ &quot;)&quot; &quot;,&quot; &quot;(&quot; item+ &quot;)&quot; &quot;}&quot; [ &quot;?&quot; ]
-atom                ::= ( &quot;hex&quot; | &quot;dec&quot; | &quot;bin&quot; ) &quot;[&quot; expect-byte* &quot;]&quot;
+atom                ::= ( &quot;0x[&quot; | &quot;0d[&quot; | &quot;0b[&quot; ) expect-byte* &quot;]&quot;
                       | string | &quot;.&quot; | &quot;$&quot; | &quot;^&quot; | name | xtce-name
                       | &quot;(&quot; expect-expr &quot;)&quot;
 expect-byte         ::= digits [ &quot;:&quot; digits ]
@@ -669,14 +669,14 @@ bound-name          ::= &quot;(&quot; name &quot;)&quot;
 try-clause          ::= &quot;try&quot; bound-name expect-expr &quot;{&quot; command* &quot;}&quot;
 control-argument    ::= [ &quot;-&quot; ] number
                       | word | string
-                      | ( &quot;hex&quot; | &quot;dec&quot; | &quot;bin&quot; ) &quot;[&quot; digits* &quot;]&quot;
+                      | ( &quot;0x[&quot; | &quot;0d[&quot; | &quot;0b[&quot; ) digits* &quot;]&quot;
 config-member       ::= word &quot;=&quot; config-number &quot;;&quot;
 config-number       ::= [ &quot;-&quot; ] number
 config-name         ::= word | &quot;timeout&quot;
 config-value        ::= [ &quot;-&quot; ] number
                       | &quot;none&quot; | &quot;true&quot; | &quot;false&quot; | string
 string              ::= '&quot;' ( char | &quot;\r&quot; | &quot;\n&quot; | &quot;\\&quot; )* '&quot;'
-digits              ::= a byte in the string's base: up to ff in hex, 255 in dec or 11111111 in bin
+digits              ::= a byte in the string's base: up to ff in 0x[, 255 in 0d[ or 11111111 in 0b[
 number              ::= decimal number, such as 2, 1_000, 0.5 or 1e-3
 repeat              ::= &quot;{&quot; n [ &quot;,&quot; [ m ] ] &quot;}&quot;, with no spaces
 lazy-repeat         ::= repeat &quot;?&quot;, with no space
@@ -694,15 +694,15 @@ comment             ::= &quot;#&quot; to end of line</pre>
     which are joined together. Each piece is either a list of hex bytes in
     square brackets, or a text string in double quotes:</p>
 <div class="Bd Pp Bd-indent Li">
-<pre>hex [48 65 6c 6c 6f] &quot;Hello&quot; hex [0d 0a]</pre>
+<pre>0x[48 65 6c 6c 6f] &quot;Hello&quot; 0x[0d 0a]</pre>
 </div>
 <p class="Pp">Hex bytes are one or two hex digits, in either case. Text strings
     stand for the bytes of their UTF-8 encoding and may contain the escape
     sequences &#x2018;<code class="Li">\r</code>&#x2019; (carriage return),
     &#x2018;<code class="Li">\n</code>&#x2019; (line feed) and
     &#x2018;<code class="Li">\\</code>&#x2019; (backslash). There is no way to
-    put a double quote in a text string; use &#x2018;<code class="Li">hex
-    [22]</code>&#x2019; instead.</p>
+    put a double quote in a text string; use
+    &#x2018;<code class="Li">0x[22]</code>&#x2019; instead.</p>
 <p class="Pp"><code class="Ic">expect</code> and <code class="Ic">try</code>
     take a pattern, built from the same pieces; see
     <a class="Sx" href="#MATCHING">MATCHING</a>. Numbers, typed values and
@@ -715,9 +715,9 @@ comment             ::= &quot;#&quot; to end of line</pre>
   <dt id="send"><a class="permalink" href="#send"><code class="Ic">send</code></a>
     <var class="Ar">value</var>;</dt>
   <dd>Send the bytes of <var class="Ar">value</var>: byte and text strings,
-      names and expressions, joined, as in &#x2018;<code class="Li">send hex
-      [02] $body hex [03];</code>&#x2019;, each number in its type's byte order;
-      see <a class="Sx" href="#Expressions">Expressions</a>. A name whose value
+      names and expressions, joined, as in &#x2018;<code class="Li">send 0x[02]
+      $body 0x[03];</code>&#x2019;, each number in its type's byte order; see
+      <a class="Sx" href="#Expressions">Expressions</a>. A name whose value
       isn't bytes, such as one holding <code class="Cm">timeout</code>, is an
       error when the command runs.</dd>
   <dt><code class="Ic">send slow</code> <var class="Ar">value</var>;</dt>
@@ -973,8 +973,8 @@ comment             ::= &quot;#&quot; to end of line</pre>
       answer a prompt the other end shows:
     <div class="Bd Pp Bd-indent Li">
     <pre>interact {
-    input($_) hex [1d] { break; }
-    output($_) &quot;Password: &quot; { send $password hex [0d]; }
+    input($_) 0x[1d] { break; }
+    output($_) &quot;Password: &quot; { send $password 0x[0d]; }
 }
 println &quot;back in the script&quot;;</pre>
     </div>
@@ -1088,9 +1088,10 @@ println &quot;back in the script&quot;;</pre>
           &#x2018;<code class="Li">&quot;Password:&quot;</code>&#x2019; matches
           &#x2018;<code class="Li">PASSWORD:</code>&#x2019;, or
           <code class="Cm">false</code>; only the letters A to Z change case,
-          however a pattern writes them, so &#x2018;<code class="Li">hex
-          [41]</code>&#x2019; matches &#x2018;<code class="Li">a</code>&#x2019;
-          too, but &#x2018;<code class="Li">hex [5b]</code>&#x2019;,
+          however a pattern writes them, so
+          &#x2018;<code class="Li">0x[41]</code>&#x2019; matches
+          &#x2018;<code class="Li">a</code>&#x2019; too, but
+          &#x2018;<code class="Li">0x[5b]</code>&#x2019;,
           &#x2018;<code class="Li">[</code>&#x2019;, doesn't match
           &#x2018;<code class="Li">{</code>&#x2019;.
           <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
@@ -1381,8 +1382,8 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
 <dl class="Bl-tag">
   <dt><var class="Ar">value</var></dt>
   <dd>byte and text strings, names and expressions, joined: <code class="Li">$x
-      = hex [02] $body hex [03]</code>; <code class="Li">$n = $seq + 1</code>;
-      or, with a type, <code class="Li">$seq: u16be = 0</code>;</dd>
+      = 0x[02] $body 0x[03]</code>; <code class="Li">$n = $seq + 1</code>; or,
+      with a type, <code class="Li">$seq: u16be = 0</code>;</dd>
   <dt id="expect~2"><a class="permalink" href="#expect~2"><code class="Ic">expect</code></a>
     [<var class="Ar">options</var>] <var class="Ar">pattern</var>;</dt>
   <dd>the bytes the pattern matched;</dd>
@@ -1435,8 +1436,8 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       variable.</dd>
 </dl>
 <p class="Pp">Every <code class="Ic">try</code> binds what it matched to a name,
-    in parentheses, for its own commands, as <code class="Li">try($s) hex
-    [10:f0] .{3} { ... }</code>; a script that has no use for it writes
+    in parentheses, for its own commands, as <code class="Li">try($s) 0x[10:f0]
+    .{3} { ... }</code>; a script that has no use for it writes
     <code class="Li">$_</code>, as in <code class="Li">try($_) &quot;OK&quot; {
     ... }</code>. <code class="Li">$_</code> discards what is bound to it: it is
     never bound, so it may be written in any number of
@@ -1455,19 +1456,18 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     <a class="permalink" href="#received~2"><code class="Fn">received</code></a>(<var class="Fa">value</var>)
     gives. Unlike a bare <code class="Ic">expect</code>, an assigned one doesn't
     fail when nothing matches. A pattern with no longest match, such as
-    &#x2018;<code class="Li">.*? hex [0d 0a]</code>&#x2019;, matches at most the
+    &#x2018;<code class="Li">.*? 0x[0d 0a]</code>&#x2019;, matches at most the
     command's <code class="Ic">max</code>, or <code class="Cm">config
     match_max</code>, before it overruns, as
     <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> keeps at most
     <code class="Ic">match_max</code>; <code class="Ic">max unbounded</code>, as
-    in <code class="Li">$line = expect max unbounded .*? hex [0d 0a];</code>,
+    in <code class="Li">$line = expect max unbounded .*? 0x[0d 0a];</code>,
     takes a line of any length. A value copied from a truncated one, or joined
     from one, is truncated too.</p>
 <p class="Pp" id="text">In a pattern, a name matches the bytes it holds exactly,
     a typed number's bytes in its byte order, or the pattern it holds. In
     <code class="Ic">print</code> and the other print commands, a name prints
-    its value in hex, as &#x2018;<code class="Li">hex [61 62]</code>&#x2019;,
-    and
+    its value in hex, as &#x2018;<code class="Li">0x[61 62]</code>&#x2019;, and
     <a class="permalink" href="#text"><code class="Fn">text</code></a>(<var class="Fa">value</var>)
     prints a value's bytes as they are.</p>
 <p class="Pp"><code class="Ic">expect_tty</code> and
@@ -1485,7 +1485,7 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
 <h2 class="Ss" id="Expressions"><a class="permalink" href="#Expressions">Expressions</a></h2>
 <p class="Pp">Values can be numbers of Rust's types, worked out with Rust's
     operators. A script that uses none is unchanged: pieces written next to each
-    other are joined, as in <code class="Li">send &quot;id &quot; $n hex [0d
+    other are joined, as in <code class="Li">send &quot;id &quot; $n 0x[0d
     0a];</code>.</p>
 <p class="Pp">A name may be given a type after a colon, as
     <code class="Li">$seq: u16be = 0;</code>. The types are
@@ -1604,7 +1604,7 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     bound left out for the start or the end. A slice is never longer than what
     it is cut from, so its bounds may be any expression.</p>
 <p class="Pp"><code class="Ic">call</code> gives a value wherever an expression
-    can be, as in <code class="Li">if call received($r) == hex [06] { ...
+    can be, as in <code class="Li">if call received($r) == 0x[06] { ...
     }</code>.</p>
 <p class="Pp"><code class="Li">$x += 1;</code> is <code class="Li">$x = $x +
     1;</code>, and each of Rust's other assignment operators,
@@ -1784,17 +1784,18 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
 <h2 class="Ss" id="Patterns"><a class="permalink" href="#Patterns">Patterns</a></h2>
 <p class="Pp">The atoms of a pattern are:</p>
 <dl class="Bl-tag">
-  <dt id="hex"><a class="permalink" href="#hex"><code class="Ic">hex</code></a>
-    <span class="No">[</span><var class="Ar">bytes</var><span class="No">]</span>,
-    <code class="Ic">dec</code>
-    <span class="No">[</span><var class="Ar">bytes</var><span class="No">]</span>,
-    <code class="Ic">bin</code>
-    <span class="No">[</span><var class="Ar">bytes</var><span class="No">]</span></dt>
+  <dt id="0x_"><a class="permalink" href="#0x_"><code class="Li">0x[</code></a><var class="Ar">bytes</var><code class="Li">]</code>,
+    <code class="Li">0d[</code><var class="Ar">bytes</var><code class="Li">]</code>,
+    <code class="Li">0b[</code><var class="Ar">bytes</var><code class="Li">]</code></dt>
   <dd>A byte string: a sequence of bytes written in hex, in decimal or in
-      binary, as in &#x2018;<code class="Li">hex [48 69]</code>&#x2019;,
-      &#x2018;<code class="Li">dec [72 105]</code>&#x2019; and
-      &#x2018;<code class="Li">bin [01001000 01101001]</code>&#x2019;, each the
-      same two bytes. Each byte must fit in one: up to
+      binary, as in &#x2018;<code class="Li">0x[48 69]</code>&#x2019;,
+      &#x2018;<code class="Li">0d[72 105]</code>&#x2019; and
+      &#x2018;<code class="Li">0b[01001000 01101001]</code>&#x2019;, each the
+      same two bytes. The prefix starts with a digit, as Rust's
+      &#x2018;<code class="Li">0x</code>&#x2019; and
+      &#x2018;<code class="Li">0b</code>&#x2019; numbers do, so it can't be
+      taken for a name, and the &#x2018;<code class="Li">[</code>&#x2019;
+      follows it with no space between. Each byte must fit in one: up to
       &#x2018;<code class="Li">ff</code>&#x2019;,
       &#x2018;<code class="Li">255</code>&#x2019; or
       &#x2018;<code class="Li">11111111</code>&#x2019;. Each is written as one
@@ -1804,15 +1805,15 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       <dd>exactly the byte <var class="Ar">hh</var>;</dd>
       <dt><var class="Ar">hh</var>:<var class="Ar">mm</var></dt>
       <dd>a byte that equals <var class="Ar">hh</var> in the bits set in the
-          mask <var class="Ar">mm</var>, so &#x2018;<code class="Li">hex
-          [41:f0]</code>&#x2019; matches any byte from 40 to 4f, and
-          &#x2018;<code class="Li">hex [00:00]</code>&#x2019; matches any
-        byte;</dd>
+          mask <var class="Ar">mm</var>, so
+          &#x2018;<code class="Li">0x[41:f0]</code>&#x2019; matches any byte
+          from 40 to 4f, and &#x2018;<code class="Li">0x[00:00]</code>&#x2019;
+          matches any byte;</dd>
       <dt><var class="Ar">lo</var>-<var class="Ar">hi</var></dt>
       <dd>a byte from <var class="Ar">lo</var> to <var class="Ar">hi</var>, as
-          in &#x2018;<code class="Li">hex [30-39]</code>&#x2019; or
-          &#x2018;<code class="Li">dec [48-57]</code>&#x2019; for an ASCII
-          digit.</dd>
+          in &#x2018;<code class="Li">0x[30-39]</code>&#x2019; or
+          &#x2018;<code class="Li">0d[48-57]</code>&#x2019; for an ASCII
+        digit.</dd>
     </dl>
     A byte string always says its base: a bare
       &#x2018;<code class="Li">[</code>&#x2019; is an error, as brackets are
@@ -1869,19 +1870,19 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     &#x2018;<code class="Li">.{($n), ($n * 2)}?</code>&#x2019;.</p>
 <p class="Pp">A <code class="Ic">{</code> directly followed by a digit is a
     quantifier; with anything else after it, it starts a block, so
-    &#x2018;<code class="Li">try($_) hex [01]{2} { ... }</code>&#x2019; needs no
+    &#x2018;<code class="Li">try($_) 0x[01]{2} { ... }</code>&#x2019; needs no
     space.</p>
 <p class="Pp">Unlike <a class="Xr" href="https://manpages.debian.org/grep.1">grep(1)</a>, a quantifier
     applies to the whole atom before it, which may be a whole string:
     &#x2018;<code class="Li">&quot;ab&quot;*</code>&#x2019; repeats
-    &#x2018;<code class="Li">ab</code>&#x2019;, and &#x2018;<code class="Li">hex
-    [01 02]{3}</code>&#x2019; repeats the pair. There are no bracket
-    expressions, since &#x2018;<code class="Li">[</code>&#x2019; belongs to byte
-    strings; use a range, a mask or an alternation such as
-    &#x2018;<code class="Li">( hex [30-39] | hex [41-46] )</code>&#x2019;. There
-    are no back-references. An empty alternative, as in
-    &#x2018;<code class="Li">( &quot;a&quot; | )</code>&#x2019;, is an error;
-    write &#x2018;<code class="Li">&quot;a&quot;?</code>&#x2019; instead.</p>
+    &#x2018;<code class="Li">ab</code>&#x2019;, and
+    &#x2018;<code class="Li">0x[01 02]{3}</code>&#x2019; repeats the pair. There
+    are no bracket expressions, since &#x2018;<code class="Li">[</code>&#x2019;
+    belongs to byte strings; use a range, a mask or an alternation such as
+    &#x2018;<code class="Li">( 0x[30-39] | 0x[41-46] )</code>&#x2019;. There are
+    no back-references. An empty alternative, as in &#x2018;<code class="Li">(
+    &quot;a&quot; | )</code>&#x2019;, is an error; write
+    &#x2018;<code class="Li">&quot;a&quot;?</code>&#x2019; instead.</p>
 </section>
 <section class="Ss">
 <h2 class="Ss" id="How_a_pattern_matches"><a class="permalink" href="#How_a_pattern_matches">How
@@ -1892,8 +1893,8 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     A pattern starting with &#x2018;<code class="Li">^</code>&#x2019; is
     anchored instead: it only matches from the first byte not yet consumed. So
     &#x2018;<code class="Li">expect &quot;Password:&quot;;</code>&#x2019; waits
-    for a prompt after anything else, and &#x2018;<code class="Li">expect ^ hex
-    [a0:f0];</code>&#x2019; checks the very next byte.</p>
+    for a prompt after anything else, and &#x2018;<code class="Li">expect ^
+    0x[a0:f0];</code>&#x2019; checks the very next byte.</p>
 <p class="Pp">What a capture or an assigned command holds is the match itself,
     as <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
     <var class="Va">$expect_out(0,string)</var>, not what was skipped before it:
@@ -1922,9 +1923,9 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     command also decides as soon as every pattern has matched or failed, without
     waiting for the end of the read; only an anchored pattern can fail, since
     one searched for might still match later. So &#x2018;<code class="Li">.*?
-    hex [0d 0a]</code>&#x2019; matches at the first CR LF, and a greedy
-    &#x2018;<code class="Li">.* hex [0d 0a]</code>&#x2019; takes everything up
-    to the last CR LF in the read where it first matches, as a greedy regular
+    0x[0d 0a]</code>&#x2019; matches at the first CR LF, and a greedy
+    &#x2018;<code class="Li">.* 0x[0d 0a]</code>&#x2019; takes everything up to
+    the last CR LF in the read where it first matches, as a greedy regular
     expression takes all of <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>'s
     buffer.</p>
 <p class="Pp">As in <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>, which
@@ -1944,8 +1945,8 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     looked at it. For example, given</p>
 <div class="Bd Pp Bd-indent Li">
 <pre>match {
-    try($_) hex [01] { ... }
-    try($_) hex [01 02 03] { ... }
+    try($_) 0x[01] { ... }
+    try($_) 0x[01 02 03] { ... }
 }</pre>
 </div>
 <p class="Pp">and the input &#x2018;<code class="Li">01 02 05</code>&#x2019; in
@@ -2047,14 +2048,14 @@ expect &quot;HELLO\r\n&quot;;</pre>
 <p class="Pp">Expect two bytes, the first with its top bit set and the second
     anywhere from a0 to af:</p>
 <div class="Bd Pp Bd-indent Li">
-<pre>expect hex [80:80 a0:f0];</pre>
+<pre>expect 0x[80:80 a0:f0];</pre>
 </div>
 <p class="Pp">Skip a banner line, then expect &#x201C;OK&#x201D; or
     &#x201C;ok&#x201D;, a space and a three-digit status, and the rest of the
     line:</p>
 <div class="Bd Pp Bd-indent Li">
-<pre>expect .*? hex [0d 0a];
-expect ( &quot;OK&quot; | &quot;ok&quot; ) &quot; &quot; hex [30-39]{3} .*? hex [0d 0a];</pre>
+<pre>expect .*? 0x[0d 0a];
+expect ( &quot;OK&quot; | &quot;ok&quot; ) &quot; &quot; 0x[30-39]{3} .*? 0x[0d 0a];</pre>
 </div>
 <p class="Pp">The <span class="Pa">examples</span> directory of the source tree
     has scripts that run complete examples against a local responder.</p>
@@ -2093,7 +2094,7 @@ expect ( &quot;OK&quot; | &quot;ok&quot; ) &quot; &quot; hex [30-39]{3} .*? hex 
       &lt;checksum-type&gt; [&lt;marker-variable&gt;..&lt;marker-variable&gt;] |
       ^&lt;marker-variable&gt;
     <br/>
-    &lt;SendStr&gt; is like hex [00 11 22]/&quot;text data&quot;
+    &lt;SendStr&gt; is like 0x[00 11 22]/&quot;text data&quot;
     <br/>
     Checksum is used in the location where a checksum is to be inserted. The
       checksum type indicates both algorithm and the number of bytes. When
@@ -2113,7 +2114,7 @@ expect ( &quot;OK&quot; | &quot;ok&quot; ) &quot; &quot; hex [30-39]{3} .*? hex 
       [&lt;marker-variable&gt;..&lt;marker-variable&gt;] |
       ^&lt;marker-variable&gt;
     <br/>
-    &lt;ExpectStr&gt; is like hex [33:44 55 66:77]/&quot;text stuff&quot;
+    &lt;ExpectStr&gt; is like 0x[33:44 55 66:77]/&quot;text stuff&quot;
     <br/>
     Checksum computes the checksum from the first &lt;marker-variable&gt; to the
       second &lt;marker-variable&gt;. If the checksum bytes include the checksum

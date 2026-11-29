@@ -42,15 +42,15 @@ no procedure calls itself, directly or through others.
 ```
 fn login($user, $pass) {
     expect "login: ";
-    send $user hex [0d];
+    send $user 0x[0d];
     expect "Password: ";
-    send $pass hex [0d];
+    send $pass 0x[0d];
 }
 
 fn reply($want: bytes) -> bytes {
-    $r = expect within (5) .*? hex [0d 0a];
+    $r = expect within (5) .*? 0x[0d 0a];
     if $r == timeout {
-        return hex [];
+        return 0x[];
     }
     return $r;
 }

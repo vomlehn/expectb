@@ -31,7 +31,7 @@ if $reply == timeout {
     println "no reply";
 } else if $reply == nomatch {
     println "unexpected reply";
-} else if $reply == "OK" hex [0d 0a] {
+} else if $reply == "OK" 0x[0d 0a] {
     println "ok";
 } else {
     send $reply;
@@ -48,7 +48,7 @@ if $reply == timeout {
   today.
 - **A value is one or more pieces, joined,** exactly as in `send`. A
   piece is a hex string, a text string, a name or a function call. So
-  `$reply == "OK" hex [0d 0a]` compares `$reply` with the four bytes
+  `$reply == "OK" 0x[0d 0a]` compares `$reply` with the four bytes
   `4f 4b 0d 0a`.
 - **Comparison is exact.** Two values are equal if they have the same
   length and the same bytes. There are no masks, ranges or other pattern
@@ -64,8 +64,8 @@ if $reply == timeout {
   equals only its own word, whatever its bytes, and is never equal to
   bytes, so each test is unambiguous. The bytes that came with it are
   given by `call received($reply)`, described below.
-- **Emptiness is `== hex []`.** `hex []` is the empty hex string, so
-  `if $x == hex [] { ... }` asks whether `$x` is empty. No `empty` or
+- **Emptiness is `== 0x[]`.** `0x[]` is the empty hex string, so
+  `if $x == 0x[] { ... }` asks whether `$x` is empty. No `empty` or
   `notempty` word is needed.
 - **Scope.** Each block of an `if` is a block like any other: a name
   bound inside it lives until the block ends.
@@ -91,8 +91,8 @@ A function computes a value from its arguments. It is called with the
 `call` statement:
 
 ```
-$check = call crc16_ibm_3740([02] $body hex [03], be);
-send hex [02] $body hex [03] $check;
+$check = call crc16_ibm_3740([02] $body 0x[03], be);
+send 0x[02] $body 0x[03] $check;
 
 $crc = expect .{2};
 $want = call crc32_iso_hdlc($frame, le);
@@ -215,14 +215,14 @@ this table.
 
 ### Printing a value as text
 
-For now a value prints as hex bytes, as `hex [61 6c 69 63 65]`, as
+For now a value prints as hex bytes, as `0x[61 6c 69 63 65]`, as
 [captures.md](captures.md#printing) describes. That is right for binary
 data, but a user name, a host name or an HTTP header is text, and should
 print as text. `text()` says to print a value that way:
 
 ```
 println "logged in as " text($user);  # logged in as alice
-$status = expect "HTTP/1.1 " .{3} .{0,64}? hex [0d 0a];
+$status = expect "HTTP/1.1 " .{3} .{0,64}? 0x[0d 0a];
 eprintln "got: " text($status);       # got: HTTP/1.1 404 Not Found
 ```
 
@@ -260,7 +260,7 @@ value of kind `nomatch`, `timeout` or `eof` keeps them, and the
 built-in function `received` gives them:
 
 ```
-$reply = expect "OK" hex [0d 0a];
+$reply = expect "OK" 0x[0d 0a];
 if $reply == eof {
     $got = call received($reply);
     eprintln "connection to host failed: " text($got);
@@ -299,7 +299,7 @@ CRC declarations are the only place numbers appear outside `sleep`:
   number `0` followed by an unknown word, so this is a small lexer
   change.
 
-A hex string such as `hex [10 21]` is bytes, not a number, and stays so.
+A hex string such as `0x[10 21]` is bytes, not a number, and stays so.
 Numbers aren't values: they can't be sent or compared.
 
 ## CRCs
@@ -352,7 +352,7 @@ crc my_crc {
 }
 
 $check = call my_crc([02] $body, be);
-send hex [02] $body $check;
+send 0x[02] $body $check;
 ```
 
 - **Every call is positional.** A declared CRC takes the value and then
@@ -489,7 +489,7 @@ reported.
 
 ## Settled in review
 
-- Emptiness is tested with `== hex []`; there is no `empty` or `notempty`.
+- Emptiness is tested with `== 0x[]`; there is no `empty` or `notempty`.
 - CRCs follow XTCE's model, with an extra parameter for the result's
   byte order.
 - `if` takes Rust's form, with `else if` and `else`.

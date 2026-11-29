@@ -276,15 +276,15 @@ script, was removed while this was reviewed.</li>
 <h2 id="declaring-and-calling">Declaring and calling</h2>
 <pre><code>fn login($user, $pass) {
     expect &quot;login: &quot;;
-    send $user hex [0d];
+    send $user 0x[0d];
     expect &quot;Password: &quot;;
-    send $pass hex [0d];
+    send $pass 0x[0d];
 }
 
 fn reply($want: bytes) -&gt; bytes {
-    $r = expect within (5) .*? hex [0d 0a];
+    $r = expect within (5) .*? 0x[0d 0a];
     if $r == timeout {
-        return hex [];
+        return 0x[];
     }
     return $r;
 }

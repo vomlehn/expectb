@@ -75,8 +75,8 @@ PUNCTUATION = {
 LEXICAL = {
 	"TextString":	("string", "'\"' ( char | \"\\r\" | \"\\n\" | "
 			 "\"\\\\\" )* '\"'"),
-	"Digits":	("digits", "a byte in the string's base: up to ff in hex, "
-			 "255 in dec or 11111111 in bin"),
+	"Digits":	("digits", "a byte in the string's base: up to ff in 0x[, "
+			 "255 in 0d[ or 11111111 in 0b["),
 	"Float":	("number", "decimal number, such as 2, 1_000, 0.5 or 1e-3"),
 	"Repeat":	("repeat", '"{" n [ "," [ m ] ] "}", with no spaces'),
 	"RepeatLazy":	("lazy-repeat", 'repeat "?", with no space'),
@@ -679,7 +679,7 @@ def bnf(grammar_text, lexer_text):
 	spell.update({tok: f'"{p}"' for tok, p in PUNCTUATION.items()})
 	spell.update({tok: name for tok, (name, _) in LEXICAL.items()})
 	# A byte string starts with its base, then [
-	spell["BytesStart"] = '( "hex" | "dec" | "bin" ) "["'
+	spell["BytesStart"] = '( "0x[" | "0d[" | "0b[" )'
 	fold(rules, start, terminals)
 
 	used = used_terminals(rules) & terminals

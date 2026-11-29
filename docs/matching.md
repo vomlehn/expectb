@@ -71,13 +71,13 @@ Examples:
 ```
 # STX, then "ok" or an error byte e0 to ef, then two bytes of anything,
 # then ETX
-expect hex [02] ( "ok" | hex [e0:f0] ) .{2} hex [03];
+expect 0x[02] ( "ok" | 0x[e0:f0] ) .{2} 0x[03];
 
 match {
     # A status reply: anything up to and including the first CR LF
-    try($_) hex [10:f0] .*? hex [0d 0a] { println "status"; }
+    try($_) 0x[10:f0] .*? 0x[0d 0a] { println "status"; }
     # "ERR" and one or more ASCII digits
-    try($_) "ERR" hex [30-39]+ { println "error"; }
+    try($_) "ERR" 0x[30-39]+ { println "error"; }
 }
 ```
 
@@ -85,11 +85,11 @@ match {
 
 - **A quantifier applies to the whole atom before it.** That atom may
   be a whole hex or text string: `"ab"*` repeats `ab`, and
-  `hex [01 02]{3}` repeats the pair. In grep, `ab*` repeats only `b`. To
-  repeat one byte of a string, split the string: `hex [01] hex [02]*`.
+  `0x[01 02]{3}` repeats the pair. In grep, `ab*` repeats only `b`. To
+  repeat one byte of a string, split the string: `0x[01] 0x[02]*`.
 - **There are no bracket expressions.** `[` belongs to byte strings,
-  `hex [..]`, `dec [..]` and `bin [..]`. A set of bytes is a range (`hex [30-39]`), a mask (`hex [a0:f0]`), or
-  an alternation of those (`( hex [30-39] | hex [41-46] )`).
+  `0x[..]`, `0d[..]` and `0b[..]`. A set of bytes is a range (`0x[30-39]`), a mask (`0x[a0:f0]`), or
+  an alternation of those (`( 0x[30-39] | 0x[41-46] )`).
 - **A pattern is searched for, `^` anchors it, and `$` is the end of
   what has arrived.** As in expect(1), a pattern matches anywhere in the
   input not yet consumed, and its match that starts first wins; `^`
@@ -121,12 +121,12 @@ characters need care:
 - `{` followed directly by a digit is scanned as one `Repeat(n, m)`
   token, up to and including its `}`. `{` with a space or anything else
   after it is still the brace that opens a block. So in
-  `try($_) hex [01]{2} { ... }` there is no clash for the LALR(1) parser.
+  `try($_) 0x[01]{2} { ... }` there is no clash for the LALR(1) parser.
 - `*?`, `+?`, `??` and `{n,m}?` are each scanned as a single token.
 - `.` is the any-byte operator unless a digit follows it. In that case
   it still starts a number, as in `sleep .5`.
 - `+` or `-` followed directly by a digit or `.` still starts a number,
-  as today. Numbers only follow `sleep`, so `hex [30-39]+` does nothing
+  as today. Numbers only follow `sleep`, so `0x[30-39]+` does nothing
   surprising, but `"a"+5` is a syntax error, not `"a"+ 5`.
 - Inside a hex string, `lo-hi` is a new form beside `hh` and `hh:mm`.
   The form `lo-hi:mm` is not allowed.
@@ -273,10 +273,10 @@ winner's match.
 ### Why lazy quantifiers
 
 expectb reads a stream with no end it can see. With the rule above, a
-greedy `.* hex [0d 0a]` takes everything up to the last CR LF in the read
+greedy `.* 0x[0d 0a]` takes everything up to the last CR LF in the read
 where it first matches, as a greedy regular expression does in
 expect(1). That is sometimes wanted, and when it is, it now works
-without waiting for the timeout. A lazy `.*? hex [0d 0a]` stops at the
+without waiting for the timeout. A lazy `.*? 0x[0d 0a]` stops at the
 first CR LF, which is what a line-by-line protocol usually wants, and
 which doesn't depend on how the input was split into reads.
 
@@ -392,9 +392,9 @@ commands and one `match` with two horns, all short masked bytes.
 - **Total: 800 bytes.**
 
 **2. A text protocol (SMTP-like).** The script has 20 commands like
-`expect "220 " .*? hex [0d 0a];`, at 10 instructions each. It also has 5
-`match` commands, each with three horns like `try($_) "250" .*? hex [0d 0a]`
-and `try($_) "4" hex [30-39]{2} .*? hex [0d 0a]`, at 27 instructions each.
+`expect "220 " .*? 0x[0d 0a];`, at 10 instructions each. It also has 5
+`match` commands, each with three horns like `try($_) "250" .*? 0x[0d 0a]`
+and `try($_) "4" 0x[30-39]{2} .*? 0x[0d 0a]`, at 27 instructions each.
 
 - Programs: 335 instructions, 4020 bytes.
 - Thread lists: the largest command has 27 instructions, 1084 bytes.
@@ -403,7 +403,7 @@ and `try($_) "4" hex [30-39]{2} .*? hex [0d 0a]`, at 27 instructions each.
 - **Total: 5432 bytes, about 5.3K.**
 
 **3. Binary 1024-byte frames.** Each frame is matched as
-`hex [1a cf fc 1d] [nn] .{1019}`, which is 1025 instructions. The script has
+`0x[1a cf fc 1d] [nn] .{1019}`, which is 1025 instructions. The script has
 one `match` that tells 8 frame types apart, and 10 `expect` commands for
 single frames.
 
@@ -518,8 +518,8 @@ same, with the two steps kept apart in the syntax:
 
 ```
 $frame = pack ${/SC/Cmd/Reset};          # parameter values -> bytes
-send hex [7e] $frame hex [7e];
-$raw = expect hex [7e] .{0,512}? hex [7e];       # recognise by framing alone
+send 0x[7e] $frame 0x[7e];
+$raw = expect 0x[7e] .{0,512}? 0x[7e];       # recognise by framing alone
 unpack ${/SC/Tlm/HK} $raw;               # bytes -> parameters
 
 match $raw {                             # or choose among containers
@@ -589,7 +589,7 @@ the way.
 - **Endianness.** XTCE gives each encoding a byte order, and sometimes
   a bit order. A value constraint on a multi-byte field, such as
   `SeqCount == 5` on a little-endian 16-bit field, compiles into the
-  bytes `hex [05 00]`. A range, such as `100 <= SeqCount <= 300`, does not
+  bytes `0x[05 00]`. A range, such as `100 <= SeqCount <= 300`, does not
   fit one mask. It has to be split into a short alternation of byte
   ranges, which is the method regex engines use for UTF-8 ranges. The
   byte order sets the order of the pieces. *For the matcher:* nothing
@@ -600,10 +600,10 @@ the way.
   primary header. Fields may also be placed by offset or after the
   previous entry, with gaps between them. A field inside one byte is
   exactly a masked byte. A field that crosses a byte boundary becomes
-  masks on each byte it touches. Padding becomes `hex [00:00]`, or a
+  masks on each byte it touches. Padding becomes `0x[00:00]`, or a
   partial mask. *For the matcher:* the masks already cover this.
-  Combining several constraints on one byte (`hex [a0:f0]` and `hex [05:0f]`
-  into `hex [a5:ff]`) belongs in the compiler.
+  Combining several constraints on one byte (`0x[a0:f0]` and `0x[05:0f]`
+  into `0x[a5:ff]`) belongs in the compiler.
 - **Matching input to a container.** XTCE picks a container through
   inheritance and restriction criteria. That is a decision tree, and it
   compiles naturally into the horns of a `match`, one horn for each

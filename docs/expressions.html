@@ -183,8 +183,8 @@ size is known before a script runs.</p>
 <h2 id="goals">Goals</h2>
 <ol type="1">
 <li><strong>Simple things stay simple.</strong> A script that doesn't
-use types doesn't change: <code>$x = hex [02] $body hex [03];</code>
-still joins bytes, and <code>send $x;</code> still sends them.</li>
+use types doesn't change: <code>$x = 0x[02] $body 0x[03];</code> still
+joins bytes, and <code>send $x;</code> still sends them.</li>
 <li><strong>Rust-like syntax.</strong> Where expectb needs operators,
 types, conversions or arrays, it spells them as Rust does, unless that
 would fight the byte-joining syntax scripts already use.</li>
@@ -201,10 +201,10 @@ parameter types, encodings, aggregates or arrays hard to add later.</li>
 <code>timeout</code>, <code>eof</code>), or a number or
 <code>none</code> from <code>config</code>, or a pattern. Pieces written
 next to each other are joined, as in
-<code>send "id " $id hex [0d 0a];</code>. Byte strings say their base,
-<code>hex [..]</code>, <code>dec [..]</code> or <code>bin [..]</code>,
-so that a bare <code>[ ]</code> is free for arrays and indexing, which
-this design gives it.</p>
+<code>send "id " $id 0x[0d 0a];</code>. Byte strings say their base,
+<code>0x[..]</code>, <code>0d[..]</code> or <code>0b[..]</code>, so that
+a bare <code>[ ]</code> is free for arrays and indexing, which this
+design gives it.</p>
 <h2 id="declaring-a-type-and-assigning">Declaring a type, and
 assigning</h2>
 <p>The <code>$</code> already marks a binding, so no <code>let</code> is
@@ -212,7 +212,7 @@ needed. A type follows the name after <code>:</code>, as in Rust:</p>
 <pre><code>$seq: u16be = 0;                  # big-endian when sent
 $temp: /SC/Tlm/TempType = 21.5;   # an absolute XTCE type
 $mode: ModeType = 2;              # relative, from the enclosing space_system
-$raw = hex [01 02];               # untyped: bytes, as now
+$raw = 0x[01 02];               # untyped: bytes, as now
 $c = $temp as i32;                # a conversion, giving an i32</code></pre>
 <ul>
 <li><strong>Types appear only after <code>:</code> and after
@@ -356,9 +356,9 @@ join.</li>
 <p>Joining by juxtaposition stays, with one rule: an operator always
 continues an expression, and a space separates pieces only between
 complete expressions. So</p>
-<pre><code>send &quot;id &quot; $n + 1 hex [0d 0a];</code></pre>
+<pre><code>send &quot;id &quot; $n + 1 0x[0d 0a];</code></pre>
 <p>sends three pieces: <code>"id "</code>, the value of
-<code>$n + 1</code>, and <code>hex [0d 0a]</code>.</p>
+<code>$n + 1</code>, and <code>0x[0d 0a]</code>.</p>
 <ul>
 <li>Joining binds loosest of all, below <code>||</code>.</li>
 <li>The one clash is unary minus: <code>$a -1</code> is a subtraction.
@@ -376,7 +376,7 @@ has a byte encoding, as the next section says.</li>
 Both are part of its type, so a value says how it is sent where it is
 declared, not at every <code>send</code>.</p>
 <pre><code>$seq: u16be = 0;
-send &quot;seq &quot; $seq hex [0d 0a];      # sends 2 bytes, big-endian
+send &quot;seq &quot; $seq 0x[0d 0a];      # sends 2 bytes, big-endian
 $len = $hdr[2..4] as u16be;        # 2 bytes read as a big-endian u16</code></pre>
 <ul>
 <li><strong>An XTCE type has both,</strong> from its encoding, so a

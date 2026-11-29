@@ -43,7 +43,7 @@ ended, with no patterns. This is item 1 of
 | `-reset`, the terminal's own mode while a body runs | always: see [The terminal](#the-terminal) |
 | `-indices`, `interact_out` | the clause's name, as `try` binds one |
 | `-i`, `-u`, spawn ids | none: one I/O object for a run, as [parity.md](parity.md) says |
-| `null` | `input($k) hex [00] { ... }` |
+| `null` | `input($k) 0x[00] { ... }` |
 | `interp` | none: there is no Tcl interpreter to hand over to |
 
 ## The command
@@ -52,7 +52,7 @@ ended, with no patterns. This is item 1 of
 interact;
 
 interact {
-    input($_) hex [1d] {              # Ctrl-], as telnet's escape
+    input($_) 0x[1d] {              # Ctrl-], as telnet's escape
         println "escaped";
         break;
     }
@@ -62,7 +62,7 @@ interact {
 }
 
 interact within (60) {
-    timeout { send "keepalive" hex [0d]; }
+    timeout { send "keepalive" 0x[0d]; }
 }
 ```
 

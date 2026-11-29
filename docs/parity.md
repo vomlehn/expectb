@@ -22,7 +22,7 @@ The marks are: **Yes**, expectb has it; **Partly**, it has some of it;
 | `$expect_out(buffer)` | `received()` | Yes |
 | `timeout`, `eof`, `default` | `timeout`, `eof`, `otherwise` | Yes |
 | `full_buffer` | `overrun`, a clause and a kind of value, as `timeout` and `eof` are | Yes, and on always |
-| `null` pattern, `remove_nulls` | bytes are kept, and `hex [00]` matches a NUL | Different |
+| `null` pattern, `remove_nulls` | bytes are kept, and `0x[00]` matches a NUL | Different |
 | `exp_continue`, `-continue_timer` | `expect continue`, `config continue_timer` | Yes |
 | `expect_before`, `expect_after` | the same | Yes |
 | `expect_background` | | No |
@@ -32,7 +32,7 @@ The marks are: **Yes**, expectb has it; **Partly**, it has some of it;
 | `send -s`, `send_slow` | `send slow`, with `config slow = { Bytes = ...; Seconds = ...; };` | Yes |
 | `send -h`, `send_human` | `send human`, with `config human = { Average = ...; ... };` | Yes |
 | `send -break` | `control io tty break;` | Yes |
-| `send -null` | `send hex [00];` | Yes |
+| `send -null` | `send 0x[00];` | Yes |
 | `send -i` | one I/O object | No |
 | `send_user`, `send_error` | `print`, `eprint` and their `ln` forms | Yes |
 | `send_tty` | `send_tty` | Yes |
@@ -56,7 +56,7 @@ The marks are: **Yes**, expectb has it; **Partly**, it has some of it;
 | `sleep` | `sleep` | Yes |
 | `timestamp` | `timestamp()` | Yes |
 | `stty` | the `tty` I/O type's settings, and `control io` | Partly |
-| `parity` | a mask in a pattern, as `hex [41:7f]`; the `tty` I/O type's parity setting | Different |
+| `parity` | a mask in a pattern, as `0x[41:7f]`; the `tty` I/O type's parity setting | Different |
 | `trap` | none: a signal ends the run | Different |
 | `debug`, `exp_internal`, `strace` | `-d` and `-v`, for the whole run | Partly |
 | `exp_version` | `-V` | Partly |
@@ -140,7 +140,7 @@ taken for ones.
   can own one. A signal ends the run, as it ends any program that
   doesn't catch it.
 - **No `parity` command.** A pattern ignores the top bit with a mask, as
-  `hex [41:7f]`, and the `tty` I/O type sets the line's parity, as
+  `0x[41:7f]`, and the `tty` I/O type sets the line's parity, as
   `7e1`; what `received()` and the log show is what came.
 
 ## What could come next

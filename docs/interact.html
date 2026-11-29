@@ -259,7 +259,7 @@ says</td>
 </tr>
 <tr>
 <td><code>null</code></td>
-<td><code>input($k) hex [00] { ... }</code></td>
+<td><code>input($k) 0x[00] { ... }</code></td>
 </tr>
 <tr>
 <td><code>interp</code></td>
@@ -271,7 +271,7 @@ says</td>
 <pre><code>interact;
 
 interact {
-    input($_) hex [1d] {              # Ctrl-], as telnet&#39;s escape
+    input($_) 0x[1d] {              # Ctrl-], as telnet&#39;s escape
         println &quot;escaped&quot;;
         break;
     }
@@ -281,7 +281,7 @@ interact {
 }
 
 interact within (60) {
-    timeout { send &quot;keepalive&quot; hex [0d]; }
+    timeout { send &quot;keepalive&quot; 0x[0d]; }
 }</code></pre>
 <ul>
 <li><strong><code>interact;</code> alone</strong> copies between the

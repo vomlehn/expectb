@@ -14,7 +14,7 @@ before a script runs.
 ## Goals
 
 1. **Simple things stay simple.** A script that doesn't use types
-   doesn't change: `$x = hex [02] $body hex [03];` still joins bytes,
+   doesn't change: `$x = 0x[02] $body 0x[03];` still joins bytes,
    and `send $x;` still sends them.
 2. **Rust-like syntax.** Where expectb needs operators, types,
    conversions or arrays, it spells them as Rust does, unless that would
@@ -30,8 +30,8 @@ before a script runs.
 
 Values are bytes, with a kind (bytes, `nomatch`, `timeout`, `eof`), or a
 number or `none` from `config`, or a pattern. Pieces written next to each
-other are joined, as in `send "id " $id hex [0d 0a];`. Byte strings say
-their base, `hex [..]`, `dec [..]` or `bin [..]`, so that a bare `[ ]` is
+other are joined, as in `send "id " $id 0x[0d 0a];`. Byte strings say
+their base, `0x[..]`, `0d[..]` or `0b[..]`, so that a bare `[ ]` is
 free for arrays and indexing, which this design gives it.
 
 ## Declaring a type, and assigning
@@ -43,7 +43,7 @@ the name after `:`, as in Rust:
 $seq: u16be = 0;                  # big-endian when sent
 $temp: /SC/Tlm/TempType = 21.5;   # an absolute XTCE type
 $mode: ModeType = 2;              # relative, from the enclosing space_system
-$raw = hex [01 02];               # untyped: bytes, as now
+$raw = 0x[01 02];               # untyped: bytes, as now
 $c = $temp as i32;                # a conversion, giving an i32
 ```
 
@@ -130,10 +130,10 @@ continues an expression, and a space separates pieces only between
 complete expressions. So
 
 ```
-send "id " $n + 1 hex [0d 0a];
+send "id " $n + 1 0x[0d 0a];
 ```
 
-sends three pieces: `"id "`, the value of `$n + 1`, and `hex [0d 0a]`.
+sends three pieces: `"id "`, the value of `$n + 1`, and `0x[0d 0a]`.
 
 - Joining binds loosest of all, below `||`.
 - The one clash is unary minus: `$a -1` is a subtraction. To join a
@@ -153,7 +153,7 @@ declared, not at every `send`.
 
 ```
 $seq: u16be = 0;
-send "seq " $seq hex [0d 0a];      # sends 2 bytes, big-endian
+send "seq " $seq 0x[0d 0a];      # sends 2 bytes, big-endian
 $len = $hdr[2..4] as u16be;        # 2 bytes read as a big-endian u16
 ```
 

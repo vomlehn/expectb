@@ -7,20 +7,20 @@ send "hello\r\n";
 # Skip the banner, whatever it says: .*? is lazy, so it stops at the
 # first CR LF. A greedy .* would take everything up to the last CR LF in
 # the read.
-expect .*? hex [0d 0a];
+expect .*? 0x[0d 0a];
 
 # "OK" or "ok", a space, a status of exactly three digits, then anything
 # up to the end of the line
-expect ( "OK" | "ok" ) " " hex [30-39]{3} .*? hex [0d 0a];
+expect ( "OK" | "ok" ) " " 0x[30-39]{3} .*? 0x[0d 0a];
 println "got the status line";
 
 send "count\r\n";
 match {
-    try($_) "ERR " hex [30-39]+ hex [0d 0a] {
+    try($_) "ERR " 0x[30-39]+ 0x[0d 0a] {
         eprintln "got an error";
         exit failure;
     }
-    try($_) "COUNT " hex [30-39]{1,4} hex [0d 0a] {
+    try($_) "COUNT " 0x[30-39]{1,4} 0x[0d 0a] {
         println "got a count";
     }
     otherwise {

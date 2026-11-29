@@ -219,13 +219,13 @@ limit.</li>
 </table>
 <p>A bare name ends at the first character that isn't a letter, a digit
 or <code>_</code>. So <code>$buf[01]</code> is the name <code>buf</code>
-followed by the hex string <code>hex [01]</code>, and
-<code>$x.{2}</code> is <code>$x</code> followed by <code>.{2}</code>.
-Inside <code>${...}</code>, the characters <code>/</code>,
-<code>.</code>, <code>[</code> and <code>]</code> belong to the name, so
-a path can use XTCE's spelling: <code>/</code> between SpaceSystems,
-<code>.</code> for members of an aggregate and <code>[n]</code> for
-elements of an array.</p>
+followed by the hex string <code>0x[01]</code>, and <code>$x.{2}</code>
+is <code>$x</code> followed by <code>.{2}</code>. Inside
+<code>${...}</code>, the characters <code>/</code>, <code>.</code>,
+<code>[</code> and <code>]</code> belong to the name, so a path can use
+XTCE's spelling: <code>/</code> between SpaceSystems, <code>.</code> for
+members of an aggregate and <code>[n]</code> for elements of an
+array.</p>
 <p>A <code>$</code> that isn't followed by a letter, a digit,
 <code>_</code> or <code>{</code> isn't a name. In a pattern it is the
 end anchor of the <a
@@ -245,7 +245,7 @@ href="xtce.md#names">XTCE design</a>.</p>
 <code>$</code> is just a character. There is no need to interpolate,
 because values and strings written next to each other are joined, as in
 <code>println "seq " $seq;</code> or
-<code>send "ID " $id hex [0d 0a];</code>.</p>
+<code>send "ID " $id 0x[0d 0a];</code>.</p>
 <h2 id="capturing">Capturing</h2>
 <p>A capture is always the whole match: the raw bytes of what an
 <code>expect</code> or a <code>try</code> matched, as expect(1)'s
@@ -257,10 +257,10 @@ skipped bytes part of the match. There are no capture groups.
 Parentheses only group, as they do now. Structure inside a match will
 come from XTCE, which says what the fields are and what they are called,
 so patterns don't add a second, overlapping hierarchy.</p>
-<pre><code>$reply = expect &quot;OK&quot; .{0,64}? hex [0d 0a];
+<pre><code>$reply = expect &quot;OK&quot; .{0,64}? 0x[0d 0a];
 
 match {
-    try($status) hex [10:f0] .{3} { println $status; }
+    try($status) 0x[10:f0] .{3} { println $status; }
     try($_) &quot;ERR&quot; { exit failure; }
 }</code></pre>
 <ul>
@@ -311,8 +311,8 @@ though, the script needs the result after the <code>match</code>:
 "whichever reply came, keep it". So a <code>match</code> can be assigned
 too:</p>
 <pre><code>$reply = match {
-    try($_) &quot;OK&quot; .{0,64}? hex [0d 0a] { }
-    try($_) &quot;ERR &quot; hex [30-39]+ hex [0d 0a] { println &quot;error&quot;; }
+    try($_) &quot;OK&quot; .{0,64}? 0x[0d 0a] { }
+    try($_) &quot;ERR &quot; 0x[30-39]+ 0x[0d 0a] { println &quot;error&quot;; }
 }
 if $reply == timeout {
     eprintln &quot;no reply&quot;;
@@ -404,7 +404,7 @@ assigning, so it is choosing to handle them.</li>
 <h3 id="nomatch-timeout-and-eof"><code>nomatch</code>,
 <code>timeout</code> and <code>eof</code></h3>
 <ul>
-<li><strong>They are words,</strong> like <code>hex []</code>, written
+<li><strong>They are words,</strong> like <code>0x[]</code>, written
 where a value can go, mostly in conditions:
 <code>if $x == timeout { ... }</code>. They become keywords. Names start
 with <code>$</code>, so none can clash with a name, and no function can
@@ -413,7 +413,7 @@ be given any of these names.</li>
 <code>$x == timeout</code> is true when <code>$x</code> is of kind
 <code>timeout</code>, whatever its bytes. A value of one of these kinds
 equals only its own word: <code>nomatch</code> is never equal to
-<code>timeout</code>, to <code>hex []</code> or to any bytes. Comparing
+<code>timeout</code>, to <code>0x[]</code> or to any bytes. Comparing
 bytes with bytes stays exact.</li>
 <li><strong><code>received</code> gives the bytes of any kind.</strong>
 <code>$b = call received($x);</code> binds <code>$b</code> to the bytes
@@ -436,7 +436,7 @@ complexity for little gain.</li>
 <li><strong>Copying and printing work.</strong> <code>$y = $x;</code>
 copies the kind and the bytes. <code>println $x;</code> and
 <code>text($x)</code> print the kind's word followed by the bytes, as in
-<code>timeout hex [4f 4b]</code>.</li>
+<code>timeout 0x[4f 4b]</code>.</li>
 </ul>
 <p><code>-r</code> retries running out counts as <code>timeout</code>.
 Both mean that expectb gave up waiting, and a script almost always does
@@ -456,9 +456,9 @@ even from inside a <code>try</code>. A <code>match</code> inside a
 <pre><code>$reply = loop {
     send &quot;status\r\n&quot;;
     match {
-        try($_) &quot;READY&quot; hex [0d 0a] { break &quot;ready&quot;; }
-        try($_) &quot;BUSY&quot; hex [0d 0a] { sleep 1; }
-        try($e) &quot;ERR &quot; .{0,64}? hex [0d 0a] { break $e; }
+        try($_) &quot;READY&quot; 0x[0d 0a] { break &quot;ready&quot;; }
+        try($_) &quot;BUSY&quot; 0x[0d 0a] { sleep 1; }
+        try($e) &quot;ERR &quot; .{0,64}? 0x[0d 0a] { break $e; }
     }
 }</code></pre>
 <ul>
@@ -499,7 +499,7 @@ signedness or multi-byte numbers is decided until the XTCE work.</p>
 <tr>
 <td><code>send $x;</code></td>
 <td>send the bytes. A name can be mixed with literals:
-<code>send hex [02] $x hex [03];</code></td>
+<code>send 0x[02] $x 0x[03];</code></td>
 </tr>
 <tr>
 <td><code>expect $x;</code>, or <code>$x</code> anywhere in a
@@ -567,12 +567,12 @@ value as its bytes in hex:</p>
 <code>a</code> or <code>0A</code>;</li>
 <li>the bytes are separated by spaces and written inside brackets, as in
 script syntax and in expectb's error messages;</li>
-<li>an empty value prints as <code>hex []</code>.</li>
+<li>an empty value prints as <code>0x[]</code>.</li>
 </ul>
 <p>To print a value that is text as text, use <code>text()</code>,
 described in <a
 href="conditions.md#printing-a-value-as-text">conditions.md</a>.</p>
-<pre><code>println &quot;status &quot; $status;    # prints: status hex [12 34 56]</code></pre>
+<pre><code>println &quot;status &quot; $status;    # prints: status 0x[12 34 56]</code></pre>
 <p>Much richer formatting is planned, probably in the style of either
 Rust's <code>print!()</code> or C's <code>printf()</code>, but not both.
 To keep that open without changing what existing scripts do:</p>
@@ -626,21 +626,21 @@ some pattern could still match it, so they need no more storage.</li>
 to <code>--max-match-memory</code>, and are reported by <code>-v</code>
 along with the rest.</li>
 </ul>
-<p>So <code>$reply = expect "OK" .{0,64}? hex [0d 0a];</code> costs a
+<p>So <code>$reply = expect "OK" .{0,64}? 0x[0d 0a];</code> costs a
 68-byte capture buffer and 68 bytes for <code>$reply</code>. A script
 with no captures costs nothing more than it does today.</p>
 <h3 id="captures-of-a-pattern-with-no-longest-match">Captures of a
 pattern with no longest match</h3>
-<p><code>$line = expect .*? hex [0d 0a];</code> has no maximum length.
-As in expect(1), whose <code>$expect_out</code> keeps at most
+<p><code>$line = expect .*? 0x[0d 0a];</code> has no maximum length. As
+in expect(1), whose <code>$expect_out</code> keeps at most
 <code>match_max</code> bytes, such a capture keeps at most a limit. More
 than that with nothing matched is an overrun, which cuts the command
 short as a timeout does, as expect(1)'s <code>full_buffer</code> pattern
 catches:</p>
-<pre><code>$line = expect .*? hex [0d 0a];            # up to the default, 2000
-$line = expect max 200 .*? hex [0d 0a];    # up to 200
-$line = expect max unbounded .*? hex [0d 0a];
-try($body) .*? hex [0d 0a 0d 0a] { ... }  # the match&#39;s limit
+<pre><code>$line = expect .*? 0x[0d 0a];            # up to the default, 2000
+$line = expect max 200 .*? 0x[0d 0a];    # up to 200
+$line = expect max unbounded .*? 0x[0d 0a];
+try($body) .*? 0x[0d 0a 0d 0a] { ... }  # the match&#39;s limit
 $reply = match max 4096 { ... }</code></pre>
 <ul>
 <li>The default is <code>RunOptions::match_max</code>,

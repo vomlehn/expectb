@@ -241,7 +241,7 @@ hasn't; <strong>Different</strong>, it differs on purpose.</p>
 </tr>
 <tr>
 <td><code>null</code> pattern, <code>remove_nulls</code></td>
-<td>bytes are kept, and <code>hex [00]</code> matches a NUL</td>
+<td>bytes are kept, and <code>0x[00]</code> matches a NUL</td>
 <td>Different</td>
 </tr>
 <tr>
@@ -295,7 +295,7 @@ line</td>
 </tr>
 <tr>
 <td><code>send -null</code></td>
-<td><code>send hex [00];</code></td>
+<td><code>send 0x[00];</code></td>
 <td>Yes</td>
 </tr>
 <tr>
@@ -426,8 +426,8 @@ terminal, or a terminal through <code>run-on-pty</code></td>
 </tr>
 <tr>
 <td><code>parity</code></td>
-<td>a mask in a pattern, as <code>hex [41:7f]</code>; the
-<code>tty</code> I/O type's parity setting</td>
+<td>a mask in a pattern, as <code>0x[41:7f]</code>; the <code>tty</code>
+I/O type's parity setting</td>
 <td>Different</td>
 </tr>
 <tr>
@@ -654,7 +654,7 @@ process, and libexpectb is a library that several threads may run
 scripts in at once, so no script can own one. A signal ends the run, as
 it ends any program that doesn't catch it.</li>
 <li><strong>No <code>parity</code> command.</strong> A pattern ignores
-the top bit with a mask, as <code>hex [41:7f]</code>, and the
+the top bit with a mask, as <code>0x[41:7f]</code>, and the
 <code>tty</code> I/O type sets the line's parity, as <code>7e1</code>;
 what <code>received()</code> and the log show is what came.</li>
 </ul>

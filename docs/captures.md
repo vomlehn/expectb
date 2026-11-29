@@ -33,7 +33,7 @@ A name starts with `$`. There are two forms:
 | `${` path `}` | `${/Spacecraft/Tlm/Header.SeqCount[2]}`, `${Tlm/Temp}` | an XTCE name: a container, meta-command or parameter |
 
 A bare name ends at the first character that isn't a letter, a digit or
-`_`. So `$buf[01]` is the name `buf` followed by the hex string `hex [01]`,
+`_`. So `$buf[01]` is the name `buf` followed by the hex string `0x[01]`,
 and `$x.{2}` is `$x` followed by `.{2}`. Inside `${...}`, the characters
 `/`, `.`, `[` and `]` belong to the name, so a path can use XTCE's
 spelling: `/` between SpaceSystems, `.` for members of an aggregate and
@@ -58,7 +58,7 @@ relative ones included, is in the [XTCE design](xtce.md#names).
 Text strings never interpolate names: in `"$x"`, the `$` is just a
 character. There is no need to interpolate, because values and strings
 written next to each other are joined, as in `println "seq " $seq;`
-or `send "ID " $id hex [0d 0a];`.
+or `send "ID " $id 0x[0d 0a];`.
 
 ## Capturing
 
@@ -73,10 +73,10 @@ says what the fields are and what they are called, so patterns don't
 add a second, overlapping hierarchy.
 
 ```
-$reply = expect "OK" .{0,64}? hex [0d 0a];
+$reply = expect "OK" .{0,64}? 0x[0d 0a];
 
 match {
-    try($status) hex [10:f0] .{3} { println $status; }
+    try($status) 0x[10:f0] .{3} { println $status; }
     try($_) "ERR" { exit failure; }
 }
 ```
@@ -127,8 +127,8 @@ came, keep it". So a `match` can be assigned too:
 
 ```
 $reply = match {
-    try($_) "OK" .{0,64}? hex [0d 0a] { }
-    try($_) "ERR " hex [30-39]+ hex [0d 0a] { println "error"; }
+    try($_) "OK" .{0,64}? 0x[0d 0a] { }
+    try($_) "ERR " 0x[30-39]+ 0x[0d 0a] { println "error"; }
 }
 if $reply == timeout {
     eprintln "no reply";
@@ -187,14 +187,14 @@ so they can fail outright.
 
 ### `nomatch`, `timeout` and `eof`
 
-- **They are words,** like `hex []`, written where a value can go, mostly
+- **They are words,** like `0x[]`, written where a value can go, mostly
   in conditions: `if $x == timeout { ... }`. They become keywords.
   Names start with `$`, so none can clash with a name, and no function
   can be given any of these names.
 - **Comparing tests the kind.** `$x == timeout` is true when `$x` is of
   kind `timeout`, whatever its bytes. A value of one of these kinds
   equals only its own word: `nomatch` is never equal to `timeout`, to
-  `hex []` or to any bytes. Comparing bytes with bytes stays exact.
+  `0x[]` or to any bytes. Comparing bytes with bytes stays exact.
 - **`received` gives the bytes of any kind.** `$b = call received($x);`
   binds `$b` to the bytes that go with `$x`, as a value of kind bytes,
   so they can be sent, printed or compared like any other. For a value
@@ -213,7 +213,7 @@ so they can fail outright.
   gain.
 - **Copying and printing work.** `$y = $x;` copies the kind and the
   bytes. `println $x;` and `text($x)` print the kind's word followed by
-  the bytes, as in `timeout hex [4f 4b]`.
+  the bytes, as in `timeout 0x[4f 4b]`.
 
 `-r` retries running out counts as `timeout`. Both mean that expectb
 gave up waiting, and a script almost always does the same for each:
@@ -235,9 +235,9 @@ A `loop` can be assigned too. Its value is the one its `break` gives:
 $reply = loop {
     send "status\r\n";
     match {
-        try($_) "READY" hex [0d 0a] { break "ready"; }
-        try($_) "BUSY" hex [0d 0a] { sleep 1; }
-        try($e) "ERR " .{0,64}? hex [0d 0a] { break $e; }
+        try($_) "READY" 0x[0d 0a] { break "ready"; }
+        try($_) "BUSY" 0x[0d 0a] { sleep 1; }
+        try($e) "ERR " .{0,64}? 0x[0d 0a] { break $e; }
     }
 }
 ```
@@ -268,7 +268,7 @@ signedness or multi-byte numbers is decided until the XTCE work.
 
 | Where | Meaning |
 |---|---|
-| `send $x;` | send the bytes. A name can be mixed with literals: `send hex [02] $x hex [03];` |
+| `send $x;` | send the bytes. A name can be mixed with literals: `send 0x[02] $x 0x[03];` |
 | `expect $x;`, or `$x` anywhere in a pattern | an atom matching exactly those bytes, like a literal |
 | `println $x;` | print the bytes in hex, as described below |
 | `$y = $x;` | copy a value |
@@ -324,13 +324,13 @@ strings, and print a value as its bytes in hex:
 - each byte is two lowercase digits, `0a` and not `a` or `0A`;
 - the bytes are separated by spaces and written inside brackets, as in
   script syntax and in expectb's error messages;
-- an empty value prints as `hex []`.
+- an empty value prints as `0x[]`.
 
 To print a value that is text as text, use `text()`, described in
 [conditions.md](conditions.md#printing-a-value-as-text).
 
 ```
-println "status " $status;    # prints: status hex [12 34 56]
+println "status " $status;    # prints: status 0x[12 34 56]
 ```
 
 Much richer formatting is planned, probably in the style of either
@@ -379,23 +379,23 @@ out when the script is parsed, the same way program sizes are. Then:
 - **Counted against the limit:** both of these are added to
   `--max-match-memory`, and are reported by `-v` along with the rest.
 
-So `$reply = expect "OK" .{0,64}? hex [0d 0a];` costs a 68-byte capture
+So `$reply = expect "OK" .{0,64}? 0x[0d 0a];` costs a 68-byte capture
 buffer and 68 bytes for `$reply`. A script with no captures costs
 nothing more than it does today.
 
 ### Captures of a pattern with no longest match
 
-`$line = expect .*? hex [0d 0a];` has no maximum length. As in
+`$line = expect .*? 0x[0d 0a];` has no maximum length. As in
 expect(1), whose `$expect_out` keeps at most `match_max` bytes, such a
 capture keeps at most a limit. More than that with nothing matched is
 an overrun, which cuts the command short as a timeout does, as
 expect(1)'s `full_buffer` pattern catches:
 
 ```
-$line = expect .*? hex [0d 0a];            # up to the default, 2000
-$line = expect max 200 .*? hex [0d 0a];    # up to 200
-$line = expect max unbounded .*? hex [0d 0a];
-try($body) .*? hex [0d 0a 0d 0a] { ... }  # the match's limit
+$line = expect .*? 0x[0d 0a];            # up to the default, 2000
+$line = expect max 200 .*? 0x[0d 0a];    # up to 200
+$line = expect max unbounded .*? 0x[0d 0a];
+try($body) .*? 0x[0d 0a 0d 0a] { ... }  # the match's limit
 $reply = match max 4096 { ... }
 ```
 

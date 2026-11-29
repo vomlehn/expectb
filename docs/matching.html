@@ -277,26 +277,26 @@ hexbyte    := hh            exactly the byte hh
 <p>Examples:</p>
 <pre><code># STX, then &quot;ok&quot; or an error byte e0 to ef, then two bytes of anything,
 # then ETX
-expect hex [02] ( &quot;ok&quot; | hex [e0:f0] ) .{2} hex [03];
+expect 0x[02] ( &quot;ok&quot; | 0x[e0:f0] ) .{2} 0x[03];
 
 match {
     # A status reply: anything up to and including the first CR LF
-    try($_) hex [10:f0] .*? hex [0d 0a] { println &quot;status&quot;; }
+    try($_) 0x[10:f0] .*? 0x[0d 0a] { println &quot;status&quot;; }
     # &quot;ERR&quot; and one or more ASCII digits
-    try($_) &quot;ERR&quot; hex [30-39]+ { println &quot;error&quot;; }
+    try($_) &quot;ERR&quot; 0x[30-39]+ { println &quot;error&quot;; }
 }</code></pre>
 <h3 id="differences-from-grep">Differences from grep</h3>
 <ul>
 <li><strong>A quantifier applies to the whole atom before it.</strong>
 That atom may be a whole hex or text string: <code>"ab"*</code> repeats
-<code>ab</code>, and <code>hex [01 02]{3}</code> repeats the pair. In
+<code>ab</code>, and <code>0x[01 02]{3}</code> repeats the pair. In
 grep, <code>ab*</code> repeats only <code>b</code>. To repeat one byte
-of a string, split the string: <code>hex [01] hex [02]*</code>.</li>
+of a string, split the string: <code>0x[01] 0x[02]*</code>.</li>
 <li><strong>There are no bracket expressions.</strong> <code>[</code>
-belongs to byte strings, <code>hex [..]</code>, <code>dec [..]</code>
-and <code>bin [..]</code>. A set of bytes is a range
-(<code>hex [30-39]</code>), a mask (<code>hex [a0:f0]</code>), or an
-alternation of those (<code>( hex [30-39] | hex [41-46] )</code>).</li>
+belongs to byte strings, <code>0x[..]</code>, <code>0d[..]</code> and
+<code>0b[..]</code>. A set of bytes is a range (<code>0x[30-39]</code>),
+a mask (<code>0x[a0:f0]</code>), or an alternation of those
+(<code>( 0x[30-39] | 0x[41-46] )</code>).</li>
 <li><strong>A pattern is searched for, <code>^</code> anchors it, and
 <code>$</code> is the end of what has arrived.</strong> As in expect(1),
 a pattern matches anywhere in the input not yet consumed, and its match
@@ -331,7 +331,7 @@ and a few characters need care:</p>
 <li><code>{</code> followed directly by a digit is scanned as one
 <code>Repeat(n, m)</code> token, up to and including its <code>}</code>.
 <code>{</code> with a space or anything else after it is still the brace
-that opens a block. So in <code>try($_) hex [01]{2} { ... }</code> there
+that opens a block. So in <code>try($_) 0x[01]{2} { ... }</code> there
 is no clash for the LALR(1) parser.</li>
 <li><code>*?</code>, <code>+?</code>, <code>??</code> and
 <code>{n,m}?</code> are each scanned as a single token.</li>
@@ -339,9 +339,8 @@ is no clash for the LALR(1) parser.</li>
 In that case it still starts a number, as in <code>sleep .5</code>.</li>
 <li><code>+</code> or <code>-</code> followed directly by a digit or
 <code>.</code> still starts a number, as today. Numbers only follow
-<code>sleep</code>, so <code>hex [30-39]+</code> does nothing
-surprising, but <code>"a"+5</code> is a syntax error, not
-<code>"a"+ 5</code>.</li>
+<code>sleep</code>, so <code>0x[30-39]+</code> does nothing surprising,
+but <code>"a"+5</code> is a syntax error, not <code>"a"+ 5</code>.</li>
 <li>Inside a hex string, <code>lo-hi</code> is a new form beside
 <code>hh</code> and <code>hh:mm</code>. The form <code>lo-hi:mm</code>
 is not allowed.</li>
@@ -479,13 +478,12 @@ every byte any thread advanced over, including bytes after the winner's
 match.</p>
 <h3 id="why-lazy-quantifiers">Why lazy quantifiers</h3>
 <p>expectb reads a stream with no end it can see. With the rule above, a
-greedy <code>.* hex [0d 0a]</code> takes everything up to the last CR LF
+greedy <code>.* 0x[0d 0a]</code> takes everything up to the last CR LF
 in the read where it first matches, as a greedy regular expression does
 in expect(1). That is sometimes wanted, and when it is, it now works
-without waiting for the timeout. A lazy <code>.*? hex [0d 0a]</code>
-stops at the first CR LF, which is what a line-by-line protocol usually
-wants, and which doesn't depend on how the input was split into
-reads.</p>
+without waiting for the timeout. A lazy <code>.*? 0x[0d 0a]</code> stops
+at the first CR LF, which is what a line-by-line protocol usually wants,
+and which doesn't depend on how the input was split into reads.</p>
 <p>The warning this design first gave, for a greedy unbounded repetition
 whose body matches every byte, such as <code>.*</code>, is no longer
 needed: such a pattern no longer waits for the timeout, so it goes.</p>
@@ -621,11 +619,11 @@ bytes.</li>
 <li><strong>Total: 800 bytes.</strong></li>
 </ul>
 <p><strong>2. A text protocol (SMTP-like).</strong> The script has 20
-commands like <code>expect "220 " .*? hex [0d 0a];</code>, at 10
+commands like <code>expect "220 " .*? 0x[0d 0a];</code>, at 10
 instructions each. It also has 5 <code>match</code> commands, each with
-three horns like <code>try($_) "250" .*? hex [0d 0a]</code> and
-<code>try($_) "4" hex [30-39]{2} .*? hex [0d 0a]</code>, at 27
-instructions each.</p>
+three horns like <code>try($_) "250" .*? 0x[0d 0a]</code> and
+<code>try($_) "4" 0x[30-39]{2} .*? 0x[0d 0a]</code>, at 27 instructions
+each.</p>
 <ul>
 <li>Programs: 335 instructions, 4020 bytes.</li>
 <li>Thread lists: the largest command has 27 instructions, 1084
@@ -635,7 +633,7 @@ bytes.</li>
 <li><strong>Total: 5432 bytes, about 5.3K.</strong></li>
 </ul>
 <p><strong>3. Binary 1024-byte frames.</strong> Each frame is matched as
-<code>hex [1a cf fc 1d] [nn] .{1019}</code>, which is 1025 instructions.
+<code>0x[1a cf fc 1d] [nn] .{1019}</code>, which is 1025 instructions.
 The script has one <code>match</code> that tells 8 frame types apart,
 and 10 <code>expect</code> commands for single frames.</p>
 <ul>
@@ -810,8 +808,8 @@ I/O</td>
 </tbody>
 </table>
 <pre><code>$frame = pack ${/SC/Cmd/Reset};          # parameter values -&gt; bytes
-send hex [7e] $frame hex [7e];
-$raw = expect hex [7e] .{0,512}? hex [7e];       # recognise by framing alone
+send 0x[7e] $frame 0x[7e];
+$raw = expect 0x[7e] .{0,512}? 0x[7e];       # recognise by framing alone
 unpack ${/SC/Tlm/HK} $raw;               # bytes -&gt; parameters
 
 match $raw {                             # or choose among containers
@@ -886,12 +884,12 @@ at parse time. <em>For the matcher:</em> captures, as above.</p></li>
 <li><p><strong>Endianness.</strong> XTCE gives each encoding a byte
 order, and sometimes a bit order. A value constraint on a multi-byte
 field, such as <code>SeqCount == 5</code> on a little-endian 16-bit
-field, compiles into the bytes <code>hex [05 00]</code>. A range, such
-as <code>100 &lt;= SeqCount &lt;= 300</code>, does not fit one mask. It
-has to be split into a short alternation of byte ranges, which is the
-method regex engines use for UTF-8 ranges. The byte order sets the order
-of the pieces. <em>For the matcher:</em> nothing new, but a range on a
-wide field makes the program bigger, which bears on the memory
+field, compiles into the bytes <code>0x[05 00]</code>. A range, such as
+<code>100 &lt;= SeqCount &lt;= 300</code>, does not fit one mask. It has
+to be split into a short alternation of byte ranges, which is the method
+regex engines use for UTF-8 ranges. The byte order sets the order of the
+pieces. <em>For the matcher:</em> nothing new, but a range on a wide
+field makes the program bigger, which bears on the memory
 limit.</p></li>
 <li><p><strong>Bit fields and padding.</strong> XTCE places fields in
 bits, not bytes: for example, the 3-bit version, 1-bit type and 11-bit
@@ -899,10 +897,10 @@ APID of a CCSDS primary header. Fields may also be placed by offset or
 after the previous entry, with gaps between them. A field inside one
 byte is exactly a masked byte. A field that crosses a byte boundary
 becomes masks on each byte it touches. Padding becomes
-<code>hex [00:00]</code>, or a partial mask. <em>For the matcher:</em>
-the masks already cover this. Combining several constraints on one byte
-(<code>hex [a0:f0]</code> and <code>hex [05:0f]</code> into
-<code>hex [a5:ff]</code>) belongs in the compiler.</p></li>
+<code>0x[00:00]</code>, or a partial mask. <em>For the matcher:</em> the
+masks already cover this. Combining several constraints on one byte
+(<code>0x[a0:f0]</code> and <code>0x[05:0f]</code> into
+<code>0x[a5:ff]</code>) belongs in the compiler.</p></li>
 <li><p><strong>Matching input to a container.</strong> XTCE picks a
 container through inheritance and restriction criteria. That is a
 decision tree, and it compiles naturally into the horns of a

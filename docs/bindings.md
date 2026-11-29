@@ -81,22 +81,22 @@ fn main() -> libexpectb::Result<()> {
 
     let uptime = eb_send(r#""uptime\n""#)
         + eb_match([
-            eb_try(r#""load average" .{0,40}? hex [0a]"#, ()),
+            eb_try(r#""load average" .{0,40}? 0x[0a]"#, ()),
             eb_try(r#""not found""#,
                    eb_parse(r#"eprintln "no uptime"; exit failure;"#)),
         ]);
 
     // A function with a value: the script binds it to $token
     let auth = eb_parse(r#"
-        $nonce = expect "nonce " .{16} hex [0a];
+        $nonce = expect "nonce " .{16} 0x[0a];
         $token = call sign($nonce);
-        send "auth " $token hex [0a];
+        send "auth " $token 0x[0a];
     "#);
 
     let watch = eb_send(r#""tail -f /var/log/app\n""#)
         + eb_loop(eb_match([
             eb_try(r#""READY""#, eb_break()),
-            eb_try("$line = .{0,200}? hex [0a]",
+            eb_try("$line = .{0,200}? 0x[0a]",
                    eb_parse("call log_line($line);")),
         ]));
 
@@ -326,7 +326,7 @@ int run_watch(void)
 		     eb_loop(eb_stmts_new(eb_match(
 			     eb_try("\"READY\"",
 				    eb_stmts_new(eb_break(), NULL)),
-			     eb_try("$line = .{0,200}? hex [0a]",
+			     eb_try("$line = .{0,200}? 0x[0a]",
 				    eb_parse("call log_line($line);")),
 			     NULL), NULL)));
 
@@ -376,7 +376,7 @@ functions.add("log_line", {Arg::Value}, 0,
 auto watch = eb_send(R"("tail -f /var/log/app\n")")
            + eb_loop(eb_match(
                  eb_try(R"("READY")", eb_break()),
-                 eb_try("$line = .{0,200}? hex [0a]",
+                 eb_try("$line = .{0,200}? 0x[0a]",
                         eb_parse("call log_line($line);"))));
 
 Expectb(functions).parsing_only().run(login + watch + eb_send(R"("exit\n")"),
@@ -407,7 +407,7 @@ login = eb_parse('''
 ''')
 watch = eb_send('"tail -f /var/log/app\\n"') + eb_loop(eb_match([
     eb_try('"READY"', eb_break()),
-    eb_try('$line = .{0,200}? hex [0a]', eb_parse("call log_line($line);")),
+    eb_try('$line = .{0,200}? 0x[0a]', eb_parse("call log_line($line);")),
 ]))
 
 Expectb(functions).run(login + watch + eb_send('"exit\\n"'),

@@ -478,7 +478,7 @@ type:</p>
 </tr>
 <tr>
 <td>binary</td>
-<td>a hex string: <code>hex [de ad be ef]</code></td>
+<td>a hex string: <code>0x[de ad be ef]</code></td>
 </tr>
 <tr>
 <td>time</td>
@@ -531,7 +531,7 @@ with no I/O:</p>
     mode = &quot;SCIENCE&quot;;
     duration = 30;
 };
-send hex [7e] $frame hex [7e];</code></pre>
+send 0x[7e] $frame 0x[7e];</code></pre>
 <ul>
 <li><strong>Its value is bytes,</strong> the packed container, so it can
 be sent, matched or kept like any other.</li>
@@ -566,7 +566,7 @@ physical values, and a calibrated parameter is refused. So there is no
 <h2 id="unpacking-bytes-to-structure">Unpacking: bytes to structure</h2>
 <p><code>unpack</code> decodes bytes as a container and sets its
 parameters, with no I/O:</p>
-<pre><code>$raw = expect hex [7e] .{0,512}? hex [7e];
+<pre><code>$raw = expect 0x[7e] .{0,512}? 0x[7e];
 unpack ${/SC/Tlm/HK} $raw;
 println &quot;temperature &quot; ${/SC/Tlm/Temp};
 
@@ -605,11 +605,11 @@ the value.</strong></p></li>
 containers</h2>
 <p><code>match</code> over a value chooses which container some bytes
 are, and decodes them:</p>
-<pre><code>$raw = expect hex [7e] .{0,512}? hex [7e];
+<pre><code>$raw = expect 0x[7e] .{0,512}? 0x[7e];
 match $raw {
     try($_) ${/SC/Tlm/HK}  { println &quot;temperature &quot; ${/SC/Tlm/Temp}; }
     try($_) ${/SC/Tlm/Evt} { println &quot;event &quot; ${/SC/Tlm/EventId}; }
-    try($_) hex [00 00]        { println &quot;keep-alive&quot;; }
+    try($_) 0x[00 00]        { println &quot;keep-alive&quot;; }
     otherwise          { eprintln &quot;unknown packet &quot; $raw; }
 }</code></pre>
 <ul>
