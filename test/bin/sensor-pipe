@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Play the sensor of examples/sensor-pipe on standard input and output.
+
+Each request is four bytes, a command of 1, a big-endian sequence number
+and a checksum; each is answered with seven bytes, the sequence number,
+a temperature that rises by 0.3 C a reading from 21.5 C, flags giving a
+good reading on channel 3, and a CRC-16/IBM-3740. The readings are the
+same each run, so a test can check what the script prints. It ends
+when its input does.
+"""
+
+import struct
+import sys
+
+
+def crc16_ibm_3740(data):
+    """Give the CRC-16/IBM-3740 of some bytes.
+
+    Args:
+        data: The bytes
+
+    Returns:
+        The CRC, as a number.
+    """
+    crc = 0xFFFF
+    for byte in data:
+        crc ^= byte << 8
+        for _ in range(8):
+            if crc & 0x8000:
+                crc = ((crc << 1) ^ 0x1021) & 0xFFFF
+            else:
+                crc = (crc << 1) & 0xFFFF
+    return crc
+
+
+def main():
+    """Answer requests until standard input ends.
+
+    Returns:
+        The exit status: 0, or 1 after a bad request.
+    """
+    tenths = 215
+    while True:
+        request = sys.stdin.buffer.read(4)
+        if len(request) < 4:
+            return 0
+        if request[0] != 1 or sum(request[:3]) % 256 != request[3]:
+            print("bad request", request.hex(" "), file=sys.stderr)
+            return 1
+        body = request[1:3] + struct.pack(">hB", tenths, 0x80 | 3)
+        sys.stdout.buffer.write(body + struct.pack(">H", crc16_ibm_3740(body)))
+        sys.stdout.buffer.flush()
+        tenths += 3
+
+
+if __name__ == "__main__":
+    sys.exit(main())

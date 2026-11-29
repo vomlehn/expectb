@@ -718,7 +718,19 @@ exactly, and the others as any byte. An <code>expect</code> of a
 container's type with no pattern expects the container. An
 <code>Xtce</code> gives each byte's value and mask with
 <code>pattern()</code>; tcs-xtce's is found by packing the container
-with its free fields all zeros and then all ones.</li>
+with its free fields all zeros, then all ones, then 62 times with values
+drawn at random from a fixed seed, so that a field the codec works out
+from the others, as a CRC, checksum or parity bit, is seen to be free: a
+bit of one agrees in every packing only by a chance of one in 2^63. A
+boolean is packed with its raw values, as any value but 0 is true, and a
+float with all its bits. A container whose size a field gives has no
+pattern, and the error names the field.</li>
+<li><strong><code>^ ${C}</code></strong> is the container too, so that
+its capture has the container's type. A pattern searches unless it
+starts with <code>^</code>, as in expect(1), so packets back to back on
+a stream are matched with <code>^ ${C}</code>: otherwise a
+<code>match</code> whose first <code>try</code> matches a later packet
+takes it, and those before it are lost.</li>
 </ul>
 <p>It differs from this design in these ways:</p>
 <ul>
@@ -763,13 +775,21 @@ href="expressions.md#declaring-a-type-and-assigning">expressions.md</a>
 proposes: <code>$c: /SC/Tlm/CountType = 42;</code> and
 <code>$t = $c as /SC/Tlm/TempType;</code>. An <code>Xtce</code> looks
 the type up with <code>parameter_type()</code>, giving the built-in type
-a value of it is held as, and checks each value with
+a value of it is held as, an integer of 1 to 64 bits as the smallest of
+8, 16, 32 and 64 that holds it, so an 11-bit APID is a
+<code>u16be</code>, and checks each value with
 <code>check_value()</code>; libexpectb-xtce does both with tcs-dynxtce's
 <code>parameter_type</code>, <code>value_types</code> and
 <code>encode</code>, the room encoding needs made when the type is
 looked up, so checking allocates nothing.</li>
 <li><strong>Not yet:</strong> <code>match</code> over a value already
 read (<code>match $raw { ... }</code>).</li>
+<li><strong>Waiting on tcs-dynxtce:</strong> a received packet's length
+field and CRC or checksum fields have no value, as <code>unpack</code>
+doesn't give them, so <code>$p.Length</code> fails; and bytes that match
+a container's pattern but don't decode, such as a packet with a wrong
+CRC, allocate the codec's error while the script runs, which
+<code>--mem-alloc=parsing-only</code> refuses.</li>
 <li><strong>Not needed:</strong> calibrators, and so <code>raw</code>,
 as expectb works at lower protocol layers, which don't exchange physical
 values; a calibrated parameter is refused.</li>

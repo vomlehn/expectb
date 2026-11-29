@@ -502,9 +502,11 @@ does the same.</li>
 <li><strong>What the person types isn't logged,</strong> and isn't paced
 or given errors as <code>send</code> is: it goes to the I/O object as it
 is typed.</li>
-<li><strong>The matchers' memory isn't counted</strong> against
-<code>--max-match-memory</code>, which counts <code>expect</code>s and
-<code>match</code>es.</li>
+<li><strong>The matchers' memory is counted</strong> against
+<code>--max-match-memory</code>, with the <code>expect</code>s' and
+<code>match</code>es': each <code>interact</code>'s programs, and the
+two matchers of the room, sized for the largest <code>interact</code>,
+as one room serves them all.</li>
 <li><strong>The tests</strong> run at a pseudo-terminal, with
 <code>cat</code> on a pipe as the program, under the default
 <code>--mem-alloc=parsing-only</code>, checked: an escape that leaves,

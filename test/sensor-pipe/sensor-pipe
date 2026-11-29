@@ -1,0 +1,25 @@
+#!/bin/sh
+# Run sensor-pipe.expectb with test/bin/sensor-pipe as the sensor, through
+# a pipe, and check what it prints: the readings are the same each run.
+
+set -eu
+
+# Run from the top of the source tree, wherever this is run from
+cd "$(dirname "$0")/../.."
+
+SCRIPT="examples/sensor-pipe/sensor-pipe.expectb"
+
+got=$(cargo run -q -p expectb-all -- "$SCRIPT" pipe test/bin/sensor-pipe)
+want="first: 21.5 C
+reading: 21.8 C
+reading: 22.1 C
+change: 0.6 C"
+
+if [ "$got" != "$want" ]; then
+    echo "sensor-pipe printed:"
+    echo "$got"
+    echo "but should have printed:"
+    echo "$want"
+    exit 1
+fi
+echo "$got"

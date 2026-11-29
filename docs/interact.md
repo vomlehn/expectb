@@ -222,8 +222,10 @@ ends, is kept, as described above.
   runs, as an `expect`'s is. A pattern written out does the same.
 - **What the person types isn't logged,** and isn't paced or given
   errors as `send` is: it goes to the I/O object as it is typed.
-- **The matchers' memory isn't counted** against `--max-match-memory`,
-  which counts `expect`s and `match`es.
+- **The matchers' memory is counted** against `--max-match-memory`,
+  with the `expect`s' and `match`es': each `interact`'s programs, and
+  the two matchers of the room, sized for the largest `interact`, as
+  one room serves them all.
 - **The tests** run at a pseudo-terminal, with `cat` on a pipe as the
   program, under the default `--mem-alloc=parsing-only`, checked: an
   escape that leaves, what is held then sent, an `output` clause that

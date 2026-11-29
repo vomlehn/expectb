@@ -430,7 +430,18 @@ if $reply != nomatch && $reply.Data == $request.Data { ... }
   others as any byte. An `expect` of a container's type with no pattern
   expects the container. An `Xtce` gives each byte's value and mask
   with `pattern()`; tcs-xtce's is found by packing the container with
-  its free fields all zeros and then all ones.
+  its free fields all zeros, then all ones, then 62 times with values
+  drawn at random from a fixed seed, so that a field the codec works
+  out from the others, as a CRC, checksum or parity bit, is seen to be
+  free: a bit of one agrees in every packing only by a chance of one in
+  2^63. A boolean is packed with its raw values, as any value but 0 is
+  true, and a float with all its bits. A container whose size a field
+  gives has no pattern, and the error names the field.
+- **`^ ${C}`** is the container too, so that its capture has the
+  container's type. A pattern searches unless it starts with `^`, as in
+  expect(1), so packets back to back on a stream are matched with
+  `^ ${C}`: otherwise a `match` whose first `try` matches a later packet
+  takes it, and those before it are lost.
 
 It differs from this design in these ways:
 
@@ -472,11 +483,18 @@ It differs from this design in these ways:
   proposes: `$c: /SC/Tlm/CountType = 42;` and `$t = $c as
   /SC/Tlm/TempType;`. An `Xtce` looks the type up with
   `parameter_type()`, giving the built-in type a value of it is held as,
+  an integer of 1 to 64 bits as the smallest of 8, 16, 32 and 64 that
+  holds it, so an 11-bit APID is a `u16be`,
   and checks each value with `check_value()`; libexpectb-xtce does both
   with tcs-dynxtce's `parameter_type`, `value_types` and `encode`, the
   room encoding needs made when the type is looked up, so checking
   allocates nothing.
 - **Not yet:** `match` over a value already read (`match $raw { ... }`).
+- **Waiting on tcs-dynxtce:** a received packet's length field and
+  CRC or checksum fields have no value, as `unpack` doesn't give them,
+  so `$p.Length` fails; and bytes that match a container's pattern but
+  don't decode, such as a packet with a wrong CRC, allocate the codec's
+  error while the script runs, which `--mem-alloc=parsing-only` refuses.
 - **Not needed:** calibrators, and so `raw`, as expectb works at lower
   protocol layers, which don't exchange physical values; a calibrated
   parameter is refused.

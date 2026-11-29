@@ -188,9 +188,9 @@
       <code class="Ic">config match_max</code> changes it as the script
     runs.</dd>
   <dt id="max-match-memory"><a class="permalink" href="#max-match-memory"><code class="Fl">--max-match-memory</code></a>=<var class="Ar">size</var></dt>
-  <dd>The most memory, in bytes, that the <code class="Ic">expect</code> and
-      <code class="Ic">match</code> commands may use for matching.
-      <var class="Ar">size</var> may end in
+  <dd>The most memory, in bytes, that the <code class="Ic">expect</code>,
+      <code class="Ic">match</code> and <code class="Ic">interact</code>
+      commands may use for matching. <var class="Ar">size</var> may end in
       &#x2018;<code class="Li">K</code>&#x2019; (times 1024) or
       &#x2018;<code class="Li">M</code>&#x2019; (times 1048576), or be
       &#x2018;<code class="Li">report</code>&#x2019;, for no limit:
@@ -1680,12 +1680,16 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       <code class="Li">${</code><span class="No">...</span><code class="Li">}</code>,
       as in <code class="Li">$c: /SC/Tlm/CountType = 42;</code>, held as a
       parameter of the type is: a built-in number type, such as
-      <code class="Cm">u16be</code>, bytes, or an array of numbers. Every value
-      given the name, then or later, is checked to be one of the type, as
-      setting a parameter of it is: within its valid range, one of an
-      enumeration's values, or no longer than a string or binary value of it may
-      be; a constant that isn't is a syntax error, and another an error when it
-      is given. The value is sent, and joined, as the type encodes it.
+      <code class="Cm">u16be</code>, bytes, or an array of numbers. An integer
+      whose encoding has a size that isn't 8, 16, 32 or 64 bits, such as an
+      11-bit APID, is held as the smallest of those that holds it, such as
+      <code class="Cm">u16be</code>, and sent as that when sent alone; its type
+      still checks each value, so 2048 isn't an 11-bit APID. Every value given
+      the name, then or later, is checked to be one of the type, as setting a
+      parameter of it is: within its valid range, one of an enumeration's
+      values, or no longer than a string or binary value of it may be; a
+      constant that isn't is a syntax error, and another an error when it is
+      given. The value is sent, and joined, as the type encodes it.
       <code class="Li">$x as</code> <var class="Ar">type</var>, as in
       <code class="Li">$t = $c as /SC/Tlm/TempType;</code>, converts to the type
       a parameter type is held as, checking the result in the same way; after
@@ -1698,7 +1702,24 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
   <dt id="$_~3"><a class="permalink" href="#$_~3"><code class="Li">${</code></a><var class="Ar">container</var><code class="Li">}</code></dt>
   <dd>in a pattern matches the bytes of the container, which must have a fixed
       size: the bits the XTCE fixes, such as those of the values its restriction
-      criteria give, exactly, and the others as any byte.</dd>
+      criteria give, exactly, and the others as any byte, those of a CRC or
+      checksum, which depend on the others, among them. A container whose size a
+      field of it gives, such as a string whose length another field holds,
+      isn't one, and is a syntax error naming the field. Captured, as in
+      <code class="Li">try($p)
+      ${</code><var class="Ar">container</var><code class="Li">}</code>, or with
+      &#x2018;<code class="Li">^</code>&#x2019; before it, the name has the
+      container's type, and is <code class="Cm">nomatch</code> with its bytes if
+      they match the pattern but don't decode, as when a CRC is wrong. Like any
+      pattern, it searches what came, unless it starts with
+      &#x2018;<code class="Li">^</code>&#x2019;: when packets come one after
+      another on a stream, write <code class="Li">^
+      ${</code><var class="Ar">container</var><code class="Li">}</code>, so that
+      each is matched where the last ended; otherwise a
+      <code class="Ic">match</code> whose first <code class="Ic">try</code>
+      matches a later packet takes it, and the packets before it are lost, as
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> loses what comes before
+      the pattern that matches.</dd>
   <dt id="unpack"><a class="permalink" href="#unpack"><code class="Ic">unpack</code></a>
     <code class="Li">${</code><var class="Ar">container</var><code class="Li">}</code>
     <var class="Ar">value</var>;</dt>
@@ -1958,9 +1979,12 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     position, operator and <code class="Ic">try</code> in the script's patterns,
     plus 24 bytes for each of those in the largest single
     <code class="Ic">expect</code> or <code class="Ic">match</code>, plus a few
-    hundred bytes. A counted repetition costs one copy of what it repeats for
-    each count, so &#x2018;<code class="Li">.{1000}</code>&#x2019; is 1000
-    positions.</p>
+    hundred bytes. A script with an <code class="Ic">interact</code> needs as
+    much again for each of its two matchers, one for what the person types and
+    one for what the I/O object sends, sized for the largest
+    <code class="Ic">interact</code>, as one set serves them all. A counted
+    repetition costs one copy of what it repeats for each count, so
+    &#x2018;<code class="Li">.{1000}</code>&#x2019; is 1000 positions.</p>
 <p class="Pp">A script that needs more than
     <code class="Fl">--max-match-memory</code> is rejected before it runs, with
     an error giving the amount the whole script needs and its largest command,

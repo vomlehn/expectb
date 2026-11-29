@@ -1,0 +1,90 @@
+# Show procedures, reading a sensor through a pipe to a program that
+# plays it.
+#
+# The protocol is sensor-sock's, over a byte stream. A request is four
+# bytes:
+#
+#   byte 0     the command: 1 reads the sensor
+#   bytes 1-2  a sequence number, big-endian
+#   byte 3     a checksum: bytes 0 to 2 added, modulo 256
+#
+# and the sensor answers each with seven bytes:
+#
+#   bytes 0-1  the request's sequence number, big-endian
+#   bytes 2-3  the temperature in tenths of a degree C, signed and
+#              big-endian
+#   byte 4     flags: the top bit is set if the reading is good, and the
+#              low four bits are the sensor's channel
+#   bytes 5-6  a CRC-16/IBM-3740 of bytes 0 to 4, big-endian
+#
+# Each step of the exchange is a procedure, declared with fn and run
+# with call. A parameter's type, after the colon, is given to the value
+# each call passes, and -> gives the type of what return gives back. A
+# procedure sees only its parameters, the names it binds and the
+# variables given with --var, so it changes its caller's names only by
+# what it returns.
+
+# The replies are binary, so don't echo them
+config log_user = false;
+
+# Give the checksum of a request: its first three bytes added, modulo
+# 256. as u8 keeps the low byte, as Rust's as does.
+fn checksum($cmd: u8, $seq: u16be) -> u8 {
+    return ($cmd as u16be + ($seq >> 8) + ($seq & 0xff)) as u8;
+}
+
+# Ask for a reading and check the reply, giving the temperature in
+# tenths of a degree. A failure ends the run, from inside the procedure.
+fn read_sensor($seq: u16be) -> i16be {
+    $read: u8 = 1;
+    $sum = call checksum($read, $seq);
+    send $read $seq $sum;
+
+    # The reply must start with the request's sequence number
+    $reply = match within 2 {
+        try($r) $seq .{5} {
+        }
+        otherwise {
+            eprintln "the reply isn't for request " $seq;
+            exit failure;
+        }
+        timeout {
+            eprintln "no reply from the sensor";
+            exit failure;
+        }
+    }
+
+    # The CRC of the first five bytes must be the last two
+    $crc = call crc16_ibm_3740($reply[0..5], be);
+    if $crc != $reply[5..] {
+        eprintln "bad CRC: " $reply;
+        exit failure;
+    }
+    if $reply[4] & 0x80 == 0 {
+        eprintln "request " $seq ": the reading isn't good";
+        exit failure;
+    }
+    return $reply[2..4] as i16be;
+}
+
+# Print a temperature given in tenths of a degree, after a label, which
+# text() shows as text rather than as the bytes it is
+fn show($label, $tenths: i16be) {
+    println text($label) ": " $tenths as f64 / 10.0 " C";
+}
+
+$first = call read_sensor(0x1234);
+call show("first", $first);
+
+# Two more readings; $seq is typed, so += keeps it a u16be
+$seq: u16be = 0x1235;
+$last = $first;
+loop {
+    $last = call read_sensor($seq);
+    call show("reading", $last);
+    if $seq == 0x1236 {
+        break;
+    }
+    $seq += 1;
+}
+call show("change", $last - $first);

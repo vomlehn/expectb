@@ -15,12 +15,18 @@ script talks to and runs expectb on it, and can be run from anywhere.
 | `responder.py` | plays the program each expect(1) example talks to, and logs what it receives |
 | `http.sh` | the shell function the http scripts use |
 | `fake-login` | plays rlogin's other end: asks for a password, `secret`, then runs `sh` |
+| `sensor-pipe` | plays sensor-pipe's sensor on its standard input and output, with readings that are the same each run |
 
 The socket scripts start a UDP listener or responder with `nc` or
 Python for their script to talk to. `sensor-sock` shows typed values
 and expressions: its responder plays a sensor that answers a request
 carrying a big-endian sequence number and a checksum with a reading, its
 flags and a CRC.
+
+`sensor-pipe` shows procedures, `fn`, `call` and `return`, on the same
+protocol, through a pipe to `bin/sensor-pipe`, so it needs no network;
+it checks what the script prints, as the readings don't change from run
+to run.
 
 ## http
 
