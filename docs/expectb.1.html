@@ -1735,8 +1735,8 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       input ends or the time runs out inside is <code class="Cm">eof</code> or
       <code class="Cm">timeout</code>, with what came. On an I/O object that
       reads messages, such as a datagram socket, a message is one packet, and
-      one whose measured length isn't its own isn't the container. Captured, as
-      in <code class="Li">try($p)
+      one whose measured length isn't its own isn't the container, and is taken
+      whole. Captured, as in <code class="Li">try($p)
       ${</code><var class="Ar">container</var><code class="Li">}</code>, or with
       &#x2018;<code class="Li">^</code>&#x2019; before it, the name has the
       container's type. Bytes that match the pattern but don't decode, as when a

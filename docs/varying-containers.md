@@ -112,7 +112,8 @@ datagram, and needs no reading after its prefix:
 - The prefix is matched against the datagram, then `measure` is asked
   of the datagram's bytes.
 - A datagram whose measured length is its own is the container, if it
-  decodes; one longer or shorter isn't: see the fifth
+  decodes; one longer or shorter isn't, and is taken whole, so the
+  next command reads the next datagram: see the fifth
   [question settled in review](#settled-in-review).
 
 ## Memory
@@ -166,7 +167,11 @@ datagram, and needs no reading after its prefix:
   the input ends inside, one longer than `max`, and, on datagrams, one
   that is exactly a packet, one with a byte more, and one cut short;
   and, in the expectb command, that reading them allocates nothing under
-  `--mem-alloc=parsing-only`.
+  `--mem-alloc=parsing-only`, and that they are matched over real
+  sockets: from a device on a TCP connection writing three bytes at a
+  time and closing inside a packet, and from one on a UDP socket
+  answering a request with datagrams, among them one a byte too long and
+  one cut short.
 
 ## Settled in review
 

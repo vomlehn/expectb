@@ -351,7 +351,8 @@ whole datagram, and needs no reading after its prefix:</p>
 <li>The prefix is matched against the datagram, then
 <code>measure</code> is asked of the datagram's bytes.</li>
 <li>A datagram whose measured length is its own is the container, if it
-decodes; one longer or shorter isn't: see the fifth <a
+decodes; one longer or shorter isn't, and is taken whole, so the next
+command reads the next datagram: see the fifth <a
 href="#settled-in-review">question settled in review</a>.</li>
 </ul>
 <h2 id="memory">Memory</h2>
@@ -446,7 +447,11 @@ back with one of fixed size on a stream, read whole and three bytes at a
 time, one the input ends inside, one longer than <code>max</code>, and,
 on datagrams, one that is exactly a packet, one with a byte more, and
 one cut short; and, in the expectb command, that reading them allocates
-nothing under <code>--mem-alloc=parsing-only</code>.</li>
+nothing under <code>--mem-alloc=parsing-only</code>, and that they are
+matched over real sockets: from a device on a TCP connection writing
+three bytes at a time and closing inside a packet, and from one on a UDP
+socket answering a request with datagrams, among them one a byte too
+long and one cut short.</li>
 </ul>
 <h2 id="settled-in-review">Settled in review</h2>
 <p>Each was settled as recommended.</p>
