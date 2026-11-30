@@ -292,6 +292,13 @@ packets packed and unpacked with.
 it as test/ping's tests test that. Like test/ping, it builds on its own,
 with tcs-xtce checked out beside expectb, as tcs-dynxtce isn't on
 crates.io yet.</p>
+<h2 id="ping-common">ping-common</h2>
+<p><code>test/ping-common</code> is the code <code>test/ping</code> and
+<code>test/ping-xtce</code> share: their command line, the ICMP or
+ICMPv6 socket they open, the run of a script with it, and their tests'
+helpers. It builds on its own too, and
+<code>cargo test --manifest-path test/ping-common/Cargo.toml</code>
+tests how it reads the command line.</p>
 <h2 id="the-expect1-man-page-examples">The expect(1) man page
 examples</h2>
 <p>Each <code>.expectb</code> script in <a

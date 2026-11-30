@@ -30,11 +30,13 @@ test:	.submodule-inited rust-current
 	$(MAKE) test-ping
 	$(MAKE) test-examples
 
-# test/ping and test/ping-xtce, which build on their own, against the
-# tcs-xtce checked out beside this; skipped without one
+# test/ping and test/ping-xtce, with test/ping-common, the code they
+# share, which build on their own, against the tcs-xtce checked out
+# beside this; skipped without one
 .PHONY: test-ping
 test-ping:
 	@if [ -d $(TCS_XTCE) ]; then \
+	    cargo test --manifest-path test/ping-common/Cargo.toml && \
 	    cargo test --manifest-path test/ping/Cargo.toml && \
 	    cargo test --manifest-path test/ping-xtce/Cargo.toml; \
 	else \

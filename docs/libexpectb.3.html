@@ -81,6 +81,11 @@
   <br/>
   <code class="Fn">eb_script_match_memory</code>(<var class="Fa" style="white-space: nowrap;">const
     eb_script *script</var>);</p>
+<p class="Pp"><var class="Ft">int</var>
+  <br/>
+  <code class="Fn">eb_script_check</code>(<var class="Fa" style="white-space: nowrap;">const
+    eb_script *script</var>, <var class="Fa" style="white-space: nowrap;">const
+    eb_options *options</var>);</p>
 <p class="Pp"><var class="Ft">void</var>
   <br/>
   <code class="Fn">eb_script_free</code>(<var class="Fa" style="white-space: nowrap;">eb_script
@@ -126,6 +131,8 @@ script = expectb.Script(text, max_match_memory=65536, variables=None,
 xtce = expectb.Xtce(text)
 function = expectb.Function(body, args=None, min_args=None,
                             max_len=None)
+script.check(mem_alloc=&quot;parsing-only&quot;, match_max=2000,
+             expect_tty_max=2000)
 ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
                 log_user=True, verbose=False, interact=False,
                 mem_alloc=&quot;parsing-only&quot;, match_max=2000,
@@ -304,7 +311,14 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     <a class="permalink" href="#eb_script_match_memory"><code class="Fn" id="eb_script_match_memory">eb_script_match_memory</code></a>()
     gives the memory the script's matching needs, and
     <a class="permalink" href="#eb_script_free"><code class="Fn" id="eb_script_free">eb_script_free</code></a>()
-    frees it.</p>
+    frees it.
+    <a class="permalink" href="#eb_script_check"><code class="Fn" id="eb_script_check">eb_script_check</code></a>()
+    checks, without running the script, that under
+    <var class="Fa">options</var>'s <var class="Va">mem_alloc</var> its commands
+    would allocate nothing while it runs, as <code class="Ic">expectb -n</code>
+    does, returning <code class="Dv">EB_OK</code>, or
+    <code class="Dv">EB_ERROR</code> with <code class="Fn">eb_error</code>()
+    naming each command, with its line, that would.</p>
 <p class="Pp" id="eb_run"><a class="permalink" href="#eb_run"><code class="Fn">eb_run</code></a>()
     runs a script on the I/O object <var class="Fa">io</var>, with its
     <var class="Fa">nargs</var> arguments <var class="Fa">args</var>, and
@@ -324,8 +338,11 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     <var class="Vt">Variable</var> and an
     <var class="Vt">eb_parse_options</var>, frees it when it is destroyed, and
     has
-    <a class="permalink" href="#run"><code class="Fn" id="run">run</code></a>()
-    and
+    <a class="permalink" href="#run"><code class="Fn" id="run">run</code></a>(),
+    <a class="permalink" href="#check"><code class="Fn" id="check">check</code></a>(),
+    as
+    <a class="permalink" href="#eb_script_check~2"><code class="Fn" id="eb_script_check~2">eb_script_check</code></a>(),
+    throwing <var class="Vt">Error</var>, and
     <a class="permalink" href="#warnings"><code class="Fn" id="warnings">warnings</code></a>();
     <var class="Vt">Variable</var>, made with
     <a class="permalink" href="#Variable::bytes"><code class="Fn" id="Variable::bytes">Variable::bytes</code></a>(),
@@ -384,16 +401,40 @@ expectb::Script with(&quot;send call twice(${/M/Name});&quot;, {}, parse,
     <code class="Li">${</code><span class="No">...</span><code class="Li">}</code>
     names are looked up in, or <code class="Dv">None</code> for none. Its
     <var class="Va">match_memory</var> attribute is the memory its matching
-    needs, <var class="Va">warnings</var> the warnings parsing gave, and its
-    <code class="Fn">run</code>() method runs it, returning
-    <code class="Dv">True</code> or <code class="Dv">False</code> and raising
+    needs, <var class="Va">warnings</var> the warnings parsing gave, its
+    <code class="Fn">check</code>() method checks it as
+    <code class="Fn">eb_script_check</code>() does, with the keyword arguments
+    <var class="Fa">mem_alloc</var>, <var class="Fa">match_max</var> and
+    <var class="Fa">expect_tty_max</var>, and its <code class="Fn">run</code>()
+    method runs it, returning <code class="Dv">True</code> or
+    <code class="Dv">False</code> and raising
     <var class="Vt">expectb.Error</var> for any other error.
     <code class="Fn">run</code>() holds the global interpreter lock while the
     script runs.</p>
 </section>
 <section class="Ss">
 <h2 class="Ss" id="Rust~2"><a class="permalink" href="#Rust~2">Rust</a></h2>
-<p class="Pp"><a class="permalink" href="#libexpectb::parse::compile_with_limit"><code class="Fn" id="libexpectb::parse::compile_with_limit">libexpectb::parse::compile_with_limit</code></a>()
+<p class="Pp"><a class="permalink" href="#libexpectb::script::Script::compile"><code class="Fn" id="libexpectb::script::Script::compile">libexpectb::script::Script::compile</code></a>()
+    compiles a script, with a <var class="Vt">CompileOptions</var>, the
+    functions it may call, its variables and an optional
+    <var class="Vt">XtceDoc</var>, into a <var class="Vt">Script</var>, which
+    holds its commands, its warnings, the memory its matching needs and its own
+    XTCE codec;
+    <a class="permalink" href="#Script::run"><code class="Fn" id="Script::run">Script::run</code></a>()
+    runs it on an I/O object with a <var class="Vt">RunOptions</var>, taking the
+    codec for the run and keeping it, with its parameters' current values, for
+    the next, and
+    <a class="permalink" href="#Script::check_parsing_only"><code class="Fn" id="Script::check_parsing_only">Script::check_parsing_only</code></a>()
+    checks it without running it. The expectb command and the C, C++ and Python
+    libraries all compile and run scripts this way.
+    <a class="permalink" href="#libexpectb::settings::parse_size"><code class="Fn" id="libexpectb::settings::parse_size">libexpectb::settings::parse_size</code></a>()
+    reads a size with an optional K or M,
+    <a class="permalink" href="#libexpectb::settings::timeout_from_secs"><code class="Fn" id="libexpectb::settings::timeout_from_secs">libexpectb::settings::timeout_from_secs</code></a>()
+    a timeout, and <var class="Vt">Recursion</var> and
+    <var class="Vt">MemAlloc</var> parse from their names with
+    <a class="permalink" href="#str::parse"><code class="Fn" id="str::parse">str::parse</code></a>().
+    Underneath,
+    <a class="permalink" href="#libexpectb::parse::compile_with_limit"><code class="Fn" id="libexpectb::parse::compile_with_limit">libexpectb::parse::compile_with_limit</code></a>()
     parses a script into its commands, and
     <a class="permalink" href="#libexpectb::parse::compile_with_options"><code class="Fn" id="libexpectb::parse::compile_with_options">libexpectb::parse::compile_with_options</code></a>()
     parses one with a <var class="Vt">CompileOptions</var>, holding the memory

@@ -539,13 +539,19 @@ scripts given as text:
 
 | | C | C++ | Python | Rust |
 |---|---|---|---|---|
-| Parse a script | `eb_script_parse` | `expectb::Script` | `expectb.Script` | `libexpectb::parse::compile_with_limit` |
-| Run it on an I/O object, written as on expectb's command line | `eb_run` | `Script::run` | `Script.run` | `libexpectb::io::open`, `Expectb::new`, `execute` |
+| Parse a script | `eb_script_parse` | `expectb::Script` | `expectb.Script` | `libexpectb::script::Script::compile` |
+| Check it allocates nothing while it runs, without running it, as `expectb -n` | `eb_script_check` | `Script::check` | `Script.check` | `Script::check_parsing_only` |
+| Run it on an I/O object, written as on expectb's command line | `eb_run` | `Script::run` | `Script.run` | `libexpectb::io::open`, `Script::run` |
 | Settings | `eb_options` | `expectb::Options` | keyword arguments | `Expectb::new` and its setters |
 | Errors | `EB_ERROR`, `eb_error` | `expectb::Error` | `expectb.Error` | `Result` |
 
 - **The parser moved into libexpectb,** from expectb-cmd, as the outline
   above has it, so that every language parses scripts the same way.
+- **One way to compile and run.** `libexpectb::script::Script` compiles a
+  script and runs it, holding its XTCE codec between runs; the expectb
+  command and the C, C++ and Python libraries all use it, and
+  `libexpectb::settings` reads the settings they share, so each
+  front-end only converts its language's types.
 - **`exit` no longer ends the process.** It ends the run, with its status,
   which each language returns: `EB_FAILURE`, `false` or `False`.
 - **Where it lives:** the C library is the crate `libexpectb/capi`, built as

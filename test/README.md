@@ -97,6 +97,14 @@ test/ping's tests test that. Like test/ping, it builds on its own, with
 tcs-xtce checked out beside expectb, as tcs-dynxtce isn't on
 crates.io yet.
 
+## ping-common
+
+`test/ping-common` is the code `test/ping` and `test/ping-xtce` share:
+their command line, the ICMP or ICMPv6 socket they open, the run of a
+script with it, and their tests' helpers. It builds on its own too, and
+`cargo test --manifest-path test/ping-common/Cargo.toml` tests how it
+reads the command line.
+
 ## The expect(1) man page examples
 
 Each `.expectb` script in [examples/expect-man](../examples/expect-man)

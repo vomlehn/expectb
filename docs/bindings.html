@@ -1003,15 +1003,22 @@ scripts given as text:</p>
 <td><code>eb_script_parse</code></td>
 <td><code>expectb::Script</code></td>
 <td><code>expectb.Script</code></td>
-<td><code>libexpectb::parse::compile_with_limit</code></td>
+<td><code>libexpectb::script::Script::compile</code></td>
+</tr>
+<tr>
+<td>Check it allocates nothing while it runs, without running it, as
+<code>expectb -n</code></td>
+<td><code>eb_script_check</code></td>
+<td><code>Script::check</code></td>
+<td><code>Script.check</code></td>
+<td><code>Script::check_parsing_only</code></td>
 </tr>
 <tr>
 <td>Run it on an I/O object, written as on expectb's command line</td>
 <td><code>eb_run</code></td>
 <td><code>Script::run</code></td>
 <td><code>Script.run</code></td>
-<td><code>libexpectb::io::open</code>, <code>Expectb::new</code>,
-<code>execute</code></td>
+<td><code>libexpectb::io::open</code>, <code>Script::run</code></td>
 </tr>
 <tr>
 <td>Settings</td>
@@ -1033,6 +1040,12 @@ scripts given as text:</p>
 <li><p><strong>The parser moved into libexpectb,</strong> from
 expectb-cmd, as the outline above has it, so that every language parses
 scripts the same way.</p></li>
+<li><p><strong>One way to compile and run.</strong>
+<code>libexpectb::script::Script</code> compiles a script and runs it,
+holding its XTCE codec between runs; the expectb command and the C, C++
+and Python libraries all use it, and <code>libexpectb::settings</code>
+reads the settings they share, so each front-end only converts its
+language's types.</p></li>
 <li><p><strong><code>exit</code> no longer ends the process.</strong> It
 ends the run, with its status, which each language returns:
 <code>EB_FAILURE</code>, <code>false</code> or

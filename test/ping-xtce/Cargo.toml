@@ -11,8 +11,8 @@ name = "ping-xtce"
 path = "src/main.rs"
 
 [dependencies]
+expectb-ping-common = { path = "../ping-common" }
 libexpectb = { path = "../../libexpectb" }
-libc = "0.2.111"
 
 # This builds on its own, not in expectb's workspace: tcs-xtce's run-time
 # codec, tcs-dynxtce, which it packs and unpacks ICMP with, is still
