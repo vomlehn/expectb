@@ -1,12 +1,11 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: expectb
+Upstream-Name: expectb (libexpectb)
 Source: https://github.com/vomlehn/expectb
 
 Files: *
 Copyright: 2024-2026 David VomLehn
 License: Apache-2.0 or MIT
  expectb is licensed under either of the Apache License, Version 2.0, or
- the MIT license, at your option. The full texts are in
- /usr/share/doc/expectb/LICENSE-APACHE and
- /usr/share/doc/expectb/LICENSE-MIT; the Apache License is also in
+ the MIT license, at your option. The full texts are beside this file,
+ as LICENSE-APACHE and LICENSE-MIT; the Apache License is also in
  /usr/share/common-licenses/Apache-2.0.

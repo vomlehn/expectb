@@ -42,8 +42,14 @@
   C++</a></h2>
 <p class="Pp"><code class="In">#include
     &lt;<a class="In">expectb.h</a>&gt;</code></p>
-<p class="Pp">Link with
-  <code class="Fl">-l</code><var class="Ar">expectb</var>.</p>
+<p class="Pp">Link with <code class="Fl">-l</code><var class="Ar">expectb</var>,
+    or with what &#x2018;<code class="Li">pkg-config --cflags --libs
+    expectb</code>&#x2019; gives. The development packages,
+    &#x2018;<code class="Li">libexpectb-dev</code>&#x2019; on Debian and Ubuntu
+    and &#x2018;<code class="Li">libexpectb-devel</code>&#x2019; on Fedora,
+    install this header, the pkg-config file and the link to the library, which
+    the runtime packages, &#x2018;<code class="Li">libexpectb0.1</code>&#x2019;
+    and &#x2018;<code class="Li">libexpectb</code>&#x2019;, install.</p>
 <p class="Pp">
   <br/>
   <var class="Ft">void</var>
@@ -463,13 +469,14 @@ static ALLOCATOR: libexpectb::alloc::Counting =
     <a class="permalink" href="#Expectb::set_xtce"><code class="Fn" id="Expectb::set_xtce">Expectb::set_xtce</code></a>()
     before
     <a class="permalink" href="#execute"><code class="Fn" id="execute">execute</code></a>().
-    libexpectb doesn't read XTCE itself, so as not to depend on an XTCE codec: a
-    program implements the <var class="Vt">Xtce</var> trait with one, such as
-    the crate <span class="Pa">libexpectb/xtce</span>, whose
-    <a class="permalink" href="#XtceDoc::read"><code class="Fn" id="XtceDoc::read">XtceDoc::read</code></a>()
-    reads a document with tcs-xtce and whose
+    <a class="permalink" href="#libexpectb::xtce::XtceDoc::read"><code class="Fn" id="libexpectb::xtce::XtceDoc::read">libexpectb::xtce::XtceDoc::read</code></a>()
+    reads a document with tcs-xtce's run-time codec, and
+    <a class="permalink" href="#XtceDoc::read_all"><code class="Fn" id="XtceDoc::read_all">XtceDoc::read_all</code></a>()
+    a mission split across documents;
     <a class="permalink" href="#XtceDoc::codec"><code class="Fn" id="XtceDoc::codec">XtceDoc::codec</code></a>()
-    gives each script an <var class="Vt">Xtce</var> of its own. After a run,
+    gives each script a <var class="Vt">Codec</var>, an
+    <var class="Vt">Xtce</var> of its own. A program may instead implement the
+    <var class="Vt">Xtce</var> trait with another codec. After a run,
     <a class="permalink" href="#Expectb::release_xtce"><code class="Fn" id="Expectb::release_xtce">Expectb::release_xtce</code></a>()
     gives the XTCE back, with its parameters' current values, for the next. Its
     methods look a SpaceSystem, a parameter, a container, or one of a
@@ -516,7 +523,7 @@ static ALLOCATOR: libexpectb::alloc::Counting =
     <var class="Vt">Sync</var> too, and a function a program adds must be
     <var class="Vt">Send</var>. An <var class="Vt">Expectb</var>, a run, isn't
     yet <var class="Vt">Send</var>, as the <var class="Vt">Xtce</var> it may
-    hold isn't: tcs-dynxtce, which libexpectb-xtce reads XTCE with, can't yet be
+    hold isn't: tcs-dynxtce, which libexpectb reads XTCE with, can't yet be
     shared between threads. In C, a script may be run from any thread, by one
     thread at a time, and a function's body and data must be safe to call from
     whichever thread runs it; an XTCE document, and the scripts parsed with it,

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the expectb .deb inside an Ubuntu container: "make deb-ubuntu"
+# Build the libexpectb .debs inside an Ubuntu container: "make deb-ubuntu"
 # runs this there, with the repository mounted read-only at /src, the
 # tcs-xtce checkout beside it at /tcs-xtce, the directory to put the
 # package in at /out, and the maintainer to name in MAINTAINER.
@@ -27,7 +27,7 @@ if [ -n "$version" ] && [ -n "$plain" ] &&
 	version=
 fi
 cargo=cargo${version:+-$version}
-apt-get -y install "$cargo" dpkg-dev gzip make >>/tmp/apt.log 2>&1 || {
+apt-get -y install "$cargo" dpkg-dev gcc gzip make >>/tmp/apt.log 2>&1 || {
 	cat /tmp/apt.log >&2
 	exit 1
 }
@@ -42,4 +42,4 @@ tar -C /src --exclude=./target -cf - . | tar -C /build -xf -
 # cargo would list every crate it fetches and builds
 export CARGO_TERM_QUIET=true
 make -s -C /build/packaging deb MAINTAINER="$MAINTAINER"
-cp /build/target/packages/expectb_*.deb /out/
+cp /build/target/packages/libexpectb*.deb /out/

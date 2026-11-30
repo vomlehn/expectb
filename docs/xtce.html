@@ -737,18 +737,20 @@ the script is parsed.</li>
 </ul>
 <p>It differs from this design in these ways:</p>
 <ul>
-<li><strong>libexpectb doesn't read XTCE itself.</strong> Rather than
-taking a <code>Mission</code>, it takes an <code>Xtce</code>, a trait a
-program implements with an XTCE codec, so that libexpectb doesn't depend
-on tcs-xtce, whose run-time codec, tcs-dynxtce, isn't on crates.io yet.
-A script is compiled with <code>compile_with_xtce()</code>, which looks
-its names up, and run with <code>Expectb::set_xtce()</code>.</li>
+<li><strong>A script takes an <code>Xtce</code>, not a
+<code>Mission</code>.</strong> <code>Xtce</code> is a trait, which
+libexpectb's <code>Codec</code>, made from an <code>XtceDoc</code>,
+implements with tcs-xtce's run-time codec, tcs-dynxtce; a program may
+implement it with another codec. A script is compiled with
+<code>compile_with_xtce()</code>, which looks its names up, and run with
+<code>Expectb::set_xtce()</code>.</li>
 <li><strong>The expectb command has <code>-x</code> and
 <code>--xtce</code>,</strong> as above, reading the documents with
-libexpectb-xtce. Until tcs-dynxtce is on crates.io, libexpectb-xtce, and
-so expectb's whole workspace, builds against tcs-xtce checked out beside
-expectb, as <code>../tcs-xtce</code>; once tcs-xtce has all expectb
-needs, it is published and these become version dependencies.</li>
+libexpectb's <code>XtceDoc</code>. Until tcs-dynxtce is on crates.io,
+libexpectb, and so expectb's whole workspace, builds against tcs-xtce
+checked out beside expectb, as <code>../tcs-xtce</code>; once tcs-xtce
+has all expectb needs, it is published and these become version
+dependencies.</li>
 <li><strong>Implemented besides:</strong> relative paths and
 <code>space_system</code>, as above; containers in a <code>try</code>'s
 pattern, whose capture then has the container's type, which tells
@@ -781,9 +783,9 @@ the type up with <code>parameter_type()</code>, giving the built-in type
 a value of it is held as, an integer of 1 to 64 bits as the smallest of
 8, 16, 32 and 64 that holds it, so an 11-bit APID is a
 <code>u16be</code>, and checks each value with
-<code>check_value()</code>; libexpectb-xtce does both with tcs-dynxtce's
-<code>parameter_type</code>, <code>value_types</code> and
-<code>encode</code>, the room encoding needs made when the type is
+<code>check_value()</code>; libexpectb's <code>Codec</code> does both
+with tcs-dynxtce's <code>parameter_type</code>, <code>value_types</code>
+and <code>encode</code>, the room encoding needs made when the type is
 looked up, so checking allocates nothing.</li>
 <li><strong>Containers whose size varies</strong> are matched by their
 prefix, the rest of a packet then read as tcs-dynxtce's
@@ -801,8 +803,8 @@ after <code>unpack</code>.</li>
 <li><strong>A packet that doesn't decode</strong> is
 <code>nomatch</code> under the default
 <code>--mem-alloc=parsing-only</code>, allocating nothing: tcs-dynxtce's
-error holds the field's number, whose name libexpectb-xtce looks up in
-the mission, as <a
+error holds the field's number, whose name libexpectb's
+<code>Codec</code> looks up in the mission, as <a
 href="allocation.html#errors-a-run-goes-on-after">allocation.md</a>
 describes. In a <code>match</code>, such a packet doesn't run its
 <code>try</code>: its bytes are taken, and <code>otherwise</code> runs

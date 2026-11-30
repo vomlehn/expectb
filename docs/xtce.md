@@ -447,15 +447,14 @@ if $reply != nomatch && $reply.Data == $request.Data { ... }
 
 It differs from this design in these ways:
 
-- **libexpectb doesn't read XTCE itself.** Rather than taking a
-  `Mission`, it takes an `Xtce`, a trait a program implements with an
-  XTCE codec, so that libexpectb doesn't depend on tcs-xtce, whose
-  run-time codec, tcs-dynxtce, isn't on crates.io yet. A script is
-  compiled with `compile_with_xtce()`, which looks its names up, and run
-  with `Expectb::set_xtce()`.
+- **A script takes an `Xtce`, not a `Mission`.** `Xtce` is a trait,
+  which libexpectb's `Codec`, made from an `XtceDoc`, implements with
+  tcs-xtce's run-time codec, tcs-dynxtce; a program may implement it
+  with another codec. A script is compiled with `compile_with_xtce()`,
+  which looks its names up, and run with `Expectb::set_xtce()`.
 - **The expectb command has `-x` and `--xtce`,** as above, reading the
-  documents with libexpectb-xtce. Until tcs-dynxtce is on crates.io,
-  libexpectb-xtce, and so expectb's whole workspace, builds against
+  documents with libexpectb's `XtceDoc`. Until tcs-dynxtce is on
+  crates.io, libexpectb, and so expectb's whole workspace, builds against
   tcs-xtce checked out beside expectb, as `../tcs-xtce`; once tcs-xtce
   has all expectb needs, it is published and these become version
   dependencies.
@@ -487,7 +486,7 @@ It differs from this design in these ways:
   `parameter_type()`, giving the built-in type a value of it is held as,
   an integer of 1 to 64 bits as the smallest of 8, 16, 32 and 64 that
   holds it, so an 11-bit APID is a `u16be`,
-  and checks each value with `check_value()`; libexpectb-xtce does both
+  and checks each value with `check_value()`; libexpectb's `Codec` does both
   with tcs-dynxtce's `parameter_type`, `value_types` and `encode`, the
   room encoding needs made when the type is looked up, so checking
   allocates nothing.
@@ -503,7 +502,7 @@ It differs from this design in these ways:
   length, still has no value after `unpack`.
 - **A packet that doesn't decode** is `nomatch` under the default
   `--mem-alloc=parsing-only`, allocating nothing: tcs-dynxtce's error
-  holds the field's number, whose name libexpectb-xtce looks up in the
+  holds the field's number, whose name libexpectb's `Codec` looks up in the
   mission, as
   [allocation.md](allocation.html#errors-a-run-goes-on-after) describes.
   In a `match`, such a packet doesn't run its `try`: its bytes are

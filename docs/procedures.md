@@ -370,7 +370,7 @@ depth limit; and a call before the declaration.
   `Script(text, recursion="error")`.
 - **Under `--mem-alloc=parsing-only`,** a recursive procedure is named
   as `the procedure f at line 3`.
-- **No example yet:** the tests in expectb-cmd and libexpectb-xtce cover
+- **No example yet:** the tests in expectb-cmd and libexpectb's XTCE codec cover
   what the planned example would have shown.
 
 ## Settled in review

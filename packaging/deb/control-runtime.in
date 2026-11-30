@@ -1,0 +1,20 @@
+Package: libexpectb@SERIES@
+Source: libexpectb
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: @MAINTAINER@
+Depends: @DEPENDS@, netbase
+Section: libs
+Priority: optional
+Homepage: https://github.com/vomlehn/expectb
+Description: C and C++ library that parses and runs expectb scripts
+ libexpectb parses and runs expectb scripts from C and C++. A script
+ sends bytes to an I/O object, such as a network socket, and checks the
+ bytes that come back, so a program can play the other end of a
+ byte-oriented protocol and see at once when the software it talks to
+ says something unexpected. The memory a script needs is allocated
+ before it runs.
+ .
+ This package holds the shared library. libexpectb-dev holds what
+ building a program with it needs; the expectb command is delivered as
+ a Rust crate.

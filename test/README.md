@@ -107,8 +107,9 @@ code does, and lists where expectb differs.
 They are run the way an expect(1) script is run: from a terminal, with
 the program the script talks to on a pseudo-terminal, as expect(1)'s
 `spawn` would run it. expectb doesn't start programs itself, so
-`run-on-pty`, which `cargo build` builds into `target/debug` beside
-expectb, starts the program on a pseudo-terminal and runs expectb with
+`run-on-pty`, an example of expectb-cmd's that isn't installed, which
+`cargo build --example run-on-pty` builds into `target/debug/examples`,
+starts the program on a pseudo-terminal and runs expectb with
 the terminal's other side as file descriptor 3, which expectb's `fd` I/O
 type takes:
 

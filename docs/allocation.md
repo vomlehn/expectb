@@ -363,13 +363,13 @@ So:
   what it allocated out of the counts the run is checked against and
   into `error_allocations` and `error_bytes`. A call that succeeds and
   allocates is still refused, so a codec that starts allocating on
-  its success path is still caught. libexpectb-xtce wraps each decode
+  its success path is still caught. libexpectb's XTCE codec wraps each decode
   in it.
 - **`-v` reports it apart:** "... while it ran, and 3 bytes in 1
   allocation handling errors; ...".
 - **tcs-dynxtce allocates nothing either:** a failed decode's error
   holds the field's number, not a copy of its name, and
-  `codec_error()` in libexpectb-xtce looks the name up in the mission,
+  `codec_error()` in libexpectb's XTCE codec looks the name up in the mission,
   borrowed, when it makes the `XtceError`, so the field is still named
   and a bad packet allocates nothing at all. `handling_error()` stays,
   so that a codec that does allocate for its errors is still allowed

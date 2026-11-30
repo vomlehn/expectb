@@ -1,0 +1,16 @@
+Package: libexpectb-dev
+Source: libexpectb
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: @MAINTAINER@
+Depends: libexpectb@SERIES@ (= @VERSION@)
+Section: libdevel
+Priority: optional
+Homepage: https://github.com/vomlehn/expectb
+Description: development files for libexpectb, which runs expectb scripts
+ libexpectb parses and runs expectb scripts from C and C++, through one
+ header, expectb.h.
+ .
+ This package holds what building a program with libexpectb needs: the
+ header, the link to the shared library, the static library, the
+ pkg-config file, expectb.pc, and libexpectb(3).

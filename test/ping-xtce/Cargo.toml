@@ -13,7 +13,6 @@ path = "src/main.rs"
 [dependencies]
 libexpectb = { path = "../../libexpectb" }
 libc = "0.2.111"
-libexpectb-xtce = { path = "../../libexpectb/xtce" }
 
 # This builds on its own, not in expectb's workspace: tcs-xtce's run-time
 # codec, tcs-dynxtce, which it packs and unpacks ICMP with, is still

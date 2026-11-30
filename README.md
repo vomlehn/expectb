@@ -62,8 +62,6 @@ crates.io or PyPI would show; none is published yet, and the crates are
 
 - [expectb](docs/packages/expectb.html), the crate: the command
 - [libexpectb](docs/packages/libexpectb.html), the crate: the library
-- [libexpectb-xtce](docs/packages/libexpectb-xtce.html), the crate: XTCE
-  for scripts
 - [expectb](docs/packages/expectb-python.html), the Python package
 
 These HTML pages are made by `make html` from the man pages,
@@ -98,8 +96,11 @@ libexpectb(3) describes it for each language:
 
 - **C and C++** include one header, `libexpectb/capi/include/expectb.h`,
   whose declarations compile as C11 and as C++, with C++ classes in the
-  same file, and link with `-lexpectb`. `cargo build -p libexpectb-capi`
-  builds `libexpectb.so` and `libexpectb.a` in `target/debug`.
+  same file, and link with `-lexpectb`, or `pkg-config --libs expectb`
+  once it is installed. `make -C libexpectb/capi lib` builds
+  `libexpectb.so` and `libexpectb.a` in `target/debug`, and `make -C
+  libexpectb/capi install` installs the release build, the header,
+  `expectb.pc` and libexpectb(3) under `PREFIX`, `/usr/local` unless set.
 - **Python** imports the `expectb` package, built from
   `libexpectb/python` with maturin.
 - **Rust** uses the `libexpectb` crate itself.
@@ -110,18 +111,49 @@ and test/ping-xtce's, which are skipped without tcs-xtce beside expectb,
 and the examples', whose http tests need the Internet. `make test
 TESTS=name` runs only the expectb tests named, showing their output.
 
+## What is delivered
+
+- **The Rust crates:** `libexpectb`, the library that parses a script
+  and runs it, XTCE included, and `expectb`, the command built on it.
+  The `expectb` crate is the only package with an executable.
+- **`.deb`s and `.rpm`s of the C and C++ library,** one library for both
+  languages, with no executable: a runtime package, `libexpectb0.1` or
+  `libexpectb`, a development package, `libexpectb-dev` or
+  `libexpectb-devel`, and, on Fedora, a package of the static library,
+  `libexpectb-static`.
+- **The `expectb` Python package,** for PyPI: Python's interface to the
+  same library, with no executable.
+
 ## Installation packages
 
-`make deb` builds a `.deb` for Ubuntu (and Debian), `make rpm` an `.rpm`
-for Fedora, and `make packages` both, in `target/packages`. They install
-the `expectb` command, its man page, the README and the licenses. Either
-can be built on either distribution, but the command is linked against
-the C library of the system it is built on, so build a package on the
-oldest release it should install on. The `.deb` names its maintainer
-from your `git config` name and email; set `MAINTAINER` to change that.
+`make deb` builds `.deb`s for Ubuntu (and Debian), `make rpm` `.rpm`s
+for Fedora, and `make packages` both, in `target/packages`. They hold
+libexpectb's C and C++ library, split as each distribution splits a
+library:
 
-Install one with `sudo apt install ./target/packages/expectb_*.deb` or
-`sudo dnf install ./target/packages/expectb-*.rpm`.
+| Package | Ubuntu | Fedora | What it holds |
+|---|---|---|---|
+| runtime | `libexpectb0.1` | `libexpectb` | `libexpectb.so.0.1.0` and its soname's link, `libexpectb.so.0.1` |
+| development | `libexpectb-dev` | `libexpectb-devel` | the link `-lexpectb` finds, `libexpectb.so`; the header `expectb.h`; the pkg-config file `expectb.pc`; libexpectb(3); the README; on Ubuntu, `libexpectb.a` too |
+| static | in `libexpectb-dev` | `libexpectb-static` | the static library, `libexpectb.a` |
+
+The soname names the major version, or, before 1.0, the major and minor
+versions, which change when a release breaks what came before; Ubuntu's
+runtime package is named after it, so that two series can be installed
+at once. The development package needs the runtime package of the same
+version, and Fedora's static package needs its development package, as
+each distribution has it. The libraries are in `/usr/lib/<multiarch>` on Ubuntu and
+`/usr/lib64` on Fedora, and each package has the licenses. They don't
+hold the `expectb` command, which is installed from its crate. Either
+format can be built on either distribution, but the library is linked
+against the C library of the system it is built on, so build the
+packages on the oldest release they should install on. The `.deb`s name
+their maintainer from your `git config` name and email; set `MAINTAINER`
+to change that.
+
+Install them with `sudo apt install ./target/packages/libexpectb*.deb`
+or `sudo dnf install ./target/packages/libexpectb-*.rpm`; a program that
+only runs with the library needs just the runtime package.
 
 The packages need only these tools to build; the "Required tools" table
 below says more about each:
@@ -131,7 +163,7 @@ below says more about each:
 | `make deb` | `sudo apt install make gzip dpkg-dev`, and Rust from <https://rustup.rs> | `sudo dnf install make gzip cargo dpkg` |
 | `make rpm` | `sudo apt install make gzip rpm`, and Rust from <https://rustup.rs> | `sudo dnf install make gzip cargo rpm-build` |
 
-`make rpm-fedora` and `make deb-ubuntu` build the `.rpm` and the `.deb`
+`make rpm-fedora` and `make deb-ubuntu` build the `.rpm`s and the `.deb`s
 in throwaway Fedora and Ubuntu containers instead, from any distribution
 with podman: they need nothing else installed, and each package is built
 with its distribution's cargo and linked against its C library. They use

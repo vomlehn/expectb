@@ -36,8 +36,8 @@ MAN_SITE = https://manpages.debian.org
 # The pages of expectb's packages, made from the READMEs that crates.io
 # and PyPI would show, which are in the submodules: each package's
 # README, as HTML here, as the man pages are
-PACKAGE_PAGES = packages/libexpectb.html packages/libexpectb-xtce.html \
-	packages/expectb.html packages/expectb-python.html
+PACKAGE_PAGES = packages/libexpectb.html packages/expectb.html \
+	packages/expectb-python.html
 
 .PHONY: all
 all: grammar html
@@ -63,11 +63,6 @@ packages/libexpectb.html: ../libexpectb/README.md Makefile
 	@mkdir -p packages
 	pandoc --from gfm --to html5 --standalone \
 		--metadata pagetitle="libexpectb: the crate" --output $@ $<
-
-packages/libexpectb-xtce.html: ../libexpectb/xtce/README.md Makefile
-	@mkdir -p packages
-	pandoc --from gfm --to html5 --standalone \
-		--metadata pagetitle="libexpectb-xtce: the crate" --output $@ $<
 
 packages/expectb.html: ../expectb-cmd/README.md Makefile
 	@mkdir -p packages

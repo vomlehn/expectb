@@ -246,12 +246,11 @@ work.</p>
 <p>It suits protocol verification: a script can use an XTCE document,
 which specifies each piece of a protocol bit for bit, to build, match
 and read messages by name, checked against the document when the script
-is parsed, with <a
-href="https://crates.io/crates/libexpectb-xtce">libexpectb-xtce</a>. It
-also injects bit errors, dropping datagrams and flipping stream bits at
-a bit error rate set for input and output. The memory a script needs is
-worked out when it is parsed and allocated before it runs, so a run
-allocates nothing, which it checks.</p>
+is parsed, read with tcs-xtce's run-time codec, tcs-dynxtce. It also
+injects bit errors, dropping datagrams and flipping stream bits at a bit
+error rate set for input and output. The memory a script needs is worked
+out when it is parsed and allocated before it runs, so a run allocates
+nothing, which it checks.</p>
 <blockquote>
 <p><strong>Warning:</strong> libexpectb is an alpha release. It is not
 fully tested, it is not feature complete, and it is subject to rapid
@@ -277,17 +276,39 @@ class="sourceCode rust"><code class="sourceCode rust"><span id="cb1-1"><a href="
 <span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="cn">Ok</span>(())</span>
 <span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>A script is parsed once and run as often as wanted, each run on an
-I/O object written as on expectb's command line. The same library is
-used from C and C++, through one header, and from Python, as the
-<code>expectb</code> package.</p>
+I/O object written as on expectb's command line.</p>
+<p>With XTCE, a script is compiled with a <code>Codec</code>, which an
+<code>XtceDoc</code> gives each script, holding its parameters' current
+values:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode rust"><code class="sourceCode rust"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">libexpectb::functions::</span>Functions<span class="op">;</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">libexpectb::parse::</span><span class="op">{</span>compile_with_xtce<span class="op">,</span> CompileOptions<span class="op">};</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">libexpectb::xtce::</span>XtceDoc<span class="op">;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> doc <span class="op">=</span> <span class="pp">XtceDoc::</span>read(<span class="op">&amp;</span><span class="pp">std::fs::</span>read(<span class="st">&quot;mission.xtce&quot;</span>)<span class="op">?</span>)<span class="op">?;</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> codec <span class="op">=</span> doc<span class="op">.</span>codec()<span class="op">;</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> script <span class="op">=</span> <span class="st">&quot;$p: /SC/Tlm/Hk = expect within 1; println $p;&quot;</span><span class="op">;</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> compiled <span class="op">=</span> compile_with_xtce(</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    script<span class="op">,</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    <span class="op">&amp;</span><span class="pp">CompileOptions::</span><span class="kw">default</span>()<span class="op">,</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    <span class="op">&amp;</span><span class="pp">Functions::</span>builtin()<span class="op">,</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="op">&amp;</span>[]<span class="op">,</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    <span class="cn">Some</span>(<span class="op">&amp;</span>codec)<span class="op">,</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>)<span class="op">?;</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> <span class="kw">mut</span> run <span class="op">=</span> <span class="pp">Expectb::</span>new(io<span class="op">,</span> compiled<span class="op">.</span>cmds<span class="op">,</span> <span class="op">&amp;</span>options)<span class="op">?;</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>run<span class="op">.</span>set_xtce(<span class="dt">Box</span><span class="pp">::</span>new(codec))<span class="op">;</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>run<span class="op">.</span>execute()<span class="op">?;</span></span></code></pre></div>
+<p><code>XtceDoc::read_all</code> reads a mission split across
+documents. The same library is used from C and C++, through one header,
+and from Python, as the <code>expectb</code> package.</p>
 <h2 id="see-also">See also</h2>
 <ul>
 <li><a href="https://crates.io/crates/expectb">expectb</a>: the command
 built on this library, with the manual page for the script
 language.</li>
-<li><a
-href="https://crates.io/crates/libexpectb-xtce">libexpectb-xtce</a>:
-XTCE documents for scripts, read with tcs-xtce's run-time codec.</li>
+<li><a href="https://crates.io/crates/tcs-xtce">tcs-xtce</a>: the XTCE
+compiler, whose run-time codec, tcs-dynxtce, and model, tcs-xtce-model,
+this library reads XTCE with.</li>
 <li><a href="https://pypi.org/project/expectb/">expectb on PyPI</a>:
 this library from Python.</li>
 <li><a href="https://docs.rs/libexpectb">The API documentation</a>.</li>

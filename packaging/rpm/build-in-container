@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the expectb .rpm inside a Fedora container: "make rpm-fedora" runs
+# Build the libexpectb .rpms inside a Fedora container: "make rpm-fedora" runs
 # this there, with the repository mounted read-only at /src, the tcs-xtce
 # checkout beside it at /tcs-xtce, and the directory to put the package
 # in at /out.
@@ -7,7 +7,7 @@
 set -e
 
 # dnf's progress is only worth seeing when it fails
-dnf -y install cargo gzip make rpm-build tar >/tmp/dnf.log 2>&1 || {
+dnf -y install cargo gcc gzip make rpm-build tar >/tmp/dnf.log 2>&1 || {
 	cat /tmp/dnf.log >&2
 	exit 1
 }
@@ -20,4 +20,4 @@ tar -C /src --exclude=./target -cf - . | tar -C /build -xf -
 # cargo would list every crate it fetches and builds
 export CARGO_TERM_QUIET=true
 make -s -C /build/packaging rpm
-cp /build/target/packages/expectb-*.rpm /out/
+cp /build/target/packages/libexpectb-*.rpm /out/

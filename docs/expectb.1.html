@@ -545,9 +545,10 @@
       back unless it turns echo off. The input ends when the other end closes;
       for a pseudo-terminal, when its program exits.
       <code class="Nm">expectb</code> closes only its own copies of the
-      descriptors. <code class="Nm">run-on-pty</code>, which
-      <code class="Ic">cargo build</code> builds beside
-      <code class="Nm">expectb</code> in the source, does this:
+      descriptors. <code class="Nm">run-on-pty</code>, an example in the source,
+      for the tests and examples, which isn't installed, and which
+      <code class="Ic">cargo build --example run-on-pty</code> builds in
+      <span class="Pa">target/debug/examples</span>, does this:
     <div class="Bd Bd-indent"><code class="Li">run-on-pty ./fake-login --
       expectb --var host=h rlogin.expectb fd 3</code></div>
   </dd>

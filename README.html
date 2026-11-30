@@ -240,8 +240,6 @@ crates.io or PyPI would show; none is published yet, and the crates are
 command</li>
 <li><a href="docs/packages/libexpectb.html">libexpectb</a>, the crate:
 the library</li>
-<li><a href="docs/packages/libexpectb-xtce.html">libexpectb-xtce</a>,
-the crate: XTCE for scripts</li>
 <li><a href="docs/packages/expectb-python.html">expectb</a>, the Python
 package</li>
 </ul>
@@ -279,9 +277,13 @@ language:</p>
 <li><strong>C and C++</strong> include one header,
 <code>libexpectb/capi/include/expectb.h</code>, whose declarations
 compile as C11 and as C++, with C++ classes in the same file, and link
-with <code>-lexpectb</code>. <code>cargo build -p libexpectb-capi</code>
-builds <code>libexpectb.so</code> and <code>libexpectb.a</code> in
-<code>target/debug</code>.</li>
+with <code>-lexpectb</code>, or <code>pkg-config --libs expectb</code>
+once it is installed. <code>make -C libexpectb/capi lib</code> builds
+<code>libexpectb.so</code> and <code>libexpectb.a</code> in
+<code>target/debug</code>, and
+<code>make -C libexpectb/capi install</code> installs the release build,
+the header, <code>expectb.pc</code> and libexpectb(3) under
+<code>PREFIX</code>, <code>/usr/local</code> unless set.</li>
 <li><strong>Python</strong> imports the <code>expectb</code> package,
 built from <code>libexpectb/python</code> with maturin.</li>
 <li><strong>Rust</strong> uses the <code>libexpectb</code> crate
@@ -293,19 +295,81 @@ bindings', test/ping's and test/ping-xtce's, which are skipped without
 tcs-xtce beside expectb, and the examples', whose http tests need the
 Internet. <code>make test TESTS=name</code> runs only the expectb tests
 named, showing their output.</p>
+<h2 id="what-is-delivered">What is delivered</h2>
+<ul>
+<li><strong>The Rust crates:</strong> <code>libexpectb</code>, the
+library that parses a script and runs it, XTCE included, and
+<code>expectb</code>, the command built on it. The <code>expectb</code>
+crate is the only package with an executable.</li>
+<li><strong><code>.deb</code>s and <code>.rpm</code>s of the C and C++
+library,</strong> one library for both languages, with no executable: a
+runtime package, <code>libexpectb0.1</code> or <code>libexpectb</code>,
+a development package, <code>libexpectb-dev</code> or
+<code>libexpectb-devel</code>, and, on Fedora, a package of the static
+library, <code>libexpectb-static</code>.</li>
+<li><strong>The <code>expectb</code> Python package,</strong> for PyPI:
+Python's interface to the same library, with no executable.</li>
+</ul>
 <h2 id="installation-packages">Installation packages</h2>
-<p><code>make deb</code> builds a <code>.deb</code> for Ubuntu (and
-Debian), <code>make rpm</code> an <code>.rpm</code> for Fedora, and
+<p><code>make deb</code> builds <code>.deb</code>s for Ubuntu (and
+Debian), <code>make rpm</code> <code>.rpm</code>s for Fedora, and
 <code>make packages</code> both, in <code>target/packages</code>. They
-install the <code>expectb</code> command, its man page, the README and
-the licenses. Either can be built on either distribution, but the
-command is linked against the C library of the system it is built on, so
-build a package on the oldest release it should install on. The
-<code>.deb</code> names its maintainer from your <code>git config</code>
-name and email; set <code>MAINTAINER</code> to change that.</p>
-<p>Install one with
-<code>sudo apt install ./target/packages/expectb_*.deb</code> or
-<code>sudo dnf install ./target/packages/expectb-*.rpm</code>.</p>
+hold libexpectb's C and C++ library, split as each distribution splits a
+library:</p>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Ubuntu</th>
+<th>Fedora</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>runtime</td>
+<td><code>libexpectb0.1</code></td>
+<td><code>libexpectb</code></td>
+<td><code>libexpectb.so.0.1.0</code> and its soname's link,
+<code>libexpectb.so.0.1</code></td>
+</tr>
+<tr>
+<td>development</td>
+<td><code>libexpectb-dev</code></td>
+<td><code>libexpectb-devel</code></td>
+<td>the link <code>-lexpectb</code> finds, <code>libexpectb.so</code>;
+the header <code>expectb.h</code>; the pkg-config file
+<code>expectb.pc</code>; libexpectb(3); the README; on Ubuntu,
+<code>libexpectb.a</code> too</td>
+</tr>
+<tr>
+<td>static</td>
+<td>in <code>libexpectb-dev</code></td>
+<td><code>libexpectb-static</code></td>
+<td>the static library, <code>libexpectb.a</code></td>
+</tr>
+</tbody>
+</table>
+<p>The soname names the major version, or, before 1.0, the major and
+minor versions, which change when a release breaks what came before;
+Ubuntu's runtime package is named after it, so that two series can be
+installed at once. The development package needs the runtime package of
+the same version, and Fedora's static package needs its development
+package, as each distribution has it. The libraries are in
+<code>/usr/lib/&lt;multiarch&gt;</code> on Ubuntu and
+<code>/usr/lib64</code> on Fedora, and each package has the licenses.
+They don't hold the <code>expectb</code> command, which is installed
+from its crate. Either format can be built on either distribution, but
+the library is linked against the C library of the system it is built
+on, so build the packages on the oldest release they should install on.
+The <code>.deb</code>s name their maintainer from your
+<code>git config</code> name and email; set <code>MAINTAINER</code> to
+change that.</p>
+<p>Install them with
+<code>sudo apt install ./target/packages/libexpectb*.deb</code> or
+<code>sudo dnf install ./target/packages/libexpectb-*.rpm</code>; a
+program that only runs with the library needs just the runtime
+package.</p>
 <p>The packages need only these tools to build; the "Required tools"
 table below says more about each:</p>
 <table>
@@ -332,9 +396,9 @@ href="https://rustup.rs">https://rustup.rs</a></td>
 </tbody>
 </table>
 <p><code>make rpm-fedora</code> and <code>make deb-ubuntu</code> build
-the <code>.rpm</code> and the <code>.deb</code> in throwaway Fedora and
-Ubuntu containers instead, from any distribution with podman: they need
-nothing else installed, and each package is built with its
+the <code>.rpm</code>s and the <code>.deb</code>s in throwaway Fedora
+and Ubuntu containers instead, from any distribution with podman: they
+need nothing else installed, and each package is built with its
 distribution's cargo and linked against its C library. They use the
 latest <code>registry.fedoraproject.org/fedora</code> and
 <code>docker.io/library/ubuntu</code> images; set

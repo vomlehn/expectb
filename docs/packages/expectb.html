@@ -205,10 +205,10 @@ object, reading XTCE documents with <code>-x</code>, and reporting
 warnings, errors and the exit status</td>
 </tr>
 <tr>
-<td><code>src/bin/run-on-pty.rs</code></td>
-<td><code>run-on-pty</code>, which starts a program on a pseudo-terminal
-and runs a command, such as expectb, with the terminal's other side as
-file descriptor 3</td>
+<td><code>examples/run-on-pty.rs</code></td>
+<td><code>run-on-pty</code>, for the tests and examples, not installed:
+it starts a program on a pseudo-terminal and runs a command, such as
+expectb, with the terminal's other side as file descriptor 3</td>
 </tr>
 <tr>
 <td><code>docs/expectb.1</code></td>
@@ -232,11 +232,9 @@ packaging: <code>cargo build -p expectb</code> there builds
 <li><a href="https://crates.io/crates/libexpectb">libexpectb</a>: the
 library this command is built on, which parses and runs the
 scripts.</li>
-<li><a
-href="https://crates.io/crates/libexpectb-xtce">libexpectb-xtce</a>: the
-XTCE support <code>-x</code> reads documents with.</li>
 <li><a href="https://crates.io/crates/tcs-xtce">tcs-xtce</a>: the XTCE
-compiler, whose run-time codec libexpectb-xtce uses.</li>
+compiler, whose run-time codec libexpectb reads the documents
+<code>-x</code> names with.</li>
 <li><a href="https://pypi.org/project/expectb/">expectb on PyPI</a>: the
 same scripts run from Python.</li>
 <li><a href="https://vomlehn.github.io/tcspecial/">TCSpecial</a>: flight

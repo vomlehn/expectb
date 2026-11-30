@@ -8,9 +8,9 @@
 //! The scripts name the XTCE of examples/ping/icmp.xtce: they pack each
 //! request as `${/ICMP/V4/EchoRequest}` and unpack each reply as
 //! `${/ICMP/V4/EchoReply}`, or the same in `/ICMP/V6`, and read and set
-//! its fields as `${/ICMP/SequenceNumber}` and the like. libexpectb
-//! doesn't read XTCE itself: it takes an [`Xtce`], which this program
-//! makes with libexpectb-xtce, from tcs-xtce's run-time codec.
+//! its fields as `${/ICMP/SequenceNumber}` and the like, with an
+//! [`Xtce`] this program makes with libexpectb's XtceDoc, which reads
+//! the document with tcs-xtce's run-time codec.
 //!
 //! It opens an ICMP or ICMPv6 socket, on Linux an unprivileged "ping"
 //! socket, connects it to the host, and runs pingv4.expectb or
@@ -22,8 +22,8 @@ use libexpectb::expr::Num;
 use libexpectb::functions::Functions;
 use libexpectb::parse::{compile_with_xtce, CompileOptions};
 use libexpectb::value::Value;
+use libexpectb::xtce::{Codec, XtceDoc};
 use libexpectb::{Expectb, RunOptions};
-use libexpectb_xtce::{Codec, XtceDoc};
 use std::net::{SocketAddr, ToSocketAddrs};
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::path::PathBuf;

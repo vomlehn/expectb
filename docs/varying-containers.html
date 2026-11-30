@@ -294,7 +294,7 @@ class="sourceCode rust"><code class="sourceCode rust"><span id="cb1-1"><a href="
 <span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <p>Its default, for an <code>Xtce</code> with no containers that vary,
 gives the fixed size, so existing implementations needn't change.
-libexpectb-xtce implements it with a call tcs-dynxtce would add,
+libexpectb's Codec implements it with a call tcs-dynxtce would add,
 <code>Mission::measure(node, bytes)</code>: decode as far as the bytes
 go, and say either how long the packet is, once the fields that give its
 size have been read, or how many more bytes are needed to read them. It
@@ -396,7 +396,7 @@ after its prefix, checking it, and the <code>try</code> not running when
 it doesn't decode</td>
 </tr>
 <tr>
-<td><code>libexpectb/xtce/src/lib.rs</code></td>
+<td><code>libexpectb/src/xtce/codec.rs</code></td>
 <td><code>pattern()</code> giving a varying container's prefix, and
 <code>measure</code> with tcs-dynxtce</td>
 </tr>
@@ -436,8 +436,8 @@ can set it. The prefix's length comes from tcs-xtce's model,
 <code>static_end()</code> over the container's items.</li>
 <li><strong><code>Xtce</code> gains <code>prefix()</code> and
 <code>measure()</code>,</strong> each with a default for an XTCE that
-matches only containers of fixed size; libexpectb-xtce implements them
-with tcs-dynxtce's <code>Mission::measure</code>, tcs-xtce's PR
+matches only containers of fixed size; libexpectb's Codec implements
+them with tcs-dynxtce's <code>Mission::measure</code>, tcs-xtce's PR
 #37.</li>
 <li><strong>The command's <code>max</code></strong> limits a packet as
 the container's most does: a packet longer than either is

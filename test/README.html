@@ -302,11 +302,12 @@ where expectb differs.</p>
 <p>They are run the way an expect(1) script is run: from a terminal,
 with the program the script talks to on a pseudo-terminal, as
 expect(1)'s <code>spawn</code> would run it. expectb doesn't start
-programs itself, so <code>run-on-pty</code>, which
-<code>cargo build</code> builds into <code>target/debug</code> beside
-expectb, starts the program on a pseudo-terminal and runs expectb with
-the terminal's other side as file descriptor 3, which expectb's
-<code>fd</code> I/O type takes:</p>
+programs itself, so <code>run-on-pty</code>, an example of expectb-cmd's
+that isn't installed, which
+<code>cargo build --example run-on-pty</code> builds into
+<code>target/debug/examples</code>, starts the program on a
+pseudo-terminal and runs expectb with the terminal's other side as file
+descriptor 3, which expectb's <code>fd</code> I/O type takes:</p>
 <pre><code>run-on-pty python3 test/bin/responder.py send-hello log -- \
     expectb examples/expect-man/send-hello.expectb fd 3</code></pre>
 <p>which is what <code>test/expect-man/send-hello</code> does. To run

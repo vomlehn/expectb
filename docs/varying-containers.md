@@ -58,7 +58,7 @@ pub enum Measure {
 
 Its default, for an `Xtce` with no containers that vary, gives the
 fixed size, so existing implementations needn't change.
-libexpectb-xtce implements it with a call tcs-dynxtce would add,
+libexpectb's Codec implements it with a call tcs-dynxtce would add,
 `Mission::measure(node, bytes)`: decode as far as the bytes go, and say
 either how long the packet is, once the fields that give its size have
 been read, or how many more bytes are needed to read them. It must
@@ -136,7 +136,7 @@ datagram, and needs no reading after its prefix:
 | `libexpectb/src/xtce.rs` | `measure` and `Measure` on the `Xtce` trait, with a default for fixed sizes |
 | `libexpectb/src/nfa.rs`, `matcher.rs` | the `Measure(horn)` instruction, and the matcher recording a horn whose prefix matched |
 | `libexpectb/src/cmd.rs` | `Expect` and `Match` reading a measured packet after its prefix, checking it, and the `try` not running when it doesn't decode |
-| `libexpectb/xtce/src/lib.rs` | `pattern()` giving a varying container's prefix, and `measure` with tcs-dynxtce |
+| `libexpectb/src/xtce/codec.rs` | `pattern()` giving a varying container's prefix, and `measure` with tcs-dynxtce |
 | tcs-dynxtce | `Mission::measure(node, bytes)`, allocating nothing (a request) |
 | `expectb-cmd/docs/expectb.1`, `docs/xtce.md` | containers that vary, the rule for a packet that doesn't decode |
 | tests | a CCSDS-like packet with a length field back to back on a stream, split across reads, on datagrams, too long, cut short by a timeout, and with a wrong CRC in a `match` |
@@ -158,7 +158,7 @@ datagram, and needs no reading after its prefix:
   the container's items.
 - **`Xtce` gains `prefix()` and `measure()`,** each with a default for
   an XTCE that matches only containers of fixed size;
-  libexpectb-xtce implements them with tcs-dynxtce's
+  libexpectb's Codec implements them with tcs-dynxtce's
   `Mission::measure`, tcs-xtce's PR #37.
 - **The command's `max`** limits a packet as the container's most
   does: a packet longer than either is `overrun`.
