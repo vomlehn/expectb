@@ -491,11 +491,12 @@ It differs from this design in these ways:
   with tcs-dynxtce's `parameter_type`, `value_types` and `encode`, the
   room encoding needs made when the type is looked up, so checking
   allocates nothing.
-- **Not yet:** containers whose size varies, as
-  [varying-containers.md](varying-containers.html) designs; and `match`
-  over a value already read (`match $raw { ... }`), which is left for
-  later, as an assignment, `$p: C = $raw;`, already checks bytes to be
-  a container.
+- **Containers whose size varies** are matched by their prefix, the rest
+  of a packet then read as tcs-dynxtce's `measure` says, as
+  [varying-containers.md](varying-containers.html) describes.
+- **Not yet:** `match` over a value already read (`match $raw { ... }`),
+  which is left for later, as an assignment, `$p: C = $raw;`, already
+  checks bytes to be a container.
 - **A received packet's length field and CRC or checksum fields** are
   read as any other, as `$p.Length` and `$p.Crc`, once tcs-xtce's PR #35
   is merged; a field that gives another's size or count, as a note's

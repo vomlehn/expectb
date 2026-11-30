@@ -1,9 +1,9 @@
 # Design: XTCE containers whose size varies
 
-Status: reviewed; goal 4, a packet that matches but doesn't decode,
-is built, for containers of fixed size, and the rest waits on
-tcs-dynxtce's `measure`. The questions review settled, each as
-recommended, are under [Settled in review](#settled-in-review).
+Status: implemented, as expectb(1) describes, with the differences
+under [How it was built](#how-it-was-built). The questions review
+settled, each as recommended, are under
+[Settled in review](#settled-in-review).
 
 Today an XTCE container can be matched, as `${C}` in a pattern or as
 `$p: C = expect`, only if its size is fixed: its pattern is the
@@ -139,6 +139,34 @@ datagram, and needs no reading after its prefix:
 | tcs-dynxtce | `Mission::measure(node, bytes)`, allocating nothing (a request) |
 | `expectb-cmd/docs/expectb.1`, `docs/xtce.md` | containers that vary, the rule for a packet that doesn't decode |
 | tests | a CCSDS-like packet with a length field back to back on a stream, split across reads, on datagrams, too long, cut short by a timeout, and with a wrong CRC in a `match` |
+
+## How it was built
+
+- **No `Measure` instruction.** A varying container's pattern is its
+  prefix, and the horn ends there, as any pattern's does, at a
+  `Match`. Once the command has decided, the winning horn's packet is
+  read whole, outside the matcher, by `Expectb::take_measured()`, so
+  the matcher and its memory are unchanged. The horns compete over
+  their prefixes, by the rules a `match` has.
+- **The prefix's fixed bits** are found as a fixed container's are, by
+  packing it many times, with a field whose size varies given contents
+  of every length from none to its longest, which is what the container
+  holds beyond its other fields; the codec works out the field that
+  gives the size, so a bit of it is fixed only if no packet can set it.
+  The prefix's length comes from tcs-xtce's model, `static_end()` over
+  the container's items.
+- **`Xtce` gains `prefix()` and `measure()`,** each with a default for
+  an XTCE that matches only containers of fixed size;
+  libexpectb-xtce implements them with tcs-dynxtce's
+  `Mission::measure`, tcs-xtce's PR #37.
+- **The command's `max`** limits a packet as the container's most
+  does: a packet longer than either is `overrun`.
+- **The tests** match packets whose size varies back to back with one
+  of fixed size on a stream, read whole and three bytes at a time, one
+  the input ends inside, one longer than `max`, and, on datagrams, one
+  that is exactly a packet, one with a byte more, and one cut short;
+  and, in the expectb command, that reading them allocates nothing under
+  `--mem-alloc=parsing-only`.
 
 ## Settled in review
 

@@ -785,10 +785,12 @@ a value of it is held as, an integer of 1 to 64 bits as the smallest of
 <code>parameter_type</code>, <code>value_types</code> and
 <code>encode</code>, the room encoding needs made when the type is
 looked up, so checking allocates nothing.</li>
-<li><strong>Not yet:</strong> containers whose size varies, as <a
-href="varying-containers.html">varying-containers.md</a> designs; and
-<code>match</code> over a value already read
-(<code>match $raw { ... }</code>), which is left for later, as an
+<li><strong>Containers whose size varies</strong> are matched by their
+prefix, the rest of a packet then read as tcs-dynxtce's
+<code>measure</code> says, as <a
+href="varying-containers.html">varying-containers.md</a> describes.</li>
+<li><strong>Not yet:</strong> <code>match</code> over a value already
+read (<code>match $raw { ... }</code>), which is left for later, as an
 assignment, <code>$p: C = $raw;</code>, already checks bytes to be a
 container.</li>
 <li><strong>A received packet's length field and CRC or checksum

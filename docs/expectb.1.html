@@ -1718,13 +1718,25 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       aggregate type isn't a value a name can hold, and a calibrated type is
       refused, as for a parameter.</dd>
   <dt id="$_~3"><a class="permalink" href="#$_~3"><code class="Li">${</code></a><var class="Ar">container</var><code class="Li">}</code></dt>
-  <dd>in a pattern matches the bytes of the container, which must have a fixed
-      size: the bits the XTCE fixes, such as those of the values its restriction
-      criteria give, exactly, and the others as any byte, those of a CRC or
-      checksum, which depend on the others, among them. A container whose size a
-      field of it gives, such as a string whose length another field holds,
-      isn't one, and is a syntax error naming the field. Captured, as in
-      <code class="Li">try($p)
+  <dd>in a pattern matches the bytes of the container: the bits the XTCE fixes,
+      such as those of the values its restriction criteria give, exactly, and
+      the others as any byte, those of a CRC or checksum, which depend on the
+      others, among them. A container whose size varies, as one with a packet
+      length field, or a string whose length another field holds, is matched by
+      its prefix, the bytes before the first whose size or place depends on a
+      value, such as a CCSDS primary header; the XTCE then says how long the
+      packet is, and the rest of it is read, by the command's deadline, so a
+      packet split across reads is matched whole. Such a container must be the
+      whole pattern, as <code class="Li">^
+      ${</code><var class="Ar">container</var><code class="Li">}</code>, and
+      have fixed bytes at its start to be found by. A packet longer than the
+      command keeps, from its <code class="Cm">max</code> or the most the XTCE
+      says the container holds, is <code class="Cm">overrun</code>; one the
+      input ends or the time runs out inside is <code class="Cm">eof</code> or
+      <code class="Cm">timeout</code>, with what came. On an I/O object that
+      reads messages, such as a datagram socket, a message is one packet, and
+      one whose measured length isn't its own isn't the container. Captured, as
+      in <code class="Li">try($p)
       ${</code><var class="Ar">container</var><code class="Li">}</code>, or with
       &#x2018;<code class="Li">^</code>&#x2019; before it, the name has the
       container's type. Bytes that match the pattern but don't decode, as when a
