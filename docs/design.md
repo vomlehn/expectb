@@ -29,6 +29,25 @@ It differs from expect(1) where its purpose does:
   out when it is parsed and allocated before it runs. See
   [allocation.md](allocation.html).
 
+## Philosophy
+
+expectb, like the other TCS projects, is developed primarily with and
+for Rust. Its executables are all Rust executables; its libraries for C
+and C++ and for Python have the full functionality of the Rust library,
+because they are simply front-ends to it, each only a bridge from its
+language to the Rust library's definitions. So:
+
+- **The Rust crates deliver everything,** the `libexpectb` library and
+  the `expectb` command, which is the only executable delivered.
+- **The `.deb` and `.rpm` packages** carry the C and C++ library, one
+  for both languages, as a runtime package, a development package and,
+  on Fedora, a static package.
+- **The `expectb` Python package,** for PyPI, carries Python's
+  front-end.
+- **Nothing is written twice:** what more than one front-end needs
+  belongs in the Rust library, and a front-end only converts types and
+  calls it.
+
 ## How it is built
 
 - **Repositories.** `expectb` holds the build, the tests, the examples
@@ -36,11 +55,12 @@ It differs from expect(1) where its purpose does:
   `expectb` command, and `libexpectb`, the library everything else is
   built on.
 - **libexpectb** holds the lexer, the parser (LALRPOP), the resolver,
-  which checks names and types and sizes everything, and the run time.
-  Under it are the C library (`capi`, with one header for C and C++),
-  the Python package (`python`), and `xtce`, which reads XTCE documents
-  with tcs-xtce. Those three build on their own, so that the command and
-  the library don't depend on tcs-xtce until it is published.
+  which checks names and types and sizes everything, the run time, and
+  `xtce::codec`, which reads XTCE documents with tcs-xtce, from a
+  checkout beside expectb's until tcs-xtce is published. Under it are
+  the C library (`capi`, with one header for C and C++) and the Python
+  package (`python`), which build on their own, as libraries for other
+  languages.
 - **A script's life.** Its text is lexed and parsed into commands; the
   resolver looks every name up, checks every type, and works out the
   most memory each value and the matcher can need; then `Expectb` runs

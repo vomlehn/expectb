@@ -198,6 +198,26 @@ copes with a noisy link, as below.</li>
 needs is worked out when it is parsed and allocated before it runs. See
 <a href="allocation.html">allocation.md</a>.</li>
 </ul>
+<h2 id="philosophy">Philosophy</h2>
+<p>expectb, like the other TCS projects, is developed primarily with and
+for Rust. Its executables are all Rust executables; its libraries for C
+and C++ and for Python have the full functionality of the Rust library,
+because they are simply front-ends to it, each only a bridge from its
+language to the Rust library's definitions. So:</p>
+<ul>
+<li><strong>The Rust crates deliver everything,</strong> the
+<code>libexpectb</code> library and the <code>expectb</code> command,
+which is the only executable delivered.</li>
+<li><strong>The <code>.deb</code> and <code>.rpm</code>
+packages</strong> carry the C and C++ library, one for both languages,
+as a runtime package, a development package and, on Fedora, a static
+package.</li>
+<li><strong>The <code>expectb</code> Python package,</strong> for PyPI,
+carries Python's front-end.</li>
+<li><strong>Nothing is written twice:</strong> what more than one
+front-end needs belongs in the Rust library, and a front-end only
+converts types and calls it.</li>
+</ul>
 <h2 id="how-it-is-built">How it is built</h2>
 <ul>
 <li><strong>Repositories.</strong> <code>expectb</code> holds the build,
@@ -205,12 +225,12 @@ the tests, the examples and these documents, with two submodules:
 <code>expectb-cmd</code>, the <code>expectb</code> command, and
 <code>libexpectb</code>, the library everything else is built on.</li>
 <li><strong>libexpectb</strong> holds the lexer, the parser (LALRPOP),
-the resolver, which checks names and types and sizes everything, and the
-run time. Under it are the C library (<code>capi</code>, with one header
-for C and C++), the Python package (<code>python</code>), and
-<code>xtce</code>, which reads XTCE documents with tcs-xtce. Those three
-build on their own, so that the command and the library don't depend on
-tcs-xtce until it is published.</li>
+the resolver, which checks names and types and sizes everything, the run
+time, and <code>xtce::codec</code>, which reads XTCE documents with
+tcs-xtce, from a checkout beside expectb's until tcs-xtce is published.
+Under it are the C library (<code>capi</code>, with one header for C and
+C++) and the Python package (<code>python</code>), which build on their
+own, as libraries for other languages.</li>
 <li><strong>A script's life.</strong> Its text is lexed and parsed into
 commands; the resolver looks every name up, checks every type, and works
 out the most memory each value and the matcher can need; then
