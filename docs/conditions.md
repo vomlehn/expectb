@@ -42,6 +42,11 @@ if $reply == timeout {
   of `else if condition { commands }`, then an optional
   `else { commands }`. As in Rust, the braces are always needed, and
   there are no parentheses around the condition.
+- **An `if` may expect instead.** `if expect pattern { commands }` is
+  the short form of a `match`: each `else if expect` is another try of
+  it, against the same input, and its `else` runs on anything else; see
+  expectb(1). An `if` that tests a condition may `else if expect`, and an
+  `if expect` may `else` into an `if` that tests a condition.
 - **A condition is one comparison.** It is `value == value` or
   `value != value`, nothing else. Nested `if`s cover "and" and "or" for
   now. `&&`, `||` and `!` are reserved for later and aren't valid

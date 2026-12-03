@@ -274,6 +274,13 @@ that <code>pack</code> and <code>unpack</code> can share it later.</li>
 <code>else if condition { commands }</code>, then an optional
 <code>else { commands }</code>. As in Rust, the braces are always
 needed, and there are no parentheses around the condition.</li>
+<li><strong>An <code>if</code> may expect instead.</strong>
+<code>if expect pattern { commands }</code> is the short form of a
+<code>match</code>: each <code>else if expect</code> is another try of
+it, against the same input, and its <code>else</code> runs on anything
+else; see expectb(1). An <code>if</code> that tests a condition may
+<code>else if expect</code>, and an <code>if expect</code> may
+<code>else</code> into an <code>if</code> that tests a condition.</li>
 <li><strong>A condition is one comparison.</strong> It is
 <code>value == value</code> or <code>value != value</code>, nothing
 else. Nested <code>if</code>s cover "and" and "or" for now.
