@@ -1777,29 +1777,47 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       <code class="Cm">timeout</code>, with what came. On an I/O object that
       reads messages, such as a datagram socket, a message is one packet, and
       one whose measured length isn't its own isn't the container, and is taken
-      whole. Captured, as in <code class="Li">try($p)
-      ${</code><var class="Ar">container</var><code class="Li">}</code>, or with
-      &#x2018;<code class="Li">^</code>&#x2019; before it, the name has the
-      container's type. Bytes that match the pattern but don't decode, as when a
-      CRC is wrong, aren't the container: in a <code class="Ic">match</code>,
-      the <code class="Ic">try</code> doesn't run, the bytes are taken, and
-      <code class="Ic">otherwise</code> runs with them, as
-      <code class="Cm">nomatch</code>; an assigned <code class="Ic">match</code>
-      or <code class="Ic">expect</code> of the container is
-      <code class="Cm">nomatch</code> with them, and a bare
-      <code class="Ic">expect</code> of it fails, as for any pattern that
-      doesn't match. Like any pattern, it searches what came, unless it starts
-      with &#x2018;<code class="Li">^</code>&#x2019;: when packets come one
-      after another on a stream, write <code class="Li">^
-      ${</code><var class="Ar">container</var><code class="Li">}</code>, so that
-      each is matched where the last ended; otherwise a
-      <code class="Ic">match</code> whose first <code class="Ic">try</code>
-      matches a later packet takes it, and the packets before it are lost, as
-      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> loses what comes before
-      the pattern that matches. A <code class="Ic">match</code> with more than
-      one <code class="Ic">try</code> of a container, any of them without
-      &#x2018;<code class="Li">^</code>&#x2019;, is warned of when the script is
-      parsed.</dd>
+      whole.
+    <p class="Pp">Not every container can be a pattern; one that can't is a
+        syntax error saying why. That is so of one:</p>
+    <ul class="Bl-bullet Bl-compact">
+      <li>with a calibrated field, whose bits expectb can't work out;</li>
+      <li>that needs a custom algorithm's function, which expectb can't
+        supply;</li>
+      <li>whose size varies with no prefix from which the XTCE can measure the
+          rest, as one with an array that has no largest size.</li>
+    </ul>
+    <p class="Pp">A container with a calibrated field, or whose size varies, can
+        still be the type of a name given its bytes another way, as
+        <code class="Li">$p: /SC/Tlm/C = $bytes;</code>, which checks that they
+        are one. One that needs a custom algorithm can't be checked at all:
+        giving a name of its type bytes is an error, not
+        <code class="Cm">nomatch</code>, as bytes that can't be checked are
+        neither the container nor not it.</p>
+    <p class="Pp">Captured, as in <code class="Li">try($p)
+        ${</code><var class="Ar">container</var><code class="Li">}</code>, or
+        with &#x2018;<code class="Li">^</code>&#x2019; before it, the name has
+        the container's type. Bytes that match the pattern but don't decode, as
+        when a CRC is wrong, aren't the container: in a
+        <code class="Ic">match</code>, the <code class="Ic">try</code> doesn't
+        run, the bytes are taken, and <code class="Ic">otherwise</code> runs
+        with them, as <code class="Cm">nomatch</code>; an assigned
+        <code class="Ic">match</code> or <code class="Ic">expect</code> of the
+        container is <code class="Cm">nomatch</code> with them, and a bare
+        <code class="Ic">expect</code> of it fails, as for any pattern that
+        doesn't match. Like any pattern, it searches what came, unless it starts
+        with &#x2018;<code class="Li">^</code>&#x2019;: when packets come one
+        after another on a stream, write <code class="Li">^
+        ${</code><var class="Ar">container</var><code class="Li">}</code>, so
+        that each is matched where the last ended; otherwise a
+        <code class="Ic">match</code> whose first <code class="Ic">try</code>
+        matches a later packet takes it, and the packets before it are lost, as
+        <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> loses what comes before
+        the pattern that matches. A <code class="Ic">match</code> with more than
+        one <code class="Ic">try</code> of a container, any of them without
+        &#x2018;<code class="Li">^</code>&#x2019;, is warned of when the script
+        is parsed.</p>
+  </dd>
   <dt id="unpack"><a class="permalink" href="#unpack"><code class="Ic">unpack</code></a>
     <code class="Li">${</code><var class="Ar">container</var><code class="Li">}</code>
     <var class="Ar">value</var>;</dt>
