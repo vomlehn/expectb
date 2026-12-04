@@ -1875,10 +1875,14 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     other calibrator, giving a physical value is an error when the container is
     packed, and its value as sent must be given instead. A name of a calibrated
     type, as <code class="Li">$d: /SC/DelayType = 1.5;</code>, holds a physical
-    value, and a constant whose calibrator has no inverse is a syntax error;
-    sent alone, it is sent as its built-in type, not as it is encoded, which
-    only its container sends. As a pattern, a calibrated field's bits are any
-    value, as an integer's are.</p>
+    value, and a constant whose calibrator has no inverse is a syntax error.
+    Sent, such a name, or a calibrated field, as <code class="Li">send
+    $c.Delay;</code>, is sent as it is encoded, through its calibrator's
+    inverse, as its container would send it, alone or joined to other bytes;
+    with no inverse, sending it is an error. A value made calibrated by
+    <code class="Ic">as</code> alone, as <code class="Li">1.5 as
+    /SC/DelayType</code>, is a number, and is sent as its built-in type. As a
+    pattern, a calibrated field's bits are any value, as an integer's are.</p>
 <p class="Pp">The value a <code class="Ic">try</code> or an
     <code class="Ic">expect</code> matches with a container's pattern alone, as
     in <code class="Li">match { try($r) ${/ICMP/V4/EchoReply} { ... } }</code>,

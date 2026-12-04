@@ -577,9 +577,11 @@ inverse,</strong> which tcs-xtce works out for a polynomial of degree 1
 and a monotonic spline. For any other calibrator a physical value isn't
 sent: packing is an error that says to give <code>.raw</code>, and a
 constant of such a type is a parse error.</li>
-<li><strong>A name of a calibrated type</strong> holds a physical value;
-sent alone, it is sent as its built-in type, as any number is, not as
-encoded.</li>
+<li><strong>A name of a calibrated type</strong> holds a physical value.
+Sent, such a name or a calibrated field is sent as encoded, through the
+calibrator's inverse, alone or joined; with no inverse, sending it is an
+error. A value <code>as</code> makes of a calibrated type is a number,
+sent as its built-in type.</li>
 <li><strong>In a pattern,</strong> a calibrated field's bits are free,
 as an integer's are.</li>
 </ul>

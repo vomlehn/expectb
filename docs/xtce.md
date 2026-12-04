@@ -290,8 +290,11 @@ into scope on 2026-12-04.
   spline. For any other calibrator a physical value isn't sent: packing
   is an error that says to give `.raw`, and a constant of such a type
   is a parse error.
-- **A name of a calibrated type** holds a physical value; sent alone, it
-  is sent as its built-in type, as any number is, not as encoded.
+- **A name of a calibrated type** holds a physical value. Sent, such a
+  name or a calibrated field is sent as encoded, through the
+  calibrator's inverse, alone or joined; with no inverse, sending it is
+  an error. A value `as` makes of a calibrated type is a number, sent as
+  its built-in type.
 - **In a pattern,** a calibrated field's bits are free, as an integer's
   are.
 
