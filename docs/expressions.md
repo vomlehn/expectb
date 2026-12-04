@@ -115,7 +115,9 @@ Rust's operators, with Rust's precedence, highest first:
 - **Overflow and division by zero are errors** when they happen, ending
   the command as a failed `expect` does, as Rust's debug builds do.
   Wrapping arithmetic, which CRCs and counters sometimes want, can come
-  later as functions.
+  later as functions. An overflow on assignment whose value is a
+  constant is found sooner, as the script is parsed, and its message
+  says that not every overflow can be.
 - **`if` takes a `bool`,** so `if $n > 3 { ... }` works, and today's
   `if $a == $b` is a comparison giving one. `true` and `false`, already
   keywords, are `bool` literals.

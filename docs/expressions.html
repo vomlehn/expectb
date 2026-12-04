@@ -341,7 +341,9 @@ for a word or a type.</li>
 <li><strong>Overflow and division by zero are errors</strong> when they
 happen, ending the command as a failed <code>expect</code> does, as
 Rust's debug builds do. Wrapping arithmetic, which CRCs and counters
-sometimes want, can come later as functions.</li>
+sometimes want, can come later as functions. An overflow on assignment
+whose value is a constant is found sooner, as the script is parsed, and
+its message says that not every overflow can be.</li>
 <li><strong><code>if</code> takes a <code>bool</code>,</strong> so
 <code>if $n &gt; 3 { ... }</code> works, and today's
 <code>if $a == $b</code> is a comparison giving one. <code>true</code>
