@@ -16,24 +16,26 @@
 # Each field is at a fixed place, so each pattern is anchored with ^, at
 # the first byte not yet consumed; without it, a pattern is searched for
 # in what comes, as in expect(1), and could skip to a later byte.
+#
+# Each reply is one UDP datagram, and a match ends with the datagram, so
+# one pattern checks a whole reply: once a command has matched, or failed
+# to, the rest of the datagram is dropped. The $ at the end checks that
+# the reply has nothing after its four bytes.
 
 # The replies are binary, so don't echo them
 config log_user = false;
 
 send "status";
 
-# Check the version but not the sequence number: matches a0 through af
-expect ^ 0x[a0:f0];
-
-# Check only the ready bit: matches 80 through ff
-expect ^ 0x[80:80];
-
-# Use the reply type to decide what to do, ignoring the length
+# a0:f0 checks the version but not the sequence number: a0 through af.
+# 80:80 checks only the ready bit: 80 through ff. 10:f0 and 20:f0 tell the
+# reply types apart, ignoring the length. A mask of 00 ignores every bit,
+# so 00:00 matches any byte: the checksum.
 match {
-    try($_) ^ 0x[10:f0] {
+    try($_) ^ 0x[a0:f0 80:80 10:f0 00:00] $ {
         println "got a status reply";
     }
-    try($_) ^ 0x[20:f0] {
+    try($_) ^ 0x[a0:f0 80:80 20:f0 00:00] $ {
         println "got a data reply";
     }
     otherwise {
@@ -42,10 +44,6 @@ match {
     }
 }
 
-# A mask of 00 ignores every bit, so this matches any byte
-expect ^ 0x[00:00];
-
-# The same checks can be written in one expect
 send "data";
-expect ^ 0x[a0:f0 80:80 20:f0 00:00];
+expect ^ 0x[a0:f0 80:80 20:f0 00:00] $;
 println "got a data reply";

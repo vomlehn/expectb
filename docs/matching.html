@@ -473,6 +473,13 @@ some thread advanced over, up to the byte that made the last one fail,
 which is left; and <code>timeout</code> and <code>eof</code> consume
 what was read. This is what their bytes, given by
 <code>call received(...)</code>, are.</p>
+<p>On an I/O object that reads messages, such as a datagram socket, each
+read is one packet, and a command ends with it: whether it matched or
+not, the rest of the datagram is dropped, so the next command starts at
+the next datagram rather than partway into this one, as an XTCE
+container's match always takes a whole datagram. One pattern checks a
+whole datagram; ending it with <code>$</code> checks that nothing
+follows the match. A command that peeks leaves the datagram whole.</p>
 <p>This replaces the rule this design first had, that a command consumes
 every byte any thread advanced over, including bytes after the winner's
 match.</p>
@@ -606,9 +613,9 @@ largest <code>match</code></td>
 <code>+</code> and <code>?</code> add one. A horn's end is one
 instruction. <code>{n,m}</code> costs <code>m</code> copies of its
 body.</p>
-<p><strong>1. <code>examples/mask-sock</code>, as it is.</strong> This
-script has four <code>expect</code> commands and one <code>match</code>
-with two horns, all short masked bytes.</p>
+<p><strong>1. <code>examples/mask-sock</code>, as it was then.</strong>
+This script has four <code>expect</code> commands and one
+<code>match</code> with two horns, all short masked bytes.</p>
 <ul>
 <li>Programs: 21 instructions, 252 bytes, each pattern anchored with
 <code>^</code>.</li>

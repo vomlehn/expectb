@@ -266,6 +266,14 @@ advanced over, up to the byte that made the last one fail, which is
 left; and `timeout` and `eof` consume what was read. This is what their
 bytes, given by `call received(...)`, are.
 
+On an I/O object that reads messages, such as a datagram socket, each
+read is one packet, and a command ends with it: whether it matched or
+not, the rest of the datagram is dropped, so the next command starts at
+the next datagram rather than partway into this one, as an XTCE
+container's match always takes a whole datagram. One pattern checks a
+whole datagram; ending it with `$` checks that nothing follows the
+match. A command that peeks leaves the datagram whole.
+
 This replaces the rule this design first had, that a command consumes
 every byte any thread advanced over, including bytes after the
 winner's match.
@@ -382,7 +390,7 @@ Each byte of a hex or text string is one instruction, and so is `.`.
 `*` and `*?` add two more, and `+` and `?` add one. A horn's end is
 one instruction. `{n,m}` costs `m` copies of its body.
 
-**1. `examples/mask-sock`, as it is.** This script has four `expect`
+**1. `examples/mask-sock`, as it was then.** This script has four `expect`
 commands and one `match` with two horns, all short masked bytes.
 
 - Programs: 21 instructions, 252 bytes, each pattern anchored with `^`.

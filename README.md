@@ -57,7 +57,7 @@ expect "HELLO\r\n";
 
 send "ping\r\n";
 match {
-    try($_) "PONG" {
+    try($_) "PONG\r\n" {
         println "got PONG";
     }
     otherwise {

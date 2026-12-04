@@ -229,7 +229,7 @@ expect &quot;HELLO\r\n&quot;;
 
 send &quot;ping\r\n&quot;;
 match {
-    try($_) &quot;PONG&quot; {
+    try($_) &quot;PONG\r\n&quot; {
         println &quot;got PONG&quot;;
     }
     otherwise {

@@ -4,10 +4,10 @@ println "got HELLO";
 
 send "ping\r\n";
 match {
-    try($_) "PONG" {
+    try($_) "PONG\r\n" {
         println "got PONG";
     }
-    try($_) "PING" {
+    try($_) "PING\r\n" {
         println "got PING";
     }
     otherwise {
@@ -15,5 +15,4 @@ match {
         exit failure;
     }
 }
-expect "\r\n";
 println "done";
