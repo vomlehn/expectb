@@ -139,9 +139,9 @@ that sends it, but is computed into a name first. In return, a value is
 always something already computed, and the order things happen in is
 the order of the statements.
 
-This also covers the checksum idea on the FUTURE ENHANCEMENTS list in
-expectb(1). There is no need for markers around a span: the span is
-simply the function's argument.
+This also covers the checksum idea on the POSSIBLE FUTURE ENHANCEMENTS
+list in expectb(1). There is no need for markers around a span: the span
+is simply the function's argument.
 
 ### Where functions come from
 

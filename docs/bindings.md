@@ -175,9 +175,11 @@ let script = login.clone() + work + eb_send(r#""logout\n""#) + login + more;
   are shared with `Arc`. A compiled script is `Send` and `Sync`, and
   runs on several threads at once, each run with its own I/O object;
   commands, I/O objects and functions are `Send`, and commands `Sync`
-  too. A run itself becomes `Send` once the XTCE it may hold is, which
-  waits on tcs-dynxtce. (This was `Rc` at first, as a script was meant
-  to run on one thread; the rule changed in November 2026.)
+  too. A run itself is `Send`, its XTCE included, since tcs-dynxtce
+  (now tcsxtce-parse's run-time codec) became thread-safe; runs of a
+  script that holds XTCE take turns, as its parameters' values carry
+  from run to run. (This was `Rc` at first, as a script was meant to run
+  on one thread; the rule changed in November 2026.)
 
 ### Inside a function
 
@@ -433,11 +435,11 @@ Expectb(functions).run(login + watch + eb_send('"exit\\n"'),
 - **Free-threaded Python,** the build without a GIL (3.13 and later),
   needs nothing different. A script still runs on the thread that built
   it.
-- **A script stays on its thread, for now.** Statements are shared with
-  `Arc`, as in Rust, but a script may hold XTCE, which tcs-dynxtce
-  can't yet share between threads, so `Script` and `Xtce` are marked as
-  not to be sent to other threads, and using one from another thread
-  raises an error. They lose the mark once tcs-dynxtce is thread-safe.
+- **A script may be used from any thread.** Statements are shared with
+  `Arc`, as in Rust, and `Script` and `Xtce` may be made on one thread
+  and used on another; runs of a script that holds XTCE take turns.
+  (They were kept to the thread that made them until tcs-dynxtce became
+  thread-safe, in November 2026.)
 
 ### Python versions
 

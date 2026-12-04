@@ -45,6 +45,34 @@ Two things make it suited to verifying protocols:
   protocol has no error detection or correction of its own to hide the
   errors.
 
+## An example
+
+This script, `examples/echo-sock/echo-sock.expectb` cut short, says hello
+and expects the answer in capitals, then pings and acts on the reply,
+failing on anything it does not expect:
+
+```
+send "hello\r\n";
+expect "HELLO\r\n";
+
+send "ping\r\n";
+match {
+    try($_) "PONG" {
+        println "got PONG";
+    }
+    otherwise {
+        println "unexpected reply";
+        exit failure;
+    }
+}
+```
+
+It is run against the program it talks to, here one on a UDP socket:
+
+```
+expectb echo-sock.expectb socket:inet,dgram,udp 127.0.0.1:7000
+```
+
 ## Documentation
 
 [The documentation index](docs/index.html) links to the manual pages and

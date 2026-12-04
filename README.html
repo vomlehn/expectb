@@ -220,6 +220,26 @@ shows how the software under test copes with a noisy link, where the
 protocol has no error detection or correction of its own to hide the
 errors.</li>
 </ul>
+<h2 id="an-example">An example</h2>
+<p>This script, <code>examples/echo-sock/echo-sock.expectb</code> cut
+short, says hello and expects the answer in capitals, then pings and
+acts on the reply, failing on anything it does not expect:</p>
+<pre><code>send &quot;hello\r\n&quot;;
+expect &quot;HELLO\r\n&quot;;
+
+send &quot;ping\r\n&quot;;
+match {
+    try($_) &quot;PONG&quot; {
+        println &quot;got PONG&quot;;
+    }
+    otherwise {
+        println &quot;unexpected reply&quot;;
+        exit failure;
+    }
+}</code></pre>
+<p>It is run against the program it talks to, here one on a UDP
+socket:</p>
+<pre><code>expectb echo-sock.expectb socket:inet,dgram,udp 127.0.0.1:7000</code></pre>
 <h2 id="documentation">Documentation</h2>
 <p><a href="docs/index.html">The documentation index</a> links to the
 manual pages and holds the implementation notes and design documents,
