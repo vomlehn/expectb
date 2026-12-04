@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Load the public XTCE documents tcs-xtce checks itself against with
+expectb -x, and check that each loads, or is refused with the message
+expected.
+
+tcs-xtce's ``make samples-check`` downloads the documents into
+tests/external/files of the tcs-xtce checkout beside expectb's; without
+them, or without that checkout, this is skipped. Each document listed in
+its tests/external/sources.txt is loaded alone, and each mission in its
+tests/external/missions.txt, split across several documents, with all of
+them together, as several -x do. Each is given a script that does
+nothing, so that only the loading is checked.
+
+What each gave, ``loads`` or ``refused:`` and the start of the message,
+one line each, must equal expected.txt beside this script. ``--update``
+rewrites expected.txt instead.
+
+Usage: test/xtce-samples/load-samples [--update]
+"""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+TOP = HERE.parents[1]
+EXPECTB = TOP / "target" / "debug" / "expectb"
+EXTERNAL = TOP.parent / "tcs-xtce" / "tests" / "external"
+EXPECTED = HERE / "expected.txt"
+# How much of a refusal's message is compared: enough to say why, not so
+# much that a long list of what isn't supported makes it unreadable
+MESSAGE = 160
+# The exit status that says a test was skipped
+SKIPPED = 77
+
+
+def documents() -> list[str]:
+    """The documents listed in tcs-xtce's sources.txt.
+
+    Returns:
+        The name of each, relative to tests/external/files.
+    """
+    names = []
+    for line in (EXTERNAL / "sources.txt").read_text().splitlines():
+        if line.strip() and not line.startswith("#"):
+            names.append(line.split()[0])
+    return names
+
+
+def missions() -> list[tuple[str, list[str]]]:
+    """The missions listed in tcs-xtce's missions.txt.
+
+    Returns:
+        The name of each, and the names of its documents, in order.
+    """
+    found: list[tuple[str, list[str]]] = []
+    for line in (EXTERNAL / "missions.txt").read_text().splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        if not line[0].isspace() and line.rstrip().endswith(":"):
+            found.append((line.strip()[:-1], []))
+        elif found:
+            found[-1][1].append(line.strip())
+    return found
+
+
+def load(names: list[str]) -> str:
+    """Load documents with expectb -x, running a script that does
+    nothing.
+
+    Args:
+        names: The documents, relative to tests/external/files.
+
+    Returns:
+        ``loads``, or ``refused:`` and the start of expectb's message.
+    """
+    args = [str(EXPECTB)]
+    for name in names:
+        args += ["-x", str(EXTERNAL / "files" / name)]
+    args += ["-c", "exit success;", "file", "/dev/null", "/dev/null"]
+    run = subprocess.run(args, capture_output=True, text=True, timeout=60,
+                         check=False)
+    if run.returncode == 0:
+        return "loads"
+    message = " ".join((run.stdout + run.stderr).split())
+    message = message.removeprefix("Final status is an error: ")
+    return "refused: " + message[:MESSAGE]
+
+
+def main() -> int:
+    """Load each document and mission, and compare with expected.txt.
+
+    Returns:
+        0 if they match, or were written with --update; 1 if they don't;
+        77 if the documents haven't been downloaded.
+    """
+    update = sys.argv[1:] == ["--update"]
+    files = EXTERNAL / "files"
+    if not files.is_dir() or not any(files.iterdir()):
+        print(f"skipped: no documents in {files}; run make samples-check "
+              "in tcs-xtce to download them")
+        return SKIPPED
+    lines = []
+    for name in documents():
+        if not (files / name).is_file():
+            lines.append(f"{name}: not downloaded")
+            continue
+        lines.append(f"{name}: {load([name])}")
+    for name, parts in missions():
+        lines.append(f"mission {name} ({len(parts)} documents): "
+                     f"{load(parts)}")
+    got = "\n".join(lines) + "\n"
+    if update:
+        EXPECTED.write_text(got)
+        print(f"wrote {EXPECTED}")
+        return 0
+    want = EXPECTED.read_text()
+    if got == want:
+        loads = sum(line.endswith(": loads") for line in lines)
+        print(f"{loads} of {len(lines)} load, and the rest are refused as "
+              "expected")
+        return 0
+    for old, new in zip(want.splitlines(), got.splitlines()):
+        if old != new:
+            print(f"expected: {old}\n     got: {new}")
+    if len(want.splitlines()) != len(got.splitlines()):
+        print("the number of documents and missions differs")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,63 @@
+yamcs/BogusSAT-1.xml: refused: XTCE: document 1: 326:7: unexpected attribute "rangeAppliesToCalibrated" on <xtce:ValidRange>
+yamcs/BogusSAT-2.xml: refused: XTCE: document 1: 189:7: unexpected element <ParameterProperties>
+yamcs/VariableBinary.xml: loads
+yamcs/a1.xml: loads
+yamcs/a2.xml: loads
+yamcs/arg-locations.xml: loads
+yamcs/array-arg.xml: loads
+yamcs/array-in-array-arg.xml: loads
+yamcs/array-tm.xml: loads
+yamcs/b.xml: loads
+yamcs/booleans.xml: loads
+yamcs/ccsds-green-book.xml: refused: XTCE: document 1: 170:7: missing required attribute "sizeInBits" on <xtce:FixedValueEntry>
+yamcs/container-entry.xml: refused: XTCE: document 1: 4:2: invalid ValidationStatusType "unittest"
+yamcs/embedded-tc.xml: refused: XTCE: unsupported XTCE constructs: /EmbeddedTcTest/list: type /EmbeddedTcTest/ActivityType: member tc takes the rest of the packet
+yamcs/empty-match-criteria.xml: loads
+yamcs/enum-arg.xml: loads
+yamcs/ref-xtce.xml: refused: XTCE: document 1: 475:9: expected <ParameterInstanceRef>, found <ArgumentInstanceRef>
+yamcs/refsolver1.xml: loads
+yamcs/refsolver2.xml: loads
+yamcs/refsolver3.xml: loads
+yamcs/strings-cmd.xml: refused: XTCE: unsupported XTCE constructs: /StringsCmd/command3: meta-command /StringsCmd/command3: unresolved parameter reference '_yamcs_ignore' /StringsCmd/command5:
+yamcs/strings-tm.xml: refused: XTCE: document 1: 93:6: expected <LeadingSize|TerminationChar>
+yamcs/test_float_add_js.xml: refused: XTCE: document 1: 13:6: expected at least 1 <InputParameterInstanceRef|Constant> elements, found 0
+xtcetools/BogusSAT-2.xml: refused: XTCE: document 1: 154:7: unexpected element <ParameterProperties>
+xtcetools/ccsds_sana_registrations_scid.xml: refused: XTCE: document 1: root element is <registry>, expected <SpaceSystem>
+xtcetools/Diagnostic_Log_Packets.xml: loads
+xtcetools/GovSat_2_0_1.xml: refused: XTCE: document 1: 92:4: unexpected attribute "numberOfDimensions" on <xtce:ArrayParameterType>
+xtcetools/BogusSAT-1-Bad.xml: refused: XTCE: document 1: 31:5: expected <EnumerationList>, found <UnitSetBlah>
+xtcetools/BogusSAT-1.xml: refused: XTCE: document 1: 322:7: unexpected attribute "rangeAppliesToCalibrated" on <xtce:ValidRange>
+xtcetools/UnitTest-BadAttr.xml: refused: XTCE: document 1: 79:41: invalid i64 "0.0": invalid digit found in string
+xtcetools/UnitTest-BadForm.xml: refused: XTCE: document 1: 20:3: unexpected element <ParameterTypeSet>
+xtcetools/UnitTest-Convert-DefNS.xml: refused: XTCE: document 1: 35:6: unexpected attribute "timeOfDay" on <Epoch>
+xtcetools/UnitTest-Convert-NS.xml: refused: XTCE: document 1: 35:6: unexpected attribute "timeOfDay" on <xtce:Epoch>
+xtcetools/UnitTests.xml: refused: XTCE: document 1: 89:4: unexpected attribute "signed" on <xtce:FloatParameterType>
+yamcs-examples/pus-dt.xml: loads
+yamcs-examples/pus-landing.xml: refused: XTCE: document 1: 64:4: unexpected attribute "signed" on <FloatParameterType>
+yamcs-examples/pus-xtce-verif.xml: refused: XTCE: unsupported XTCE constructs: /PUS/ccsds: unresolved parameter type reference '/dt/uint11' in /PUS /PUS/pus-tc: unresolved argument type reference '/dt/uin
+yamcs-examples/pus.xml: refused: XTCE: unsupported XTCE constructs: /PUS/ccsds: unresolved parameter type reference '/dt/uint11' in /PUS /PUS/pus-tc: unresolved argument type reference '/dt/uin
+yamcs-examples/pus5.xml: refused: XTCE: unsupported XTCE constructs: /PUS5/pus5-tm: unresolved container reference '/PUS/pus-tm' in /PUS5 /PUS5/pus5-tc: unresolved meta-command reference '/PUS/p
+yamcs-examples/pus11.xml: refused: XTCE: unsupported XTCE constructs: /PUS11/pus11-tm: unresolved container reference '/PUS/pus-tm' in /PUS11 /PUS11/DETAIL_REPORT/DETAIL_REPORT_ELEMENT: unresolve
+yamcs-examples/pus17.xml: refused: XTCE: unsupported XTCE constructs: /PUS17/pus17-tm: unresolved container reference '/PUS/pus-tm' in /PUS17 /PUS17/pus17-tc: unresolved meta-command reference '/
+yamcs-examples/pus19.xml: refused: XTCE: unsupported XTCE constructs: /PUS19/pus19-tm: unresolved container reference '/PUS/pus-tm' in /PUS19 /PUS19/pus19-tc: unresolved meta-command reference '/
+yamcs-examples/pus20.xml: refused: XTCE: unsupported XTCE constructs: /PUS20/TM(20,2)_parameter_value_report: unresolved container reference '/PUS/pus-tm' in /PUS20 /PUS20/pus20-tc: unresolved me
+yamcs-examples/pus22.xml: refused: XTCE: unsupported XTCE constructs: /PUS22/pus22-tm: unresolved container reference '/PUS/pus-tm' in /PUS22 /PUS22/DETAIL_REPORT/DETAIL_REPORT_ELEMENT: unresolve
+yamcs-examples/pus23.xml: refused: XTCE: unsupported XTCE constructs: /PUS23/pus23-tc: unresolved meta-command reference '/PUS/pus-tc' in /PUS23
+yamcs-examples/downstream-direct.xml: loads
+yamcs-examples/downstream-embedded.xml: loads
+yamcs-examples/packet-viewer.xml: refused: XTCE: unsupported XTCE constructs: /myproject/TelemetryPacket: unresolved parameter reference 'CCSDS_Packet_ID/Version' in /myproject and 1 containers or meta-c
+yamcs-xtce/basetype.xml: refused: XTCE: document 1: 119:4: unexpected element <ParameterTypeSet>
+yamcs-xtce/indirect-param.xml: loads
+yamcs-xtce/ipre-no-instance.xml: refused: XTCE: document 1: 26:11: expected <ParameterInstance>
+yamcs-xtce/ranges-test.xml: loads
+yamcs-xtce/to-string.xml: loads
+yamcs-quickstart/xtce.xml: refused: XTCE: unsupported XTCE constructs: /myproject/TelemetryPacket: unresolved parameter reference 'CCSDS_Packet_ID/Version' in /myproject and 1 containers or meta-c
+yamcs-cfs/CFE_EVS.xml: refused: XTCE: unsupported XTCE constructs: /CFE_EVS/CFE_EVS_TlmPkt_t: unresolved container reference 'cfs-ccsds/cfs-tlm-hdr' in /CFE_EVS /CFE_EVS/NoOp: unresolved meta-
+yamcs-cfs/cfs-ccsds.xml: loads
+yamcs-cfs/auto_generated.xml: refused: XTCE: document 1: 3:28: expected at least 1 <StringParameterType|EnumeratedParameterType|IntegerParameterType|BinaryParameterType|FloatParameterType|BooleanPara
+yamcs-cfs/cfs.xml: refused: XTCE: document 1: 3:28: expected at least 1 <StringParameterType|EnumeratedParameterType|IntegerParameterType|BinaryParameterType|FloatParameterType|BooleanPara
+yamcs-cfs/tutorial.xml: refused: XTCE: document 1: 3:28: expected at least 1 <StringParameterType|EnumeratedParameterType|IntegerParameterType|BinaryParameterType|FloatParameterType|BooleanPara
+yamcs-cfs/ocpoc.xml: refused: XTCE: document 1: 3:28: expected at least 1 <StringParameterType|EnumeratedParameterType|IntegerParameterType|BinaryParameterType|FloatParameterType|BooleanPara
+mission pus (9 documents): refused: XTCE: unsupported XTCE constructs: /PUS/pus-tc-ack: container /PUS/pus-tc-ack: pus-time takes the rest of the packet but is not last /PUS/hk25: container /PUS/h
+mission pus-verifiers (2 documents): loads
+mission cfs-evs (2 documents): refused: XTCE: unsupported XTCE constructs: /CFE_EVS/CFE_EVS_TlmPkt_t: unresolved container reference 'cfs-ccsds/cfs-tlm-hdr' in /CFE_EVS /CFE_EVS/NoOp: unresolved meta-

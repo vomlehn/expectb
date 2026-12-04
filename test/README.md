@@ -105,6 +105,24 @@ script with it, and their tests' helpers. It builds on its own too, and
 `cargo test --manifest-path test/ping-common/Cargo.toml` tests how it
 reads the command line.
 
+## xtce-samples
+
+`test/xtce-samples/load-samples` loads the public XTCE documents
+tcs-xtce checks itself against with `expectb -x`, each alone, and each
+mission split across several of them all together, and checks that each
+loads, or is refused with the message in `expected.txt`. tcs-xtce's
+`make samples-check` downloads the documents into its
+`tests/external/files`; without them, or without the tcs-xtce checkout
+beside expectb's, the test is skipped. `load-samples --update` rewrites
+`expected.txt`.
+
+A document that breaks the XTCE schema is refused, as tcs-xtce refuses
+it, and so is one with anything expectb's XTCE doesn't support: a
+reference to what another document defines, unless that document is
+given too, a member that takes the rest of a packet, or what only the
+Yamcs dialect of XTCE allows. tcs-xtce reads Yamcs projects' documents
+in that dialect; expectb doesn't yet.
+
 ## The expect(1) man page examples
 
 Each `.expectb` script in [examples/expect-man](../examples/expect-man)
