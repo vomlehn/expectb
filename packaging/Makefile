@@ -172,9 +172,10 @@ deb-ubuntu:
 		--env MAINTAINER='$(MAINTAINER)' \
 		$(UBUNTU_IMAGE) /src/packaging/deb/build-in-container
 
-# The Python package's wheel, built in maturin's manylinux2014 container,
-# so that it installs on most Linux systems, as PyPI asks of a wheel; one
-# built on the host is tagged for the host's glibc alone. The image's
+# The Python package's wheel and sdist, built in maturin's manylinux2014
+# container, so that the wheel installs on most Linux systems, as PyPI
+# asks of a wheel; one built on the host is tagged for the host's glibc
+# alone. The image's
 # entry point is maturin itself, so the script is run in its place.
 .PHONY: wheel-manylinux
 wheel-manylinux:

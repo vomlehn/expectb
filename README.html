@@ -424,14 +424,16 @@ as on Fedora here; <code>make test</code> also needs rustup, to check
 the Rust is the newest stable. On Fedora, without
 <code>dpkg-shlibdeps</code>, the <code>.deb</code> depends only on
 <code>libc6</code>.</p>
-<p><code>make wheel-manylinux</code> builds the Python package's wheel
-in maturin's manylinux2014 container, <code>ghcr.io/pyo3/maturin</code>
-(set <code>MATURIN_IMAGE</code> for another), into
-<code>target/packages</code>. It installs on any Linux with glibc 2.17
-or later and any Python from 3.10 on, where a wheel built on the host
+<p><code>make wheel-manylinux</code> builds the Python package's wheel,
+and its source distribution for systems no wheel fits, in maturin's
+manylinux2014 container, <code>ghcr.io/pyo3/maturin</code> (set
+<code>MATURIN_IMAGE</code> for another), into
+<code>target/packages</code>. The wheel installs on any Linux with glibc
+2.17 or later and any Python from 3.10 on, where one built on the host
 with <code>maturin build</code> is tagged for the host's glibc alone.
-The package isn't published yet: its "Private :: Do Not Upload"
-classifier makes PyPI refuse it.</p>
+The source distribution carries libexpectb and tcs-xtce's Rust crates,
+so it builds with only Rust installed. The package isn't published yet:
+its "Private :: Do Not Upload" classifier makes PyPI refuse it.</p>
 <h2 id="required-tools">Required tools</h2>
 <p>Keep this list up to date when a build step needs something new.</p>
 <table>

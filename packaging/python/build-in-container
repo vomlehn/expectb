@@ -1,10 +1,12 @@
 #!/bin/sh
-# Build the expectb Python package's wheel inside maturin's manylinux
-# container: "make wheel-manylinux" runs this there, with the repository
-# mounted read-only at /src, the tcs-xtce checkout beside it at
-# /tcs-xtce, and the directory to put the wheel in at /out. The container
-# is manylinux2014's, with glibc 2.17, so the wheel installs on any Linux
-# with that glibc or a later one.
+# Build the expectb Python package's wheel and its source distribution
+# (sdist) inside maturin's manylinux container: "make wheel-manylinux"
+# runs this there, with the repository mounted read-only at /src, the
+# tcs-xtce checkout beside it at /tcs-xtce, and the directory to put them
+# in at /out. The container is manylinux2014's, with glibc 2.17, so the
+# wheel installs on any Linux with that glibc or a later one. The sdist
+# carries libexpectb and tcs-xtce's Rust crates with it, so pip can build
+# it where no wheel fits with nothing but a Rust toolchain.
 
 set -e
 
@@ -17,3 +19,4 @@ tar -C /src --exclude=./target -cf - . | tar -C /build -xf -
 export CARGO_TERM_QUIET=true
 maturin build --quiet --release --compatibility manylinux2014 \
 	--manifest-path /build/libexpectb/python/Cargo.toml --out /out
+maturin sdist --manifest-path /build/libexpectb/python/Cargo.toml --out /out
