@@ -175,8 +175,8 @@ array.
   error: the bytes of a parameter depend on its container, so they come
   from `pack`. A parameter of a binary type is the exception, and can
   be used as bytes.
-- **A parameter's value is as its encoding gives it,** with no
-  calibrator: see [No calibrators](#no-calibrators).
+- **A calibrated parameter's value is its physical value,** and
+  `.raw` names its value as sent: see [Calibrators](#calibrators).
 - **A parameter with no value.** Reading a parameter that nothing has
   set, and that has no initial value in the XTCE, is an error when it
   happens, giving the line and the path.
@@ -271,13 +271,29 @@ send 0x[7e] $frame 0x[7e];
 Parameters can also be set outside a `pack`, with the same assignment
 as a name: `${/SC/Tlm/Temp} = 21.5;`.
 
-### No calibrators
+### Calibrators
 
-A parameter's value is the value its encoding gives. XTCE calibrators,
-which turn raw values into engineering units, aren't needed, as expectb
-works at lower protocol layers, which don't exchange physical values,
-and a calibrated parameter is refused. So there is no `raw` keyword
-either.
+An XTCE calibrator turns the value a parameter is sent as into its
+physical value, as tenths of a second into seconds. They were first
+left out, as expectb works at lower protocol layers; they were brought
+into scope on 2026-12-04.
+
+- **A calibrated parameter is its physical value:** a float, held as an
+  `f64`, or an integer of the type's own size, in the encoding's byte
+  order where it has one and the network's where it hasn't.
+- **`.raw` names its value as sent,** of the encoding's type:
+  `${/SC/Tlm/Delay.raw}`, `$v.Delay.raw`, and `{ Delay.raw = 300; }`
+  among a container's fields. A scalar has no members, so `raw` there
+  can't be a member's name, and no keyword is reserved.
+- **A physical value is sent through its calibrator's inverse,** which
+  tcs-xtce works out for a polynomial of degree 1 and a monotonic
+  spline. For any other calibrator a physical value isn't sent: packing
+  is an error that says to give `.raw`, and a constant of such a type
+  is a parse error.
+- **A name of a calibrated type** holds a physical value; sent alone, it
+  is sent as its built-in type, as any number is, not as encoded.
+- **In a pattern,** a calibrated field's bits are free, as an integer's
+  are.
 
 ## Unpacking: bytes to structure
 
@@ -507,9 +523,6 @@ It differs from this design in these ways:
   [allocation.md](allocation.html#errors-a-run-goes-on-after) describes.
   In a `match`, such a packet doesn't run its `try`: its bytes are
   taken, and `otherwise` runs with them.
-- **Not needed:** calibrators, and so `raw`, as expectb works at lower
-  protocol layers, which don't exchange physical values; a calibrated
-  parameter is refused.
 - **Dropped:** `xtce_digest()`, as there are no two systems sharing an
   XTCE document with an expectb script for it to check.
 

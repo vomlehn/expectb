@@ -232,8 +232,8 @@ see <a href="#numbers-as-bytes">Numbers as bytes</a>. A script that
 doesn't use XTCE still has numbers.</li>
 <li><strong>XTCE types</strong> come from the XTCE document the script
 is run with, and carry what XTCE says: size, encoding, byte order and
-range. Calibrators aren't needed: see <a
-href="xtce.html#no-calibrators">xtce.md</a>.</li>
+range. A calibrated type is its physical value: see <a
+href="xtce.html#calibrators">xtce.md</a>.</li>
 <li><strong>An assignment with a type binds the name anew,</strong> as
 Rust's <code>let x: T</code> shadows an earlier <code>x</code>, but only
 in a block inside the one where the name is bound: binding it twice in
@@ -516,8 +516,9 @@ name, relative to the enclosing <code>space_system</code>, so that
 <code>$x as /SC/T / 2</code> still divides; a relative path with a
 <code>/</code> in it, as <code>as Tlm/TempType</code>, would be read as
 division. Aggregate types aren't values a name can hold, and calibrated
-types are refused. See <a href="xtce.html#implementation">xtce.md</a>
-for containers, <code>${...}</code> and <code>.field</code>.</li>
+types are their physical values. See <a
+href="xtce.html#implementation">xtce.md</a> for containers,
+<code>${...}</code> and <code>.field</code>.</li>
 <li><strong>Arrays are of numbers only,</strong> one dimension; an array
 of arrays is an error for now.</li>
 <li><strong><code>within</code> and <code>max</code> take a constant in
@@ -563,9 +564,11 @@ their room is the room of the value they are cut from. The proposed
 <code>$buf[0..$n; 64]</code> is dropped.</li>
 <li><strong>Assignment operators</strong> are added, each shorthand for
 an assignment.</li>
-<li><strong>Calibrations</strong> aren't needed, as expectb works at
-lower protocol layers, which don't exchange physical values.
-<code>as</code> only converts between types.</li>
+<li><strong>Calibrations</strong> were first left out, as expectb works
+at lower protocol layers; since 2026-12-04 a calibrated value is its
+physical value, and <code>.raw</code> its value as sent (see <a
+href="xtce.html#calibrators">xtce.md</a>). <code>as</code> only converts
+between types.</li>
 <li><strong>Assignment changes the binding in scope,</strong> unless it
 gives a type, which binds the name anew; settled after the first, so
 that a loop can count.</li>

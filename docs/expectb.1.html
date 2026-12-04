@@ -644,7 +644,7 @@ command             ::= name [ &quot;:&quot; decl-type ] &quot;=&quot; source
                       | xtce-name &quot;=&quot; &quot;{&quot; pack-entry* &quot;}&quot; &quot;;&quot;
                       | &quot;space_system&quot; xtce-name block
 unpack-expr         ::= &quot;unpack&quot; xtce-name item+
-pack-entry          ::= word &quot;=&quot; item+ &quot;;&quot;
+pack-entry          ::= word [ ( &quot;.&quot; word )+ ] &quot;=&quot; item+ &quot;;&quot;
                       | word &quot;=&quot; &quot;{&quot; pack-entry* &quot;}&quot; &quot;;&quot;
 block               ::= &quot;{&quot; command* &quot;}&quot;
 extra-clause        ::= try-clause
@@ -1756,8 +1756,8 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       &#x2018;<code class="Li">/</code>&#x2019;, or is a single name, relative
       to the enclosing <code class="Ic">space_system</code>, so that
       <code class="Li">$x as /SC/T / 2</code> divides what it converts. An
-      aggregate type isn't a value a name can hold, and a calibrated type is
-      refused, as for a parameter.</dd>
+      aggregate type isn't a value a name can hold. A calibrated type converts
+      to its physical value, as a calibrated parameter is held.</dd>
   <dt id="$_~3"><a class="permalink" href="#$_~3"><code class="Li">${</code></a><var class="Ar">container</var><code class="Li">}</code></dt>
   <dd>in a pattern matches the bytes of the container: the bits the XTCE fixes,
       such as those of the values its restriction criteria give, exactly, and
@@ -1781,19 +1781,17 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     <p class="Pp">Not every container can be a pattern; one that can't is a
         syntax error saying why. That is so of one:</p>
     <ul class="Bl-bullet Bl-compact">
-      <li>with a calibrated field, whose bits expectb can't work out;</li>
       <li>that needs a custom algorithm's function, which expectb can't
         supply;</li>
       <li>whose size varies with no prefix from which the XTCE can measure the
           rest, as one with an array that has no largest size.</li>
     </ul>
-    <p class="Pp">A container with a calibrated field, or whose size varies, can
-        still be the type of a name given its bytes another way, as
-        <code class="Li">$p: /SC/Tlm/C = $bytes;</code>, which checks that they
-        are one. One that needs a custom algorithm can't be checked at all:
-        giving a name of its type bytes is an error, not
-        <code class="Cm">nomatch</code>, as bytes that can't be checked are
-        neither the container nor not it.</p>
+    <p class="Pp">A container whose size varies can still be the type of a name
+        given its bytes another way, as <code class="Li">$p: /SC/Tlm/C =
+        $bytes;</code>, which checks that they are one. One that needs a custom
+        algorithm can't be checked at all: giving a name of its type bytes is an
+        error, not <code class="Cm">nomatch</code>, as bytes that can't be
+        checked are neither the container nor not it.</p>
     <p class="Pp">Captured, as in <code class="Li">try($p)
         ${</code><var class="Ar">container</var><code class="Li">}</code>, or
         with &#x2018;<code class="Li">^</code>&#x2019; before it, the name has
@@ -1857,10 +1855,30 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     members, in braces, as <code class="Li">${/SC/Tlm/Att} = { x = 1; y = 2;
     };</code> and, among a container's fields, <code class="Li">{ Att = { x = 1;
     y = 2; }; }</code>, which are the same as setting
-    <code class="Li">Att.x</code> and <code class="Li">Att.y</code>. An
-    aggregate isn't otherwise a value, but printed on its own, as in
-    <code class="Li">println ${/SC/Tlm/Att};</code>, it shows its members, as
-    <code class="Li">{ x: 1, y: 2 }</code>.</p>
+    <code class="Li">Att.x</code> and <code class="Li">Att.y</code>, as
+    <code class="Li">{ Att.x = 1; Att.y = 2; }</code> does. An aggregate isn't
+    otherwise a value, but printed on its own, as in <code class="Li">println
+    ${/SC/Tlm/Att};</code>, it shows its members, as <code class="Li">{ x: 1, y:
+    2 }</code>.</p>
+<p class="Pp">A calibrated parameter, one whose XTCE type has a calibrator, is
+    held as its physical value, the one its calibrator makes of what is sent: a
+    float, as an <code class="Cm">f64</code> in the encoding's byte order, or an
+    integer of the type's own size. Its value as sent, before the calibrator, is
+    named by <code class="Li">.raw</code> after it, as
+    <code class="Li">${/SC/Tlm/Delay.raw}</code>,
+    <code class="Li">$v.Delay.raw</code> and, among a container's fields,
+    <code class="Li">{ Delay.raw = 300; }</code>, and is of the encoding's type,
+    as <code class="Cm">u16be</code>. A scalar has no members, so this
+    <code class="Li">raw</code> can't be the name of one. A physical value given
+    is sent as its calibrator's inverse makes it, which tcs-xtce works out for a
+    polynomial of degree 1 and a spline that only rises or only falls; for any
+    other calibrator, giving a physical value is an error when the container is
+    packed, and its value as sent must be given instead. A name of a calibrated
+    type, as <code class="Li">$d: /SC/DelayType = 1.5;</code>, holds a physical
+    value, and a constant whose calibrator has no inverse is a syntax error;
+    sent alone, it is sent as its built-in type, not as it is encoded, which
+    only its container sends. As a pattern, a calibrated field's bits are any
+    value, as an integer's are.</p>
 <p class="Pp">The value a <code class="Ic">try</code> or an
     <code class="Ic">expect</code> matches with a container's pattern alone, as
     in <code class="Li">match { try($r) ${/ICMP/V4/EchoReply} { ... } }</code>,
