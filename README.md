@@ -200,6 +200,14 @@ here; `make test` also needs rustup, to check the Rust is the newest
 stable. On Fedora, without `dpkg-shlibdeps`, the `.deb` depends only on
 `libc6`.
 
+`make wheel-manylinux` builds the Python package's wheel in maturin's
+manylinux2014 container, `ghcr.io/pyo3/maturin` (set `MATURIN_IMAGE` for
+another), into `target/packages`. It installs on any Linux with glibc
+2.17 or later and any Python from 3.10 on, where a wheel built on the
+host with `maturin build` is tagged for the host's glibc alone. The
+package isn't published yet: its "Private :: Do Not Upload" classifier
+makes PyPI refuse it.
+
 ## Required tools
 
 Keep this list up to date when a build step needs something new.
@@ -219,7 +227,7 @@ Keep this list up to date when a build step needs something new.
 | rpmbuild | `make rpm` | Fedora: `dnf install rpm-build`; Ubuntu: `apt install rpm` |
 | tcs-xtce, checked out beside expectb as `../tcs-xtce` | building at all: the `expectb` command reads XTCE, for `-x`, with its run-time codec, as do `test/ping` and `test/ping-xtce`, none of which is yet in the version on crates.io; it is used from the checkout until tcs-xtce has all expectb needs and is published. `make rpm-fedora` and `make deb-ubuntu` mount it in their containers | `git clone https://github.com/vomlehn/tcs-xtce ../tcs-xtce`, then `make generate` there |
 | socat | `test/expect-man/rlogin`, which runs a shell on a pseudo-terminal for the script to log in to | Debian/Ubuntu: `apt install socat`; Fedora: `dnf install socat` |
-| podman (or Docker) | `make rpm-fedora` and `make deb-ubuntu`, which fetch the Fedora and Ubuntu images the first time | Ubuntu: `apt install podman`; Fedora: `dnf install podman`; or <https://podman.io> |
+| podman (or Docker) | `make rpm-fedora`, `make deb-ubuntu` and `make wheel-manylinux`, which fetch the Fedora, Ubuntu and maturin images the first time | Ubuntu: `apt install podman`; Fedora: `dnf install podman`; or <https://podman.io> |
 
 LALRPOP, which generates the parser, is a Cargo build dependency and is
 fetched by `cargo`.

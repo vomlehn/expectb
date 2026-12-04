@@ -150,6 +150,7 @@ CONTAINER ?= podman
 TCS_XTCE ?= $(abspath $(TOP)/../tcs-xtce)
 FEDORA_IMAGE ?= registry.fedoraproject.org/fedora:latest
 UBUNTU_IMAGE ?= docker.io/library/ubuntu:latest
+MATURIN_IMAGE ?= ghcr.io/pyo3/maturin:latest
 
 .PHONY: rpm-fedora
 rpm-fedora:
@@ -170,6 +171,20 @@ deb-ubuntu:
 		--volume $(abspath $(OUT)):/out \
 		--env MAINTAINER='$(MAINTAINER)' \
 		$(UBUNTU_IMAGE) /src/packaging/deb/build-in-container
+
+# The Python package's wheel, built in maturin's manylinux2014 container,
+# so that it installs on most Linux systems, as PyPI asks of a wheel; one
+# built on the host is tagged for the host's glibc alone. The image's
+# entry point is maturin itself, so the script is run in its place.
+.PHONY: wheel-manylinux
+wheel-manylinux:
+	mkdir -p $(OUT)
+	$(CONTAINER) run --rm \
+		--volume $(abspath $(TOP)):/src:ro \
+		--volume $(TCS_XTCE):/tcs-xtce:ro \
+		--volume $(abspath $(OUT)):/out \
+		--entrypoint /bin/sh \
+		$(MATURIN_IMAGE) /src/packaging/python/build-in-container
 
 .PHONY: clean
 clean:

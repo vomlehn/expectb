@@ -70,12 +70,13 @@ html: .submodule-inited
 
 # Installation packages in target/packages: a .deb for Ubuntu, an .rpm
 # for Fedora, or both; rpm-fedora and deb-ubuntu build them in Fedora
-# and Ubuntu containers
-.PHONY: packages deb rpm rpm-fedora deb-ubuntu
+# and Ubuntu containers; wheel-manylinux builds the Python package's
+# wheel in a manylinux container
+.PHONY: packages deb rpm rpm-fedora deb-ubuntu wheel-manylinux
 packages: .submodule-inited
 	$(MAKE) -C packaging all
 
-deb rpm rpm-fedora deb-ubuntu: .submodule-inited
+deb rpm rpm-fedora deb-ubuntu wheel-manylinux: .submodule-inited
 	$(MAKE) -C packaging $@
 
 .PHONY: doc-expectb-cmd

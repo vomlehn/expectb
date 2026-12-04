@@ -424,6 +424,14 @@ as on Fedora here; <code>make test</code> also needs rustup, to check
 the Rust is the newest stable. On Fedora, without
 <code>dpkg-shlibdeps</code>, the <code>.deb</code> depends only on
 <code>libc6</code>.</p>
+<p><code>make wheel-manylinux</code> builds the Python package's wheel
+in maturin's manylinux2014 container, <code>ghcr.io/pyo3/maturin</code>
+(set <code>MATURIN_IMAGE</code> for another), into
+<code>target/packages</code>. It installs on any Linux with glibc 2.17
+or later and any Python from 3.10 on, where a wheel built on the host
+with <code>maturin build</code> is tagged for the host's glibc alone.
+The package isn't published yet: its "Private :: Do Not Upload"
+classifier makes PyPI refuse it.</p>
 <h2 id="required-tools">Required tools</h2>
 <p>Keep this list up to date when a build step needs something new.</p>
 <table>
@@ -535,8 +543,9 @@ pseudo-terminal for the script to log in to</td>
 </tr>
 <tr>
 <td>podman (or Docker)</td>
-<td><code>make rpm-fedora</code> and <code>make deb-ubuntu</code>, which
-fetch the Fedora and Ubuntu images the first time</td>
+<td><code>make rpm-fedora</code>, <code>make deb-ubuntu</code> and
+<code>make wheel-manylinux</code>, which fetch the Fedora, Ubuntu and
+maturin images the first time</td>
 <td>Ubuntu: <code>apt install podman</code>; Fedora:
 <code>dnf install podman</code>; or <a
 href="https://podman.io">https://podman.io</a></td>
