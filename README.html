@@ -583,11 +583,13 @@ expectb scripts, XTCE included (not yet published). Needs:
 system; not supplied.</li>
 <li><code>tcsxtce-parse</code>: a tcs-xtce checkout beside expectb's,
 <code>../tcs-xtce</code>; not supplied.</li>
-<li><code>crc-catalog</code>, <code>dns-lookup</code>,
-<code>lalrpop-util</code>, <code>libc</code>, <code>nix</code>,
-<code>num-traits</code>, <code>termios</code> and
-<code>thiserror</code>, and <code>lalrpop</code> to build: crates.io;
-Cargo fetches them.</li>
+<li><code>tcscrc</code>, the TCS software's CRCs, whose catalogue gives
+the CRC presets: <a href="https://github.com/vomlehn/tcscrc">tcscrc</a>,
+from crates.io; Cargo fetches it.</li>
+<li><code>dns-lookup</code>, <code>lalrpop-util</code>,
+<code>libc</code>, <code>nix</code>, <code>num-traits</code>,
+<code>termios</code> and <code>thiserror</code>, and
+<code>lalrpop</code> to build: crates.io; Cargo fetches them.</li>
 </ul></li>
 <li><code>expectb</code>, the <code>expectb</code> command, the only
 package with an executable (not yet published). Needs:

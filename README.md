@@ -257,9 +257,12 @@ used from its checkout.
       supplied.
     - `tcsxtce-parse`: a tcs-xtce checkout beside expectb's,
       `../tcs-xtce`; not supplied.
-    - `crc-catalog`, `dns-lookup`, `lalrpop-util`, `libc`, `nix`,
-      `num-traits`, `termios` and `thiserror`, and `lalrpop` to build:
-      crates.io; Cargo fetches them.
+    - `tcscrc`, the TCS software's CRCs, whose catalogue gives the CRC
+      presets: [tcscrc](https://github.com/vomlehn/tcscrc), from
+      crates.io; Cargo fetches it.
+    - `dns-lookup`, `lalrpop-util`, `libc`, `nix`, `num-traits`,
+      `termios` and `thiserror`, and `lalrpop` to build: crates.io; Cargo
+      fetches them.
   - `expectb`, the `expectb` command, the only package with an executable
     (not yet published). Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
