@@ -217,8 +217,8 @@ used from its checkout.
     XTCE included (not yet published). Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
-    - `tcs-xtce`, `tcs-dynxtce` and `tcs-xtce-model`: a tcs-xtce checkout
-      beside expectb's, `../tcs-xtce`; not supplied.
+    - `tcsxtce-parse`: a tcs-xtce checkout beside expectb's,
+      `../tcs-xtce`; not supplied.
     - `crc-catalog`, `dns-lookup`, `lalrpop-util`, `libc`, `nix`,
       `num-traits`, `termios` and `thiserror`, and `lalrpop` to build:
       crates.io; Cargo fetches them.
@@ -227,8 +227,8 @@ used from its checkout.
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
     - `libexpectb`, the same version: this checkout; Cargo builds it.
-    - `tcs-xtce`, `tcs-dynxtce` and `tcs-xtce-model`, for libexpectb: a
-      tcs-xtce checkout beside expectb's, `../tcs-xtce`; not supplied.
+    - `tcsxtce-parse`, for libexpectb: a tcs-xtce checkout beside
+      expectb's, `../tcs-xtce`; not supplied.
     - `clap`, `dns-lookup`, `libc`, `nix` and `thiserror`: crates.io; Cargo
       fetches them.
 - **rpm:**
