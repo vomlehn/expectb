@@ -227,6 +227,8 @@ used from its checkout.
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
     - `libexpectb`, the same version: this checkout; Cargo builds it.
+    - `tcs-xtce`, `tcs-dynxtce` and `tcs-xtce-model`, for libexpectb: a
+      tcs-xtce checkout beside expectb's, `../tcs-xtce`; not supplied.
     - `clap`, `dns-lookup`, `libc`, `nix` and `thiserror`: crates.io; Cargo
       fetches them.
 - **rpm:**
@@ -259,6 +261,10 @@ used from its checkout.
     - to build from source, a Rust toolchain: [rustup](https://rustup.rs)
       or the system; not supplied.
     - to build from source, maturin: PyPI; pip fetches it.
+    - to build from source, `libexpectb`, the same version: this checkout;
+      Cargo builds it.
+    - to build from source, `pyo3` and `nix`: crates.io; Cargo fetches
+      them.
     - to build from source, a tcs-xtce checkout beside expectb's,
       `../tcs-xtce`; not supplied.
 
