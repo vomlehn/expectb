@@ -111,19 +111,6 @@ and test/ping-xtce's, which are skipped without tcs-xtce beside expectb,
 and the examples', whose http tests need the Internet. `make test
 TESTS=name` runs only the expectb tests named, showing their output.
 
-## What is delivered
-
-- **The Rust crates:** `libexpectb`, the library that parses a script
-  and runs it, XTCE included, and `expectb`, the command built on it.
-  The `expectb` crate is the only package with an executable.
-- **`.deb`s and `.rpm`s of the C and C++ library,** one library for both
-  languages, with no executable: a runtime package, `libexpectb0.1` or
-  `libexpectb`, a development package, `libexpectb-dev` or
-  `libexpectb-devel`, and, on Fedora, a package of the static library,
-  `libexpectb-static`.
-- **The `expectb` Python package,** for PyPI: Python's interface to the
-  same library, with no executable.
-
 ## Installation packages
 
 `make deb` builds `.deb`s for Ubuntu (and Debian), `make rpm` `.rpm`s
@@ -219,3 +206,78 @@ option.
 Unless you explicitly state otherwise, any contribution intentionally submitted
 for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
 dual licensed as above, without any additional terms or conditions.
+
+## Deliverables
+
+None is published yet: the crates are `publish = false`, as expectb is
+used from its checkout.
+
+- **crates.io:**
+  - `libexpectb`, the Rust library that parses and runs expectb scripts,
+    XTCE included (not yet published). Needs:
+    - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
+      supplied.
+    - `tcsxtce-parse`: a tcs-xtce checkout beside expectb's,
+      `../tcs-xtce`; not supplied.
+    - `crc-catalog`, `dns-lookup`, `lalrpop-util`, `libc`, `nix`,
+      `num-traits`, `termios` and `thiserror`, and `lalrpop` to build:
+      crates.io; Cargo fetches them.
+  - `expectb`, the `expectb` command, the only package with an executable
+    (not yet published). Needs:
+    - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
+      supplied.
+    - `libexpectb`, the same version: this checkout; Cargo builds it.
+    - `tcsxtce-parse`, for libexpectb: a tcs-xtce checkout beside
+      expectb's, `../tcs-xtce`; not supplied.
+    - `clap`, `dns-lookup`, `libc`, `nix` and `thiserror`: crates.io; Cargo
+      fetches them.
+- **rpm:**
+  - `libexpectb`, the C and C++ library's shared library,
+    `libexpectb.so.0.1` (not yet published). Needs:
+    - the C library: the distribution; installed with it.
+    - `setup`, for `/etc/protocols`: the distribution; installed with it.
+  - `libexpectb-devel`, for building with it: the header `expectb.h`, the
+    link `libexpectb.so`, `expectb.pc` and libexpectb(3) (not yet
+    published). Needs:
+    - `libexpectb`, the same version: built with it; installed with it.
+  - `libexpectb-static`, the static library, `libexpectb.a` (not yet
+    published). Needs:
+    - `libexpectb-devel`, the same version: built with it; installed with
+      it.
+- **deb:**
+  - `libexpectb0.1`, the C and C++ library's shared library,
+    `libexpectb.so.0.1` (not yet published). Needs:
+    - the C library, `libc6`: the distribution; installed with it.
+    - `netbase`, for `/etc/protocols`: the distribution; installed with
+      it.
+  - `libexpectb-dev`, for building with it: the header `expectb.h`, the
+    link `libexpectb.so`, the static library `libexpectb.a`, `expectb.pc`
+    and libexpectb(3) (not yet published). Needs:
+    - `libexpectb0.1`, the same version: built with it; installed with it.
+- **PyPI:**
+  - `expectb`, Python's interface to libexpectb, the `expectb` package,
+    with no executable (not yet published). Needs:
+    - Python 3.10 or later: the system; not supplied.
+    - to build from source, a Rust toolchain: [rustup](https://rustup.rs)
+      or the system; not supplied.
+    - to build from source, maturin: PyPI; pip fetches it.
+    - to build from source, `libexpectb`, the same version: this checkout;
+      Cargo builds it.
+    - to build from source, `pyo3` and `nix`: crates.io; Cargo fetches
+      them.
+    - to build from source, a tcs-xtce checkout beside expectb's,
+      `../tcs-xtce`; not supplied.
+
+## See also
+
+- [The documentation index](docs/index.html): the manual pages, design
+  documents and implementation notes.
+- [expectb(1)](docs/expectb.1.html), the command, and
+  [libexpectb(3)](docs/libexpectb.3.html), the library.
+- The package pages, as crates.io and PyPI would show them:
+  [expectb](docs/packages/expectb.html) and
+  [libexpectb](docs/packages/libexpectb.html) (crates) and
+  [expectb](docs/packages/expectb-python.html) (PyPI).
+- [The tests](test/README.html): what each test runs, and how.
+- [tcs-xtce](https://vomlehn.github.io/tcs-xtce/): the XTCE library whose
+  run-time codec expectb uses to read XTCE.

@@ -295,21 +295,6 @@ bindings', test/ping's and test/ping-xtce's, which are skipped without
 tcs-xtce beside expectb, and the examples', whose http tests need the
 Internet. <code>make test TESTS=name</code> runs only the expectb tests
 named, showing their output.</p>
-<h2 id="what-is-delivered">What is delivered</h2>
-<ul>
-<li><strong>The Rust crates:</strong> <code>libexpectb</code>, the
-library that parses a script and runs it, XTCE included, and
-<code>expectb</code>, the command built on it. The <code>expectb</code>
-crate is the only package with an executable.</li>
-<li><strong><code>.deb</code>s and <code>.rpm</code>s of the C and C++
-library,</strong> one library for both languages, with no executable: a
-runtime package, <code>libexpectb0.1</code> or <code>libexpectb</code>,
-a development package, <code>libexpectb-dev</code> or
-<code>libexpectb-devel</code>, and, on Fedora, a package of the static
-library, <code>libexpectb-static</code>.</li>
-<li><strong>The <code>expectb</code> Python package,</strong> for PyPI:
-Python's interface to the same library, with no executable.</li>
-</ul>
 <h2 id="installation-packages">Installation packages</h2>
 <p><code>make deb</code> builds <code>.deb</code>s for Ubuntu (and
 Debian), <code>make rpm</code> <code>.rpm</code>s for Fedora, and
@@ -554,5 +539,114 @@ at your option.</p>
 submitted for inclusion in the work by you, as defined in the Apache-2.0
 license, shall be dual licensed as above, without any additional terms
 or conditions.</p>
+<h2 id="deliverables">Deliverables</h2>
+<p>None is published yet: the crates are <code>publish = false</code>,
+as expectb is used from its checkout.</p>
+<ul>
+<li><strong>crates.io:</strong>
+<ul>
+<li><code>libexpectb</code>, the Rust library that parses and runs
+expectb scripts, XTCE included (not yet published). Needs:
+<ul>
+<li>a Rust toolchain: <a href="https://rustup.rs">rustup</a> or the
+system; not supplied.</li>
+<li><code>tcsxtce-parse</code>: a tcs-xtce checkout beside expectb's,
+<code>../tcs-xtce</code>; not supplied.</li>
+<li><code>crc-catalog</code>, <code>dns-lookup</code>,
+<code>lalrpop-util</code>, <code>libc</code>, <code>nix</code>,
+<code>num-traits</code>, <code>termios</code> and
+<code>thiserror</code>, and <code>lalrpop</code> to build: crates.io;
+Cargo fetches them.</li>
+</ul></li>
+<li><code>expectb</code>, the <code>expectb</code> command, the only
+package with an executable (not yet published). Needs:
+<ul>
+<li>a Rust toolchain: <a href="https://rustup.rs">rustup</a> or the
+system; not supplied.</li>
+<li><code>libexpectb</code>, the same version: this checkout; Cargo
+builds it.</li>
+<li><code>tcsxtce-parse</code>, for libexpectb: a tcs-xtce checkout
+beside expectb's, <code>../tcs-xtce</code>; not supplied.</li>
+<li><code>clap</code>, <code>dns-lookup</code>, <code>libc</code>,
+<code>nix</code> and <code>thiserror</code>: crates.io; Cargo fetches
+them.</li>
+</ul></li>
+</ul></li>
+<li><strong>rpm:</strong>
+<ul>
+<li><code>libexpectb</code>, the C and C++ library's shared library,
+<code>libexpectb.so.0.1</code> (not yet published). Needs:
+<ul>
+<li>the C library: the distribution; installed with it.</li>
+<li><code>setup</code>, for <code>/etc/protocols</code>: the
+distribution; installed with it.</li>
+</ul></li>
+<li><code>libexpectb-devel</code>, for building with it: the header
+<code>expectb.h</code>, the link <code>libexpectb.so</code>,
+<code>expectb.pc</code> and libexpectb(3) (not yet published). Needs:
+<ul>
+<li><code>libexpectb</code>, the same version: built with it; installed
+with it.</li>
+</ul></li>
+<li><code>libexpectb-static</code>, the static library,
+<code>libexpectb.a</code> (not yet published). Needs:
+<ul>
+<li><code>libexpectb-devel</code>, the same version: built with it;
+installed with it.</li>
+</ul></li>
+</ul></li>
+<li><strong>deb:</strong>
+<ul>
+<li><code>libexpectb0.1</code>, the C and C++ library's shared library,
+<code>libexpectb.so.0.1</code> (not yet published). Needs:
+<ul>
+<li>the C library, <code>libc6</code>: the distribution; installed with
+it.</li>
+<li><code>netbase</code>, for <code>/etc/protocols</code>: the
+distribution; installed with it.</li>
+</ul></li>
+<li><code>libexpectb-dev</code>, for building with it: the header
+<code>expectb.h</code>, the link <code>libexpectb.so</code>, the static
+library <code>libexpectb.a</code>, <code>expectb.pc</code> and
+libexpectb(3) (not yet published). Needs:
+<ul>
+<li><code>libexpectb0.1</code>, the same version: built with it;
+installed with it.</li>
+</ul></li>
+</ul></li>
+<li><strong>PyPI:</strong>
+<ul>
+<li><code>expectb</code>, Python's interface to libexpectb, the
+<code>expectb</code> package, with no executable (not yet published).
+Needs:
+<ul>
+<li>Python 3.10 or later: the system; not supplied.</li>
+<li>to build from source, a Rust toolchain: <a
+href="https://rustup.rs">rustup</a> or the system; not supplied.</li>
+<li>to build from source, maturin: PyPI; pip fetches it.</li>
+<li>to build from source, <code>libexpectb</code>, the same version:
+this checkout; Cargo builds it.</li>
+<li>to build from source, <code>pyo3</code> and <code>nix</code>:
+crates.io; Cargo fetches them.</li>
+<li>to build from source, a tcs-xtce checkout beside expectb's,
+<code>../tcs-xtce</code>; not supplied.</li>
+</ul></li>
+</ul></li>
+</ul>
+<h2 id="see-also">See also</h2>
+<ul>
+<li><a href="docs/index.html">The documentation index</a>: the manual
+pages, design documents and implementation notes.</li>
+<li><a href="docs/expectb.1.html">expectb(1)</a>, the command, and <a
+href="docs/libexpectb.3.html">libexpectb(3)</a>, the library.</li>
+<li>The package pages, as crates.io and PyPI would show them: <a
+href="docs/packages/expectb.html">expectb</a> and <a
+href="docs/packages/libexpectb.html">libexpectb</a> (crates) and <a
+href="docs/packages/expectb-python.html">expectb</a> (PyPI).</li>
+<li><a href="test/README.html">The tests</a>: what each test runs, and
+how.</li>
+<li><a href="https://vomlehn.github.io/tcs-xtce/">tcs-xtce</a>: the XTCE
+library whose run-time codec expectb uses to read XTCE.</li>
+</ul>
 </body>
 </html>

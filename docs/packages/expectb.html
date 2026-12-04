@@ -227,6 +227,40 @@ href="https://github.com/vomlehn/expectb">expectb</a>, which holds it
 and libexpectb as submodules, with the design documents, examples and
 packaging: <code>cargo build -p expectb</code> there builds
 <code>target/debug/expectb</code>.</p>
+<h2 id="license">License</h2>
+<p>Licensed under either of the Apache License, Version 2.0 (<a
+href="https://github.com/vomlehn/expectb-cmd/blob/main/LICENSE-APACHE">LICENSE-APACHE</a>
+or <a
+href="http://www.apache.org/licenses/LICENSE-2.0">http://www.apache.org/licenses/LICENSE-2.0</a>)
+or the MIT license (<a
+href="https://github.com/vomlehn/expectb-cmd/blob/main/LICENSE-MIT">LICENSE-MIT</a>
+or <a
+href="http://opensource.org/licenses/MIT">http://opensource.org/licenses/MIT</a>),
+at your option.</p>
+<p>Unless you explicitly state otherwise, any contribution intentionally
+submitted for inclusion in the work by you, as defined in the Apache-2.0
+license, shall be dual licensed as above, without any additional terms
+or conditions.</p>
+<h2 id="deliverables">Deliverables</h2>
+<ul>
+<li><strong>crates.io:</strong>
+<ul>
+<li><code>expectb</code>, the <code>expectb</code> command (not yet
+published: the crate is <code>publish = false</code>). Needs:
+<ul>
+<li>a Rust toolchain: <a href="https://rustup.rs">rustup</a> or the
+system; not supplied.</li>
+<li><code>libexpectb</code>, the same version: the submodule beside this
+one in an <a href="https://github.com/vomlehn/expectb">expectb</a>
+checkout; Cargo builds it.</li>
+<li>for libexpectb, a tcs-xtce checkout beside expectb's,
+<code>../tcs-xtce</code>; not supplied.</li>
+<li><code>clap</code>, <code>dns-lookup</code>, <code>libc</code>,
+<code>nix</code> and <code>thiserror</code>: crates.io; Cargo fetches
+them.</li>
+</ul></li>
+</ul></li>
+</ul>
 <h2 id="see-also">See also</h2>
 <ul>
 <li><a href="https://crates.io/crates/libexpectb">libexpectb</a>: the
@@ -242,19 +276,5 @@ software that relays commands and telemetry between an operations center
 and a vehicle's devices; expectb is one of the TCS projects around
 it.</li>
 </ul>
-<h2 id="license">License</h2>
-<p>Licensed under either of the Apache License, Version 2.0 (<a
-href="https://github.com/vomlehn/expectb-cmd/blob/main/LICENSE-APACHE">LICENSE-APACHE</a>
-or <a
-href="http://www.apache.org/licenses/LICENSE-2.0">http://www.apache.org/licenses/LICENSE-2.0</a>)
-or the MIT license (<a
-href="https://github.com/vomlehn/expectb-cmd/blob/main/LICENSE-MIT">LICENSE-MIT</a>
-or <a
-href="http://opensource.org/licenses/MIT">http://opensource.org/licenses/MIT</a>),
-at your option.</p>
-<p>Unless you explicitly state otherwise, any contribution intentionally
-submitted for inclusion in the work by you, as defined in the Apache-2.0
-license, shall be dual licensed as above, without any additional terms
-or conditions.</p>
 </body>
 </html>

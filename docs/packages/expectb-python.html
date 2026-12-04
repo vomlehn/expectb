@@ -289,6 +289,34 @@ runs.</li>
 </ul>
 <p>A <code>Script</code> and an <code>Xtce</code> may be used from any
 thread; runs of a script that holds XTCE take turns.</p>
+<h2 id="license">License</h2>
+<p>Licensed under either of the Apache License, Version 2.0 (<a
+href="http://www.apache.org/licenses/LICENSE-2.0">http://www.apache.org/licenses/LICENSE-2.0</a>)
+or the MIT license (<a
+href="http://opensource.org/licenses/MIT">http://opensource.org/licenses/MIT</a>),
+at your option.</p>
+<h2 id="deliverables">Deliverables</h2>
+<ul>
+<li><strong>PyPI:</strong>
+<ul>
+<li><code>expectb</code>, Python's interface to libexpectb: the
+<code>expectb</code> package, with the extension module
+<code>expectb.expectb_native</code>, and no executable (not yet
+published). Needs:
+<ul>
+<li>Python 3.10 or later: the system; not supplied.</li>
+<li>to build from source, a Rust toolchain: <a
+href="https://rustup.rs">rustup</a> or the system; not supplied.</li>
+<li>to build from source, maturin 1: PyPI; pip fetches it.</li>
+<li>to build from source, <code>libexpectb</code>: the checkout this
+package is in; Cargo builds it.</li>
+<li>to build from source, a tcs-xtce checkout beside expectb's,
+<code>../tcs-xtce</code>; not supplied.</li>
+<li>to build from source, <code>pyo3</code> and <code>nix</code>:
+crates.io; Cargo fetches them.</li>
+</ul></li>
+</ul></li>
+</ul>
 <h2 id="see-also">See also</h2>
 <ul>
 <li><a href="https://crates.io/crates/libexpectb">libexpectb</a>: the
@@ -303,11 +331,5 @@ software that relays commands and telemetry between an operations center
 and a vehicle's devices; expectb is one of the TCS projects around
 it.</li>
 </ul>
-<h2 id="license">License</h2>
-<p>Licensed under either of the Apache License, Version 2.0 (<a
-href="http://www.apache.org/licenses/LICENSE-2.0">http://www.apache.org/licenses/LICENSE-2.0</a>)
-or the MIT license (<a
-href="http://opensource.org/licenses/MIT">http://opensource.org/licenses/MIT</a>),
-at your option.</p>
 </body>
 </html>

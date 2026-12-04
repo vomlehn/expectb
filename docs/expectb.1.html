@@ -95,6 +95,29 @@
     under <code class="Cm">input_ber</code>: a datagram that would hold an
     error, judged by its whole length, is dropped, and the bits of a stream are
     flipped.</p>
+<p class="Pp">This script, cut short from the echo example, says hello and
+    expects the answer in capitals, then pings and acts on the reply, failing on
+    anything it does not expect:</p>
+<div class="Bd Pp Bd-indent Li">
+<pre>send &quot;hello\r\n&quot;;
+expect &quot;HELLO\r\n&quot;;
+
+send &quot;ping\r\n&quot;;
+match {
+    try($_) &quot;PONG&quot; {
+        println &quot;got PONG&quot;;
+    }
+    otherwise {
+        println &quot;unexpected reply&quot;;
+        exit failure;
+    }
+}</pre>
+</div>
+<p class="Pp">It is run against the program it talks to, here one on a UDP
+    socket:</p>
+<div class="Bd Pp Bd-indent Li">
+<pre>expectb echo-sock.expectb socket:inet,dgram,udp 127.0.0.1:7000</pre>
+</div>
 <p class="Pp">As with <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>, the
     script is the <code class="Fl">-c</code> commands, in the order given,
     followed by the contents of <var class="Ar">cmdfile</var>.
@@ -2116,8 +2139,8 @@ expect ( &quot;OK&quot; | &quot;ok&quot; ) &quot; &quot; 0x[30-39]{3} .*? 0x[0d 
 <p class="Pp"><span class="An">David VomLehn</span></p>
 </section>
 <section class="Sh">
-<h1 class="Sh" id="FUTURE_ENHANCEMENTS"><a class="permalink" href="#FUTURE_ENHANCEMENTS">FUTURE
-  ENHANCEMENTS</a></h1>
+<h1 class="Sh" id="POSSIBLE_FUTURE_ENHANCEMENTS"><a class="permalink" href="#POSSIBLE_FUTURE_ENHANCEMENTS">POSSIBLE
+  FUTURE ENHANCEMENTS</a></h1>
 <ul class="Bl-bullet">
   <li>Add variables that can be set to either SendExpr or ExpectExpr. This will
       be:
