@@ -643,8 +643,11 @@ command             ::= name [ &quot;:&quot; decl-type ] &quot;=&quot; source
                       | xtce-name &quot;=&quot; &quot;{&quot; pack-entry* &quot;}&quot; &quot;;&quot;
                       | &quot;space_system&quot; xtce-name block
 unpack-expr         ::= &quot;unpack&quot; xtce-name item+
-pack-entry          ::= word &quot;=&quot; item+ &quot;;&quot;
-                      | word &quot;=&quot; &quot;{&quot; pack-entry* &quot;}&quot; &quot;;&quot;
+pack-entry          ::= pack-path &quot;=&quot; item+ &quot;;&quot;
+                      | pack-path &quot;=&quot; &quot;{&quot; pack-entry* &quot;}&quot; &quot;;&quot;
+pack-path           ::= word pack-step*
+pack-step           ::= &quot;.&quot; word
+                      | &quot;[&quot; number &quot;]&quot;
 block               ::= &quot;{&quot; command* &quot;}&quot;
 extra-clause        ::= try-clause
                       | ( &quot;timeout&quot; | &quot;eof&quot; | &quot;overrun&quot; ) [ bound-name ] block
@@ -915,19 +918,49 @@ comment             ::= &quot;#&quot; to end of line</pre>
     <var class="Ar">commands</var> <span class="No">}</span>]</dt>
   <dd>The short form of a <code class="Ic">match</code> for a simple choice:
       wait for input that <var class="Ar">pattern</var> matches, and execute its
-      commands. Each <code class="Ic">else if expect</code> is another
+      commands. Each <code class="Ic">else if expect</code> that follows it
+      directly, or follows another that does, is another
       <code class="Ic">try</code> of the same match, so its pattern is tried
       against the same input, and the first pattern in the order written that
       matches wins. The <code class="Ic">else</code> commands run on anything
       but a match: no match, a timeout, the end of the input or an overrun, as a
       <code class="Ic">match</code>'s <code class="Ic">otherwise</code> does
-      when it has no clause for them; without an <code class="Ic">else</code>,
-      the script goes on whatever came. The <code class="Ic">else</code> may
-      instead be an <code class="Ic">if</code> that tests a condition, and an
-      <code class="Ic">if</code> that tests a condition may have an
-      <code class="Ic">else if expect</code>. The <var class="Ar">options</var>
-      are those of <code class="Ic">expect</code>, given once, after the first
-      <code class="Ic">expect</code>. For example:
+      when it has no clause for them. Without an <code class="Ic">else</code>,
+      the script carries on after a timeout, the end of the input or an overrun,
+      as after no match, without an error, as
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> carries on after an
+      <code class="Ic">expect</code> whose patterns didn't match; a bare
+      <code class="Ic">expect</code> would fail instead. To fail, give an
+      <code class="Ic">else</code> that exits, as in the example below.
+    <p class="Pp">The <code class="Ic">else</code> may instead be an
+        <code class="Ic">if</code> that tests a condition, run when nothing
+        matched, and that <code class="Ic">if</code> may have an
+        <code class="Ic">else if expect</code> of its own. Such an
+        <code class="Ic">else if expect</code>, after a condition, isn't a try
+        of the first match: it is a new <code class="Ic">if expect</code>, which
+        waits for new input, as what the first match read is gone. So in</p>
+    <div class="Bd Pp Bd-indent Li">
+    <pre>if expect &quot;PONG&quot; { ... }
+else if $retry { ... }
+else if expect &quot;PING&quot; { ... }</pre>
+    </div>
+    <p class="Pp">a PING that the first match read isn't matched by the second;
+        only another PING that comes after it is.</p>
+    <p class="Pp">The <var class="Ar">options</var> are those of
+        <code class="Ic">expect</code>, given once, after the first
+        <code class="Ic">expect</code> of a match, and apply to all its tries;
+        an <code class="Ic">if expect</code> after a condition, being a match of
+        its own, takes its own. The clauses of
+        <code class="Ic">expect_before</code> and
+        <code class="Ic">expect_after</code> apply to it as to any match, and
+        <code class="Ic">expect continue</code> may be used in its commands and
+        those of its <code class="Ic">else</code>, which are a match's tries and
+        <code class="Ic">otherwise</code>. Unlike a
+        <code class="Ic">match</code>, an <code class="Ic">if expect</code>
+        binds no name for what it matched, as a
+        <code class="Ic">try</code>(<var class="Ar">$name</var>) does, and can't
+        be assigned; use a <code class="Ic">match</code> for either. For
+        example:</p>
     <div class="Bd Pp Bd-indent Li">
     <pre>send &quot;ping\r\n&quot;;
 if expect &quot;PONG&quot; {
@@ -941,8 +974,9 @@ if expect &quot;PONG&quot; {
   </dd>
   <dt><code class="Ic">expect continue</code>;</dt>
   <dd>In the commands of a <code class="Ic">try</code> or
-      <code class="Ic">otherwise</code>, or of a clause of
-      <code class="Ic">expect_before</code> or
+      <code class="Ic">otherwise</code>, including those of an
+      <code class="Ic">if expect</code> and its <code class="Ic">else</code>, or
+      of a clause of <code class="Ic">expect_before</code> or
       <code class="Ic">expect_after</code>, match again: the
       <code class="Ic">expect</code> or <code class="Ic">match</code> those
       commands belong to starts over on the input that is left, as
@@ -1309,7 +1343,12 @@ println &quot;back in the script&quot;;</pre>
       <code class="Cm">overrun</code> equals only the word for its kind; numbers
       compare as numbers. Pieces joined are compared in parentheses, as
       <code class="Li">if ($a &quot;llo&quot;) == &quot;hello&quot; { ...
-      }</code>.</dd>
+      }</code>. An <code class="Ic">else</code> may be an <code class="Ic">if
+      expect</code>, which waits for input, as <code class="Li">else if expect
+      &quot;PONG&quot; { ... }</code>; like any <code class="Ic">if
+      expect</code> without an <code class="Ic">else</code> of its own, it
+      carries on after a timeout or the end of the input, without an error,
+      rather than failing as a bare <code class="Ic">expect</code> does.</dd>
   <dt id="call"><a class="permalink" href="#call"><code class="Ic">call</code></a>
     <var class="Ar">function</var>(<var class="Ar">arg</var>,
     <var class="Ar">...</var>);</dt>
@@ -1338,8 +1377,11 @@ println &quot;back in the script&quot;;</pre>
       <a class="permalink" href="#crc16_ibm_3740"><code class="Fn" id="crc16_ibm_3740">crc16_ibm_3740</code></a>(<var class="Fa">value</var>,
       <var class="Fa">be</var>), whose second argument,
       <code class="Cm">be</code> or <code class="Cm">le</code>, is the result's
-      byte order. A program using libexpectb can add functions of its own. An
-      unknown function, or the wrong arguments, is a syntax error.</dd>
+      byte order. A program using libexpectb can add functions of its own, each
+      giving bytes, or <code class="Cm">true</code> or
+      <code class="Cm">false</code>, which a condition can test, as
+      <code class="Li">if call ready() { ... }</code>. An unknown function, or
+      the wrong arguments, is a syntax error.</dd>
   <dt id="crc"><a class="permalink" href="#crc"><code class="Ic">crc</code></a>
     <var class="Ar">name</var> <span class="No">{</span>
     <var class="Ar">parameter value</var>; <span class="No">... }</span></dt>
@@ -1648,10 +1690,22 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
   </tr>
 </table>
 <p class="Pp">Both sides of an operator have the same type, and
-    <code class="Ic">as</code> converts as Rust's does: integers wrap, and
-    floats become integers rounded toward zero and saturated. Overflow, dividing
-    an integer by zero and an index out of range are errors when they happen,
-    ending the script as a failed <code class="Ic">expect</code> does.
+    <code class="Ic">as</code> converts to a built-in type as Rust's does:
+    integers wrap, and floats become integers rounded toward zero and saturated.
+    <code class="Ic">as</code> to an XTCE parameter type doesn't: a number
+    outside the range of the type it is held as is an error, as described below.
+    Overflow, dividing an integer by zero and an index out of range are errors
+    when they happen, ending the script as a failed
+    <code class="Ic">expect</code> does. An overflow on assignment is found when
+    the script is parsed, and is a syntax error, wherever what is assigned is a
+    constant: a number, or numbers and operators, that doesn't fit the type of
+    the name or XTCE parameter it is given, as <code class="Li">$x: u8 = 200 +
+    100;</code>, or whose arithmetic overflows, as in <code class="Li">$x = (255
+    as u8) + 1</code>. A number given no type is held as an
+    <code class="Cm">i64</code>. Not every overflow can be found then: one
+    worked out from what isn't known until the script runs, as
+    <code class="Li">$x = $x + 1;</code>, is still an error only when it
+    happens, and the message of one found when the script is parsed says so.
     Comparisons can't follow one another, as in <code class="Li">a &lt; b &lt;
     c</code>. <code class="Li">&amp;&amp;</code> and <code class="Li">||</code>
     work out their right side only when the left side doesn't decide.
@@ -1733,9 +1787,12 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       as in <code class="Li">$request: /ICMP/V4/EchoRequest = { SequenceNumber =
       1; ... };</code>: the container packed from the fields the block gives, by
       the names the container gives them, and the current values of the others,
-      the XTCE filling in what it fixes. An <code class="Ic">expect</code> with
-      no pattern, as in <code class="Li">$reply: /ICMP/V4/EchoReply = expect
-      within 1;</code>, expects the container, as
+      the XTCE filling in what it fixes. A packet length field, as a CCSDS
+      packet's, is an ordinary field, which the script sets: standard XTCE can't
+      mark a field as the packet's length, so it isn't worked out. An
+      <code class="Ic">expect</code> with no pattern, as in
+      <code class="Li">$reply: /ICMP/V4/EchoReply = expect within 1;</code>,
+      expects the container, as
       <code class="Li">${</code><var class="Ar">container</var><code class="Li">}</code>
       in its pattern would. Any other value given a name of a container's type
       is checked to be the container, or one that restricts it, and is
@@ -1770,24 +1827,31 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       given. The value is sent, and joined, as the type encodes it.
       <code class="Li">$x as</code> <var class="Ar">type</var>, as in
       <code class="Li">$t = $c as /SC/Tlm/TempType;</code>, converts to the type
-      a parameter type is held as, checking the result in the same way; after
-      <code class="Ic">as</code>, a path starts with
+      a parameter type is held as, checking the result in the same way. A number
+      outside the range of the type it is held as is an error, not wrapped or
+      saturated as a conversion to a built-in type would be: for a type held as
+      <code class="Cm">u16be</code>, 65538 doesn't become 2, nor -1 65535. A
+      float is rounded toward zero first, so 65535.9 becomes 65535. A constant
+      outside that range is a syntax error, and another an error when it is
+      converted. After <code class="Ic">as</code>, a path starts with
       &#x2018;<code class="Li">/</code>&#x2019;, or is a single name, relative
       to the enclosing <code class="Ic">space_system</code>, so that
       <code class="Li">$x as /SC/T / 2</code> divides what it converts. An
-      aggregate type isn't a value a name can hold, and a calibrated type is
-      refused, as for a parameter.</dd>
+      aggregate type isn't a value a name can hold. A calibrated type converts
+      to its physical value, as a calibrated parameter is held.</dd>
   <dt id="$_~3"><a class="permalink" href="#$_~3"><code class="Li">${</code></a><var class="Ar">container</var><code class="Li">}</code></dt>
   <dd>in a pattern matches the bytes of the container: the bits the XTCE fixes,
-      such as those of the values its restriction criteria give, exactly, and
-      the others as any byte, those of a CRC or checksum, which depend on the
-      others, among them. A container whose size varies, as one with a packet
-      length field, or a string whose length another field holds, is matched by
-      its prefix, the bytes before the first whose size or place depends on a
-      value, such as a CCSDS primary header; the XTCE then says how long the
-      packet is, and the rest of it is read, by the command's deadline, so a
-      packet split across reads is matched whole. Such a container must be the
-      whole pattern, as <code class="Li">^
+      such as those of the values its restriction criteria give, or the argument
+      assignments each copy of a container a command repeats inherits, exactly,
+      and the others as any byte, those of a CRC or checksum, which depend on
+      the others, among them. A container whose size varies, as one with data
+      whose size a packet length field gives, an entry included only under a
+      condition, or a string whose length another field holds, is matched by its
+      prefix, the bytes before the first whose size or place depends on a value,
+      such as a CCSDS primary header; the XTCE then says how long the packet is,
+      and the rest of it is read, by the command's deadline, so a packet split
+      across reads is matched whole. Such a container must be the whole pattern,
+      as <code class="Li">^
       ${</code><var class="Ar">container</var><code class="Li">}</code>, and
       have fixed bytes at its start to be found by. A packet longer than the
       command keeps, from its <code class="Cm">max</code> or the most the XTCE
@@ -1796,29 +1860,50 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       <code class="Cm">timeout</code>, with what came. On an I/O object that
       reads messages, such as a datagram socket, a message is one packet, and
       one whose measured length isn't its own isn't the container, and is taken
-      whole. Captured, as in <code class="Li">try($p)
-      ${</code><var class="Ar">container</var><code class="Li">}</code>, or with
-      &#x2018;<code class="Li">^</code>&#x2019; before it, the name has the
-      container's type. Bytes that match the pattern but don't decode, as when a
-      CRC is wrong, aren't the container: in a <code class="Ic">match</code>,
-      the <code class="Ic">try</code> doesn't run, the bytes are taken, and
-      <code class="Ic">otherwise</code> runs with them, as
-      <code class="Cm">nomatch</code>; an assigned <code class="Ic">match</code>
-      or <code class="Ic">expect</code> of the container is
-      <code class="Cm">nomatch</code> with them, and a bare
-      <code class="Ic">expect</code> of it fails, as for any pattern that
-      doesn't match. Like any pattern, it searches what came, unless it starts
-      with &#x2018;<code class="Li">^</code>&#x2019;: when packets come one
-      after another on a stream, write <code class="Li">^
-      ${</code><var class="Ar">container</var><code class="Li">}</code>, so that
-      each is matched where the last ended; otherwise a
-      <code class="Ic">match</code> whose first <code class="Ic">try</code>
-      matches a later packet takes it, and the packets before it are lost, as
-      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> loses what comes before
-      the pattern that matches. A <code class="Ic">match</code> with more than
-      one <code class="Ic">try</code> of a container, any of them without
-      &#x2018;<code class="Li">^</code>&#x2019;, is warned of when the script is
-      parsed.</dd>
+      whole.
+    <p class="Pp">Not every container can be a pattern; one that can't is a
+        syntax error saying why. That is so of one:</p>
+    <ul class="Bl-bullet Bl-compact">
+      <li>that needs a custom algorithm's function, which expectb can't
+        supply;</li>
+      <li>whose size varies with no prefix from which the XTCE can measure the
+          rest, as one with an array that has no largest size;</li>
+      <li>with an integer field wider than 127 bits;</li>
+      <li>that packing with trial values for its fields doesn't work for, as one
+          with a value worked out from others in a way only its own definitions
+          follow, such as a check digit, or one that carries another container
+          whole.</li>
+    </ul>
+    <p class="Pp">A container whose size varies can still be the type of a name
+        given its bytes another way, as <code class="Li">$p: /SC/Tlm/C =
+        $bytes;</code>, which checks that they are one. One that needs a custom
+        algorithm can't be checked at all: giving a name of its type bytes is an
+        error, not <code class="Cm">nomatch</code>, as bytes that can't be
+        checked are neither the container nor not it.</p>
+    <p class="Pp">Captured, as in <code class="Li">try($p)
+        ${</code><var class="Ar">container</var><code class="Li">}</code>, or
+        with &#x2018;<code class="Li">^</code>&#x2019; before it, the name has
+        the container's type. Bytes that match the pattern but don't decode, as
+        when a CRC is wrong, aren't the container: in a
+        <code class="Ic">match</code>, the <code class="Ic">try</code> doesn't
+        run, the bytes are taken, and <code class="Ic">otherwise</code> runs
+        with them, as <code class="Cm">nomatch</code>; an assigned
+        <code class="Ic">match</code> or <code class="Ic">expect</code> of the
+        container is <code class="Cm">nomatch</code> with them, and a bare
+        <code class="Ic">expect</code> of it fails, as for any pattern that
+        doesn't match. Like any pattern, it searches what came, unless it starts
+        with &#x2018;<code class="Li">^</code>&#x2019;: when packets come one
+        after another on a stream, write <code class="Li">^
+        ${</code><var class="Ar">container</var><code class="Li">}</code>, so
+        that each is matched where the last ended; otherwise a
+        <code class="Ic">match</code> whose first <code class="Ic">try</code>
+        matches a later packet takes it, and the packets before it are lost, as
+        <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> loses what comes before
+        the pattern that matches. A <code class="Ic">match</code> with more than
+        one <code class="Ic">try</code> of a container, any of them without
+        &#x2018;<code class="Li">^</code>&#x2019;, is warned of when the script
+        is parsed.</p>
+  </dd>
   <dt id="unpack"><a class="permalink" href="#unpack"><code class="Ic">unpack</code></a>
     <code class="Li">${</code><var class="Ar">container</var><code class="Li">}</code>
     <var class="Ar">value</var>;</dt>
@@ -1854,14 +1939,57 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     <code class="Li">$a = ${/SC/Tlm/Arr};</code> reads every element,
     <code class="Li">${/SC/Tlm/Arr} = [3, 4, 5];</code> sets every element from
     an array of as many, and a field of a container may be given one, as in
-    <code class="Li">{ Arr = $a; }</code>. An aggregate is set whole by its
-    members, in braces, as <code class="Li">${/SC/Tlm/Att} = { x = 1; y = 2;
-    };</code> and, among a container's fields, <code class="Li">{ Att = { x = 1;
-    y = 2; }; }</code>, which are the same as setting
-    <code class="Li">Att.x</code> and <code class="Li">Att.y</code>. An
-    aggregate isn't otherwise a value, but printed on its own, as in
-    <code class="Li">println ${/SC/Tlm/Att};</code>, it shows its members, as
-    <code class="Li">{ x: 1, y: 2 }</code>.</p>
+    <code class="Li">{ Arr = $a; }</code>.</p>
+<p class="Pp">In a container laid out by its data, an array's count may vary: an
+    entry repeated as many times as another field says, or a subset of an array
+    that another field ends. Its elements are numbered from 0 as they are sent,
+    whatever indices the XTCE gives them, so that
+    <code class="Li">$v.Slots[0]</code> is the first sent. Read whole, such an
+    array is as long as the packet makes it; an element past that is
+    <code class="Cm">none</code>. It may be given fewer elements than it may
+    hold, as <code class="Li">{ Points = [10, 20]; }</code>, which leaves the
+    rest with no value; a count that another field gives must agree, and one the
+    XTCE works out from the array's length, as an index that ends a subset, is
+    worked out. An aggregate is set whole by its members, in braces, as
+    <code class="Li">${/SC/Tlm/Att} = { x = 1; y = 2; };</code> and, among a
+    container's fields, <code class="Li">{ Att = { x = 1; y = 2; }; }</code>,
+    which are the same as setting <code class="Li">Att.x</code> and
+    <code class="Li">Att.y</code>, as <code class="Li">{ Att.x = 1; Att.y = 2;
+    }</code> does. An aggregate isn't otherwise a value, but printed on its own,
+    as in <code class="Li">println ${/SC/Tlm/Att};</code>, it shows its members,
+    as <code class="Li">{ x: 1, y: 2 }</code>. An array of aggregates, as the
+    copies of a container an entry repeats, is used the same way: its elements
+    by their members, as <code class="Li">${/SC/Atts[1].x}</code>, an element
+    set whole as <code class="Li">${/SC/Atts[1]} = { x = 3; y = 4; };</code>,
+    and, printed, a list of its elements, as <code class="Li">[{ x: 1, y: 2 }, {
+    x: 3, y: 4 }]</code>, as long as the packet made it. Among a container's
+    fields, a copy is given by its place, whole or by member, as
+    <code class="Li">{ Pair[0] = { PairA = 1; PairB = 2; }; Pair[1].PairA = 4;
+    ... }</code>; copies are given from the first, each with every member, and
+    the count of them is worked out, or, if given, must agree.</p>
+<p class="Pp">A calibrated parameter, one whose XTCE type has a calibrator, is
+    held as its physical value, the one its calibrator makes of what is sent: a
+    float, as an <code class="Cm">f64</code> in the encoding's byte order, or an
+    integer of the type's own size. Its value as sent, before the calibrator, is
+    named by <code class="Li">.raw</code> after it, as
+    <code class="Li">${/SC/Tlm/Delay.raw}</code>,
+    <code class="Li">$v.Delay.raw</code> and, among a container's fields,
+    <code class="Li">{ Delay.raw = 300; }</code>, and is of the encoding's type,
+    as <code class="Cm">u16be</code>. A scalar has no members, so this
+    <code class="Li">raw</code> can't be the name of one. A physical value given
+    is sent as its calibrator's inverse makes it, which tcs-xtce works out for a
+    polynomial of degree 1 and a spline that only rises or only falls; for any
+    other calibrator, giving a physical value is an error when the container is
+    packed, and its value as sent must be given instead. A name of a calibrated
+    type, as <code class="Li">$d: /SC/DelayType = 1.5;</code>, holds a physical
+    value, and a constant whose calibrator has no inverse is a syntax error.
+    Sent, such a name, or a calibrated field, as <code class="Li">send
+    $c.Delay;</code>, is sent as it is encoded, through its calibrator's
+    inverse, as its container would send it, alone or joined to other bytes;
+    with no inverse, sending it is an error. A value made calibrated by
+    <code class="Ic">as</code> alone, as <code class="Li">1.5 as
+    /SC/DelayType</code>, is a number, and is sent as its built-in type. As a
+    pattern, a calibrated field's bits are any value, as an integer's are.</p>
 <p class="Pp">The value a <code class="Ic">try</code> or an
     <code class="Ic">expect</code> matches with a container's pattern alone, as
     in <code class="Li">match { try($r) ${/ICMP/V4/EchoReply} { ... } }</code>,
@@ -2053,6 +2181,16 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a>. When nothing matches, what
     came is consumed; for patterns that are all anchored, the byte on which
     every one failed is left.</p>
+<p class="Pp">On an I/O object that reads messages, such as a datagram socket, a
+    datagram is one packet, and a command ends with it: once the command has
+    matched, or nothing has, the rest of the datagram is dropped, and the next
+    command starts at the next datagram. So one pattern checks a whole datagram,
+    rather than one command each part of it; a pattern that ends in
+    &#x2018;<code class="Li">$</code>&#x2019; checks that nothing follows its
+    match in the datagram, as &#x2018;<code class="Li">$</code>&#x2019; matches
+    at the end of what has come. A command that <code class="Ic">peek</code>s
+    leaves the datagram whole. This holds for a command that is cut short too:
+    by then the whole datagram has been read.</p>
 <p class="Pp">A command decides by the end of the read in which its first match
     appeared, so unmatched input never builds up: the input buffer only holds
     the rest of the latest read. What a command keeps of what came, for a
@@ -2173,62 +2311,6 @@ expect ( &quot;OK&quot; | &quot;ok&quot; ) &quot; &quot; 0x[30-39]{3} .*? 0x[0d 
 <section class="Sh">
 <h1 class="Sh" id="AUTHORS"><a class="permalink" href="#AUTHORS">AUTHORS</a></h1>
 <p class="Pp"><span class="An">David VomLehn</span></p>
-</section>
-<section class="Sh">
-<h1 class="Sh" id="POSSIBLE_FUTURE_ENHANCEMENTS"><a class="permalink" href="#POSSIBLE_FUTURE_ENHANCEMENTS">POSSIBLE
-  FUTURE ENHANCEMENTS</a></h1>
-<ul class="Bl-bullet">
-  <li>Add variables that can be set to either SendExpr or ExpectExpr. This will
-      be:
-    <br/>
-    set send &lt;var&gt; = &lt;SendExpr&gt;
-    <br/>
-    set expect &lt;var&gt; = &lt;ExpectExpr&gt;</li>
-  <li>Enhanced &lt;SendExpr&gt;:
-    <br/>
-    &lt;SendExpr&gt; := &lt;SendStr&gt; | &lt;variable&gt; | checksum
-      &lt;checksum-type&gt; [&lt;marker-variable&gt;..&lt;marker-variable&gt;] |
-      ^&lt;marker-variable&gt;
-    <br/>
-    &lt;SendStr&gt; is like 0x[00 11 22]/&quot;text data&quot;
-    <br/>
-    Checksum is used in the location where a checksum is to be inserted. The
-      checksum type indicates both algorithm and the number of bytes. When
-      computing a checksum that includes a checksum field, the value of that
-      field is treated as zero.
-    <br/>
-    &lt;Variable&gt; is used to insert the value of a Send variable.
-    <br/>
-    ^&lt;Marker-variable&gt; sets the given &lt;marker-variable&gt; to the byte
-      position for using in span pieces.
-    <br/>
-    &lt;Marker-variable&gt;s may not have the same name as any current
-    variables</li>
-  <li>Enhanced &lt;ExpectExpr&gt;
-    <br/>
-    &lt;ExpectExpr&gt; := &lt;ExpectStr&gt; | checksum &lt;checksum-type&gt;
-      [&lt;marker-variable&gt;..&lt;marker-variable&gt;] |
-      ^&lt;marker-variable&gt;
-    <br/>
-    &lt;ExpectStr&gt; is like 0x[33:44 55 66:77]/&quot;text stuff&quot;
-    <br/>
-    Checksum computes the checksum from the first &lt;marker-variable&gt; to the
-      second &lt;marker-variable&gt;. If the checksum bytes include the checksum
-      field, the actual bytes received are used in the computation.
-    <br/>
-    ^&lt;Marker-variable&gt; sets the given variable to the current byte
-      position/offset checksum &lt;type&gt;
-      [&lt;marker-variable&gt;..&lt;marker-variable&gt;] interpolates the
-      checksum of the given type computed between the two
-      &lt;byte-positions&gt;s.</li>
-  <li>Captures in patterns
-    <br/>
-    A group such as &lt;marker-variable&gt;(..) saves what it matched, to be
-      printed or sent later. Its longest possible match must be known when the
-      script is parsed, as with x{2,3}, so that its storage can be allocated
-      before the script runs. This is acceptable because protocols have to
-      specify maximum sizes anyway.</li>
-</ul>
 </section>
 </div>
 <table class="foot">
