@@ -254,11 +254,15 @@ with these differences and gaps:
   later, is checked to be one of the XTCE type, through the `Xtce`
   trait's `check_value()`, which tcsxtce-parse's `encode` does without
   allocating: a constant when the script is parsed, and another when it
-  is given. After `as`, a path starts with `/`, which the lexer reads as
-  one token, or is a single name, relative to the enclosing
-  `space_system`, so that `$x as /SC/T / 2` still divides; a relative
-  path with a `/` in it, as `as Tlm/TempType`, would be read as
-  division. Aggregate types aren't values a name can hold, and
+  is given. `as` to an XTCE type checks a number against the range of
+  the type it is held as before converting it, so one outside it, as
+  65538 for a type held as `u16be`, is an error rather than wrapped as
+  `as` to a built-in type would wrap it, which could give a value of the
+  XTCE type by chance. After `as`, a path starts with `/`, which the
+  lexer reads as one token, or is a single name, relative to the
+  enclosing `space_system`, so that `$x as /SC/T / 2` still divides; a
+  relative path with a `/` in it, as `as Tlm/TempType`, would be read
+  as division. Aggregate types aren't values a name can hold, and
   calibrated types are refused. See [xtce.md](xtce.html#implementation)
   for containers, `${...}` and `.field`.
 - **Arrays are of numbers only,** one dimension; an array of arrays is

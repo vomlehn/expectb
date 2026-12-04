@@ -1612,13 +1612,16 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
   </tr>
 </table>
 <p class="Pp">Both sides of an operator have the same type, and
-    <code class="Ic">as</code> converts as Rust's does: integers wrap, and
-    floats become integers rounded toward zero and saturated. Overflow, dividing
-    an integer by zero and an index out of range are errors when they happen,
-    ending the script as a failed <code class="Ic">expect</code> does.
-    Comparisons can't follow one another, as in <code class="Li">a &lt; b &lt;
-    c</code>. <code class="Li">&amp;&amp;</code> and <code class="Li">||</code>
-    work out their right side only when the left side doesn't decide.
+    <code class="Ic">as</code> converts to a built-in type as Rust's does:
+    integers wrap, and floats become integers rounded toward zero and saturated.
+    <code class="Ic">as</code> to an XTCE parameter type doesn't: a number
+    outside the range of the type it is held as is an error, as described below.
+    Overflow, dividing an integer by zero and an index out of range are errors
+    when they happen, ending the script as a failed
+    <code class="Ic">expect</code> does. Comparisons can't follow one another,
+    as in <code class="Li">a &lt; b &lt; c</code>.
+    <code class="Li">&amp;&amp;</code> and <code class="Li">||</code> work out
+    their right side only when the left side doesn't decide.
     <code class="Li">==</code> compares bytes byte by byte, and a kind with its
     word, as <code class="Li">$r == timeout</code>; values of different sorts
     aren't equal.</p>
@@ -1734,8 +1737,13 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       given. The value is sent, and joined, as the type encodes it.
       <code class="Li">$x as</code> <var class="Ar">type</var>, as in
       <code class="Li">$t = $c as /SC/Tlm/TempType;</code>, converts to the type
-      a parameter type is held as, checking the result in the same way; after
-      <code class="Ic">as</code>, a path starts with
+      a parameter type is held as, checking the result in the same way. A number
+      outside the range of the type it is held as is an error, not wrapped or
+      saturated as a conversion to a built-in type would be: for a type held as
+      <code class="Cm">u16be</code>, 65538 doesn't become 2, nor -1 65535. A
+      float is rounded toward zero first, so 65535.9 becomes 65535. A constant
+      outside that range is a syntax error, and another an error when it is
+      converted. After <code class="Ic">as</code>, a path starts with
       &#x2018;<code class="Li">/</code>&#x2019;, or is a single name, relative
       to the enclosing <code class="Ic">space_system</code>, so that
       <code class="Li">$x as /SC/T / 2</code> divides what it converts. An

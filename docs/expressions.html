@@ -503,15 +503,19 @@ number type with its byte order, bytes, or an array of numbers, and
 every value given it, then or later, is checked to be one of the XTCE
 type, through the <code>Xtce</code> trait's <code>check_value()</code>,
 which tcsxtce-parse's <code>encode</code> does without allocating: a
-constant when the script is parsed, and another when it is given. After
-<code>as</code>, a path starts with <code>/</code>, which the lexer
-reads as one token, or is a single name, relative to the enclosing
-<code>space_system</code>, so that <code>$x as /SC/T / 2</code> still
-divides; a relative path with a <code>/</code> in it, as
-<code>as Tlm/TempType</code>, would be read as division. Aggregate types
-aren't values a name can hold, and calibrated types are refused. See <a
-href="xtce.html#implementation">xtce.md</a> for containers,
-<code>${...}</code> and <code>.field</code>.</li>
+constant when the script is parsed, and another when it is given.
+<code>as</code> to an XTCE type checks a number against the range of the
+type it is held as before converting it, so one outside it, as 65538 for
+a type held as <code>u16be</code>, is an error rather than wrapped as
+<code>as</code> to a built-in type would wrap it, which could give a
+value of the XTCE type by chance. After <code>as</code>, a path starts
+with <code>/</code>, which the lexer reads as one token, or is a single
+name, relative to the enclosing <code>space_system</code>, so that
+<code>$x as /SC/T / 2</code> still divides; a relative path with a
+<code>/</code> in it, as <code>as Tlm/TempType</code>, would be read as
+division. Aggregate types aren't values a name can hold, and calibrated
+types are refused. See <a href="xtce.html#implementation">xtce.md</a>
+for containers, <code>${...}</code> and <code>.field</code>.</li>
 <li><strong>Arrays are of numbers only,</strong> one dimension; an array
 of arrays is an error for now.</li>
 <li><strong><code>within</code> and <code>max</code> take a constant in
