@@ -726,7 +726,7 @@ refused, so a codec that starts allocating on its success path is still
 caught. libexpectb's XTCE codec wraps each decode in it.</li>
 <li><strong><code>-v</code> reports it apart:</strong> "... while it
 ran, and 3 bytes in 1 allocation handling errors; ...".</li>
-<li><strong>tcs-dynxtce allocates nothing either:</strong> a failed
+<li><strong>tcsxtce-parse allocates nothing either:</strong> a failed
 decode's error holds the field's number, not a copy of its name, and
 <code>codec_error()</code> in libexpectb's XTCE codec looks the name up
 in the mission, borrowed, when it makes the <code>XtceError</code>, so

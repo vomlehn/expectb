@@ -284,13 +284,13 @@ are checked against the request's, or the same in <code>/ICMP/V6</code>.
 Each request's Data is different, so a payload that comes back changed
 is caught:</p>
 <pre><code>cargo run --manifest-path test/ping-xtce/Cargo.toml -- [-c count] v4|v6 host</code></pre>
-<p>It reads <code>examples/ping/icmp.xtce</code> with tcs-xtce's
-run-time codec, tcs-dynxtce, and gives it to libexpectb as an
-<code>Xtce</code>, which the scripts' names are looked up in and their
-packets packed and unpacked with.
+<p>It reads <code>examples/ping/icmp.xtce</code> with tcsxtce-parse's
+run-time codec, and gives it to libexpectb as an <code>Xtce</code>,
+which the scripts' names are looked up in and their packets packed and
+unpacked with.
 <code>cargo test --manifest-path test/ping-xtce/Cargo.toml</code> tests
 it as test/ping's tests test that. Like test/ping, it builds on its own,
-with tcs-xtce checked out beside expectb, as tcs-dynxtce isn't on
+with tcs-xtce checked out beside expectb, as tcsxtce-parse isn't on
 crates.io yet.</p>
 <h2 id="ping-common">ping-common</h2>
 <p><code>test/ping-common</code> is the code <code>test/ping</code> and

@@ -119,7 +119,7 @@ datagram, and needs no reading after its prefix:
 ## Memory
 
 - **The most a container can hold** comes from the XTCE, with
-  tcs-dynxtce's `max_bytes(node)`, when the script is parsed. It sizes
+  tcsxtce-parse's `max_bytes(node)`, when the script is parsed. It sizes
   the capture and the room a packet is read into, as a pattern's
   longest match does now.
 - **A container with no most,** such as one whose size field may be
@@ -127,7 +127,7 @@ datagram, and needs no reading after its prefix:
   and is refused under `--mem-alloc=parsing-only`, unless the command
   gives `max`: see the second [question settled in review](#settled-in-review).
 - **Measuring allocates nothing,** in libexpectb and, as asked, in
-  tcs-dynxtce.
+  tcsxtce-parse.
 
 ## What changes
 
@@ -136,8 +136,8 @@ datagram, and needs no reading after its prefix:
 | `libexpectb/src/xtce.rs` | `measure` and `Measure` on the `Xtce` trait, with a default for fixed sizes |
 | `libexpectb/src/nfa.rs`, `matcher.rs` | the `Measure(horn)` instruction, and the matcher recording a horn whose prefix matched |
 | `libexpectb/src/cmd.rs` | `Expect` and `Match` reading a measured packet after its prefix, checking it, and the `try` not running when it doesn't decode |
-| `libexpectb/src/xtce/codec.rs` | `pattern()` giving a varying container's prefix, and `measure` with tcs-dynxtce |
-| tcs-dynxtce | `Mission::measure(node, bytes)`, allocating nothing (a request) |
+| `libexpectb/src/xtce/codec.rs` | `pattern()` giving a varying container's prefix, and `measure` with tcsxtce-parse |
+| tcsxtce-parse | `Mission::measure(node, bytes)`, allocating nothing (a request) |
 | `expectb-cmd/docs/expectb.1`, `docs/xtce.md` | containers that vary, the rule for a packet that doesn't decode |
 | tests | a CCSDS-like packet with a length field back to back on a stream, split across reads, on datagrams, too long, cut short by a timeout, and with a wrong CRC in a `match` |
 

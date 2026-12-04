@@ -246,11 +246,11 @@ work.</p>
 <p>It suits protocol verification: a script can use an XTCE document,
 which specifies each piece of a protocol bit for bit, to build, match
 and read messages by name, checked against the document when the script
-is parsed, read with tcs-xtce's run-time codec, tcs-dynxtce. It also
-injects bit errors, dropping datagrams and flipping stream bits at a bit
-error rate set for input and output. The memory a script needs is worked
-out when it is parsed and allocated before it runs, so a run allocates
-nothing, which it checks.</p>
+is parsed, read with tcsxtce-parse's run-time codec. It also injects bit
+errors, dropping datagrams and flipping stream bits at a bit error rate
+set for input and output. The memory a script needs is worked out when
+it is parsed and allocated before it runs, so a run allocates nothing,
+which it checks.</p>
 <blockquote>
 <p><strong>Warning:</strong> libexpectb is an alpha release. It is not
 fully tested, it is not feature complete, and it is subject to rapid
@@ -307,7 +307,7 @@ and from Python, as the <code>expectb</code> package.</p>
 built on this library, with the manual page for the script
 language.</li>
 <li><a href="https://crates.io/crates/tcs-xtce">tcs-xtce</a>: the XTCE
-compiler, whose run-time codec, tcs-dynxtce, and model, tcs-xtce-model,
+parser, whose library, tcsxtce-parse, has the run-time codec and model
 this library reads XTCE with.</li>
 <li><a href="https://pypi.org/project/expectb/">expectb on PyPI</a>:
 this library from Python.</li>

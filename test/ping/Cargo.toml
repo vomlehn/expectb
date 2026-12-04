@@ -13,13 +13,14 @@ path = "src/main.rs"
 [dependencies]
 expectb-ping-common = { path = "../ping-common" }
 libexpectb = { path = "../../libexpectb" }
-tcs-xtce = "0.8"
+tcsxtce-parse = "0.8"
 
-# This builds on its own, not in expectb's workspace: tcs-xtce's callbacks,
-# which it reads XTCE with, are still being developed, so tcs-xtce comes
-# from a checkout beside expectb's until a version with all expectb needs
-# is on crates.io; then this patch goes, and this can join the workspace
+# This builds on its own, not in expectb's workspace: tcsxtce-parse's
+# callbacks, which it reads XTCE with, are still being developed, so
+# tcsxtce-parse comes from a tcs-xtce checkout beside expectb's until a
+# version with all expectb needs is on crates.io; then this patch goes, and
+# this can join the workspace
 [workspace]
 
 [patch.crates-io]
-tcs-xtce = { path = "../../../tcs-xtce/rust" }
+tcsxtce-parse = { path = "../../../tcs-xtce/rust/tcsxtce-parse" }

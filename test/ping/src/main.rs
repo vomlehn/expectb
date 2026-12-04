@@ -21,8 +21,8 @@ use libexpectb::expr::{Num, NumType, Order, Prim};
 use libexpectb::parse::{compile_with_options, CompileOptions};
 use libexpectb::value::Value;
 use std::path::PathBuf;
-use tcs_xtce::handler::{parse, Observer, Observing};
-use tcs_xtce::{
+use tcsxtce_parse::handler::{parse, Observer, Observing};
+use tcsxtce_parse::{
     BinaryParameterType, ComparisonType, EntryListChoice,
     IntegerParameterChoice, IntegerParameterType, IntegerValueChoice,
     ParameterType, ParameterTypeSetChoice, RestrictionCriteriaChoice,
@@ -86,7 +86,7 @@ impl Observer for Reader {
     fn space_system_type(
         &mut self,
         v: &SpaceSystemType,
-    ) -> tcs_xtce::Result<()> {
+    ) -> tcsxtce_parse::Result<()> {
         let mut system = System {
             name: v.name.clone(),
             ..System::default()
@@ -106,7 +106,7 @@ impl Observer for Reader {
                     system.types.push((t.name.clone(), binary_type(t)?))
                 }
                 _ => {
-                    return Err(tcs_xtce::Error::new(format!(
+                    return Err(tcsxtce_parse::Error::new(format!(
                         "{}: only integer and binary parameter types are \
                          supported",
                         v.name
@@ -115,7 +115,7 @@ impl Observer for Reader {
             }
         }
         for item in tm.parameter_set.iter().flat_map(|s| &s.items) {
-            if let tcs_xtce::ParameterSetChoice::Parameter(p) = item {
+            if let tcsxtce_parse::ParameterSetChoice::Parameter(p) = item {
                 system.params.push(parameter(p));
             }
         }
@@ -140,11 +140,11 @@ impl Observer for Reader {
 /// # Errors
 ///
 /// Returns an error for a size expectb has no type for.
-fn integer_type(t: &IntegerParameterType) -> tcs_xtce::Result<FieldType> {
+fn integer_type(t: &IntegerParameterType) -> tcsxtce_parse::Result<FieldType> {
     let encoding = match &t.choice {
         Some(IntegerParameterChoice::IntegerDataEncoding(e)) => e,
         _ => {
-            return Err(tcs_xtce::Error::new(format!(
+            return Err(tcsxtce_parse::Error::new(format!(
                 "{}: an integer type needs an IntegerDataEncoding",
                 t.name
             )))
@@ -161,7 +161,7 @@ fn integer_type(t: &IntegerParameterType) -> tcs_xtce::Result<FieldType> {
         (32, true) => Prim::I32,
         (64, true) => Prim::I64,
         (bits, _) => {
-            return Err(tcs_xtce::Error::new(format!(
+            return Err(tcsxtce_parse::Error::new(format!(
                 "{}: {} bits isn't a size expectb has a type for",
                 t.name, bits
             )))
@@ -189,9 +189,9 @@ fn integer_type(t: &IntegerParameterType) -> tcs_xtce::Result<FieldType> {
 /// # Errors
 ///
 /// Returns an error for a size that isn't fixed, or isn't whole bytes.
-fn binary_type(t: &BinaryParameterType) -> tcs_xtce::Result<FieldType> {
+fn binary_type(t: &BinaryParameterType) -> tcsxtce_parse::Result<FieldType> {
     let bits = match &t.choice {
-        Some(tcs_xtce::BinaryParameterChoice::BinaryDataEncoding(e)) => {
+        Some(tcsxtce_parse::BinaryParameterChoice::BinaryDataEncoding(e)) => {
             match &e.size_in_bits.choice {
                 IntegerValueChoice::FixedValue(bits) => Some(*bits),
                 _ => None,
@@ -203,7 +203,7 @@ fn binary_type(t: &BinaryParameterType) -> tcs_xtce::Result<FieldType> {
         Some(bits) if bits > 0 && bits % 8 == 0 => {
             Ok(FieldType::Binary(bits as usize / 8))
         }
-        _ => Err(tcs_xtce::Error::new(format!(
+        _ => Err(tcsxtce_parse::Error::new(format!(
             "{}: a binary type needs a fixed size in whole bytes",
             t.name
         ))),
