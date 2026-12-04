@@ -562,15 +562,18 @@ static ALLOCATOR: libexpectb::alloc::Counting =
     The <var class="Vt">Cmd</var> and <var class="Vt">Io</var> traits are
     <var class="Vt">Send</var>, and <var class="Vt">Cmd</var> is
     <var class="Vt">Sync</var> too, and a function a program adds must be
-    <var class="Vt">Send</var>. An <var class="Vt">Expectb</var>, a run, isn't
-    yet <var class="Vt">Send</var>, as the <var class="Vt">Xtce</var> it may
-    hold isn't: tcs-dynxtce, which libexpectb reads XTCE with, can't yet be
-    shared between threads. In C, a script may be run from any thread, by one
-    thread at a time, and a function's body and data must be safe to call from
-    whichever thread runs it; an XTCE document, and the scripts parsed with it,
-    must be used by one thread at a time. In Python,
-    <var class="Vt">Script</var> and <var class="Vt">Xtce</var> stay on the
-    thread that made them, for the same reason.</p>
+    <var class="Vt">Send</var>. The <var class="Vt">Xtce</var> trait is
+    <var class="Vt">Send</var> too, so an <var class="Vt">Expectb</var>, a run,
+    may be moved to another thread; <var class="Vt">XtceDoc</var> is
+    <var class="Vt">Send</var> and <var class="Vt">Sync</var>, and a
+    <var class="Vt">Script</var> is <var class="Vt">Send</var> and
+    <var class="Vt">Sync</var>, and may be run from several threads at once.
+    Runs of a script that holds XTCE take turns, as its parameters' current
+    values are kept from run to run; runs of one that doesn't go at once. In C,
+    a script and an XTCE document may be used from any thread, and a function's
+    body and data must be safe to call from whichever thread runs it. In Python,
+    <var class="Vt">Script</var> and <var class="Vt">Xtce</var> may be used from
+    any thread.</p>
 </section>
 </section>
 <section class="Sh">

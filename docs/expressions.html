@@ -502,7 +502,7 @@ with one holds the built-in type a parameter of the type is held as, a
 number type with its byte order, bytes, or an array of numbers, and
 every value given it, then or later, is checked to be one of the XTCE
 type, through the <code>Xtce</code> trait's <code>check_value()</code>,
-which tcs-dynxtce's <code>encode</code> does without allocating: a
+which tcsxtce-parse's <code>encode</code> does without allocating: a
 constant when the script is parsed, and another when it is given. After
 <code>as</code>, a path starts with <code>/</code>, which the lexer
 reads as one token, or is a single name, relative to the enclosing

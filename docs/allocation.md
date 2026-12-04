@@ -367,7 +367,7 @@ So:
   in it.
 - **`-v` reports it apart:** "... while it ran, and 3 bytes in 1
   allocation handling errors; ...".
-- **tcs-dynxtce allocates nothing either:** a failed decode's error
+- **tcsxtce-parse allocates nothing either:** a failed decode's error
   holds the field's number, not a copy of its name, and
   `codec_error()` in libexpectb's XTCE codec looks the name up in the mission,
   borrowed, when it makes the `XtceError`, so the field is still named

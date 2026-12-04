@@ -287,8 +287,8 @@ settings of expectb's command line options: the timeout,
 parsed, and by default it is refused if it would allocate while it
 runs.</li>
 </ul>
-<p>A <code>Script</code> and an <code>Xtce</code> stay on the thread
-that made them.</p>
+<p>A <code>Script</code> and an <code>Xtce</code> may be used from any
+thread; runs of a script that holds XTCE take turns.</p>
 <h2 id="see-also">See also</h2>
 <ul>
 <li><a href="https://crates.io/crates/libexpectb">libexpectb</a>: the

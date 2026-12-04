@@ -89,12 +89,12 @@ is different, so a payload that comes back changed is caught:
 
     cargo run --manifest-path test/ping-xtce/Cargo.toml -- [-c count] v4|v6 host
 
-It reads `examples/ping/icmp.xtce` with tcs-xtce's run-time codec,
-tcs-dynxtce, and gives it to libexpectb as an `Xtce`, which the
+It reads `examples/ping/icmp.xtce` with tcsxtce-parse's run-time
+codec, and gives it to libexpectb as an `Xtce`, which the
 scripts' names are looked up in and their packets packed and unpacked
 with. `cargo test --manifest-path test/ping-xtce/Cargo.toml` tests it as
 test/ping's tests test that. Like test/ping, it builds on its own, with
-tcs-xtce checked out beside expectb, as tcs-dynxtce isn't on
+tcs-xtce checked out beside expectb, as tcsxtce-parse isn't on
 crates.io yet.
 
 ## ping-common

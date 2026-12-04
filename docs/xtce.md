@@ -449,11 +449,11 @@ It differs from this design in these ways:
 
 - **A script takes an `Xtce`, not a `Mission`.** `Xtce` is a trait,
   which libexpectb's `Codec`, made from an `XtceDoc`, implements with
-  tcs-xtce's run-time codec, tcs-dynxtce; a program may implement it
+  tcsxtce-parse's run-time codec; a program may implement it
   with another codec. A script is compiled with `compile_with_xtce()`,
   which looks its names up, and run with `Expectb::set_xtce()`.
 - **The expectb command has `-x` and `--xtce`,** as above, reading the
-  documents with libexpectb's `XtceDoc`. Until tcs-dynxtce is on
+  documents with libexpectb's `XtceDoc`. Until tcsxtce-parse is on
   crates.io, libexpectb, and so expectb's whole workspace, builds against
   tcs-xtce checked out beside expectb, as `../tcs-xtce`; once tcs-xtce
   has all expectb needs, it is published and these become version
@@ -487,11 +487,11 @@ It differs from this design in these ways:
   an integer of 1 to 64 bits as the smallest of 8, 16, 32 and 64 that
   holds it, so an 11-bit APID is a `u16be`,
   and checks each value with `check_value()`; libexpectb's `Codec` does both
-  with tcs-dynxtce's `parameter_type`, `value_types` and `encode`, the
+  with tcsxtce-parse's `parameter_type`, `value_types` and `encode`, the
   room encoding needs made when the type is looked up, so checking
   allocates nothing.
 - **Containers whose size varies** are matched by their prefix, the rest
-  of a packet then read as tcs-dynxtce's `measure` says, as
+  of a packet then read as tcsxtce-parse's `measure` says, as
   [varying-containers.md](varying-containers.html) describes.
 - **Not yet:** `match` over a value already read (`match $raw { ... }`),
   which is left for later, as an assignment, `$p: C = $raw;`, already
@@ -501,7 +501,7 @@ It differs from this design in these ways:
   is merged; a field that gives another's size or count, as a note's
   length, still has no value after `unpack`.
 - **A packet that doesn't decode** is `nomatch` under the default
-  `--mem-alloc=parsing-only`, allocating nothing: tcs-dynxtce's error
+  `--mem-alloc=parsing-only`, allocating nothing: tcsxtce-parse's error
   holds the field's number, whose name libexpectb's `Codec` looks up in the
   mission, as
   [allocation.md](allocation.html#errors-a-run-goes-on-after) describes.

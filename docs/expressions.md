@@ -252,7 +252,7 @@ with these differences and gaps:
   parameter of the type is held as, a number type with its byte order,
   bytes, or an array of numbers, and every value given it, then or
   later, is checked to be one of the XTCE type, through the `Xtce`
-  trait's `check_value()`, which tcs-dynxtce's `encode` does without
+  trait's `check_value()`, which tcsxtce-parse's `encode` does without
   allocating: a constant when the script is parsed, and another when it
   is given. After `as`, a path starts with `/`, which the lexer reads as
   one token, or is a single name, relative to the enclosing
