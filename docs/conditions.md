@@ -401,11 +401,11 @@ catalogue gives each CRC one unambiguous name, and names such as
 "CRC-16/CCITT", which several different CRCs go by, are avoided on
 purpose.
 
-The data comes from the `tcscrc` crate, the TCS software's one CRC
-library, whose table is generated from the reveng catalogue and which
-is licensed, like expectb, under MIT or Apache-2.0. So the presets
-can't drift from the catalogue or from the CRCs tcspecial's framing
-nodes name, and updating the crate updates them.
+The data comes from the `tcscrc` crate, CRC software written in Rust
+with C/C++ and Python bridges, whose table is generated from the reveng
+catalogue and which is licensed, like expectb, under MIT or Apache-2.0.
+So the presets can't drift from the catalogue or from the CRCs
+tcspecial's framing nodes name, and updating the crate updates them.
 
 **The commonly used presets are listed first.** The man page has them
 in a table of their own, in a CRC PRESETS section, with the protocols
