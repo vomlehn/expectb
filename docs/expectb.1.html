@@ -1851,15 +1851,25 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     <code class="Li">$a = ${/SC/Tlm/Arr};</code> reads every element,
     <code class="Li">${/SC/Tlm/Arr} = [3, 4, 5];</code> sets every element from
     an array of as many, and a field of a container may be given one, as in
-    <code class="Li">{ Arr = $a; }</code>. An aggregate is set whole by its
-    members, in braces, as <code class="Li">${/SC/Tlm/Att} = { x = 1; y = 2;
-    };</code> and, among a container's fields, <code class="Li">{ Att = { x = 1;
-    y = 2; }; }</code>, which are the same as setting
-    <code class="Li">Att.x</code> and <code class="Li">Att.y</code>, as
-    <code class="Li">{ Att.x = 1; Att.y = 2; }</code> does. An aggregate isn't
-    otherwise a value, but printed on its own, as in <code class="Li">println
-    ${/SC/Tlm/Att};</code>, it shows its members, as <code class="Li">{ x: 1, y:
-    2 }</code>.</p>
+    <code class="Li">{ Arr = $a; }</code>.</p>
+<p class="Pp">In a container laid out by its data, an array's count may vary: an
+    entry repeated as many times as another field says, or a subset of an array
+    that another field ends. Its elements are numbered from 0 as they are sent,
+    whatever indices the XTCE gives them, so that
+    <code class="Li">$v.Slots[0]</code> is the first sent. Read whole, such an
+    array is as long as the packet makes it; an element past that is
+    <code class="Cm">none</code>. It may be given fewer elements than it may
+    hold, as <code class="Li">{ Points = [10, 20]; }</code>, which leaves the
+    rest with no value; a count that another field gives must agree, and one the
+    XTCE works out from the array's length, as an index that ends a subset, is
+    worked out. An aggregate is set whole by its members, in braces, as
+    <code class="Li">${/SC/Tlm/Att} = { x = 1; y = 2; };</code> and, among a
+    container's fields, <code class="Li">{ Att = { x = 1; y = 2; }; }</code>,
+    which are the same as setting <code class="Li">Att.x</code> and
+    <code class="Li">Att.y</code>, as <code class="Li">{ Att.x = 1; Att.y = 2;
+    }</code> does. An aggregate isn't otherwise a value, but printed on its own,
+    as in <code class="Li">println ${/SC/Tlm/Att};</code>, it shows its members,
+    as <code class="Li">{ x: 1, y: 2 }</code>.</p>
 <p class="Pp">A calibrated parameter, one whose XTCE type has a calibrator, is
     held as its physical value, the one its calibrator makes of what is sent: a
     float, as an <code class="Cm">f64</code> in the encoding's byte order, or an
