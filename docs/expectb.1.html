@@ -644,8 +644,11 @@ command             ::= name [ &quot;:&quot; decl-type ] &quot;=&quot; source
                       | xtce-name &quot;=&quot; &quot;{&quot; pack-entry* &quot;}&quot; &quot;;&quot;
                       | &quot;space_system&quot; xtce-name block
 unpack-expr         ::= &quot;unpack&quot; xtce-name item+
-pack-entry          ::= word [ ( &quot;.&quot; word )+ ] &quot;=&quot; item+ &quot;;&quot;
-                      | word &quot;=&quot; &quot;{&quot; pack-entry* &quot;}&quot; &quot;;&quot;
+pack-entry          ::= pack-path &quot;=&quot; item+ &quot;;&quot;
+                      | pack-path &quot;=&quot; &quot;{&quot; pack-entry* &quot;}&quot; &quot;;&quot;
+pack-path           ::= word pack-step*
+pack-step           ::= &quot;.&quot; word
+                      | &quot;[&quot; number &quot;]&quot;
 block               ::= &quot;{&quot; command* &quot;}&quot;
 extra-clause        ::= try-clause
                       | ( &quot;timeout&quot; | &quot;eof&quot; | &quot;overrun&quot; ) [ bound-name ] block
@@ -1869,7 +1872,16 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     <code class="Li">Att.y</code>, as <code class="Li">{ Att.x = 1; Att.y = 2;
     }</code> does. An aggregate isn't otherwise a value, but printed on its own,
     as in <code class="Li">println ${/SC/Tlm/Att};</code>, it shows its members,
-    as <code class="Li">{ x: 1, y: 2 }</code>.</p>
+    as <code class="Li">{ x: 1, y: 2 }</code>. An array of aggregates, as the
+    copies of a container an entry repeats, is used the same way: its elements
+    by their members, as <code class="Li">${/SC/Atts[1].x}</code>, an element
+    set whole as <code class="Li">${/SC/Atts[1]} = { x = 3; y = 4; };</code>,
+    and, printed, a list of its elements, as <code class="Li">[{ x: 1, y: 2 }, {
+    x: 3, y: 4 }]</code>, as long as the packet made it. Among a container's
+    fields, a copy is given by its place, whole or by member, as
+    <code class="Li">{ Pair[0] = { PairA = 1; PairB = 2; }; Pair[1].PairA = 4;
+    ... }</code>; copies are given from the first, each with every member, and
+    the count of them is worked out, or, if given, must agree.</p>
 <p class="Pp">A calibrated parameter, one whose XTCE type has a calibrator, is
     held as its physical value, the one its calibrator makes of what is sent: a
     float, as an <code class="Cm">f64</code> in the encoding's byte order, or an
