@@ -1,0 +1,24 @@
+# The client's end of the FTP data connection. What comes is shown as it
+# comes; after three pieces it signals the control connection's copy to
+# abort the transfer, then reads what is left until the server closes
+# the connection.
+
+config log_user = true;
+expect within 5 .*? 0x[0d 0a];
+expect within 5 .*? 0x[0d 0a];
+expect within 5 .*? 0x[0d 0a];
+call signal(pieces_read);
+loop {
+    match within 10 {
+        try($_) .*? 0x[0d 0a] {
+        }
+        eof {
+            break;
+        }
+        timeout {
+            eprintln "client: the data connection didn't close";
+            exit failure;
+        }
+    }
+}
+println "client: the data connection closed";

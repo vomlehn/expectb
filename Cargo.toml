@@ -6,6 +6,7 @@ resolver = "2"
 members = [
     "libexpectb",
     "expectb-cmd",
+    "test/ftp",
 ]
 # These build on their own: the C and Python bindings, which are built as
 # libraries for other languages, and the ping tests

@@ -286,8 +286,11 @@ share, and <code>test/bin/run-tests expect-man</code> runs every script
 of a directory. The exceptions are <code>examples/ping</code>, ICMP echo
 with its XTCE, and <code>examples/ping-xtce</code>, the same with
 scripts that use the XTCE, which <code>test/ping</code> and
-<code>test/ping-xtce</code>, Rust programs, run over a socket they open.
-See <a href="test/README.html">test/README.md</a>.</p>
+<code>test/ping-xtce</code>, Rust programs, run over a socket they open,
+and <code>examples/ftp</code>, both ends of an FTP retrieval that the
+client aborts, which <code>test/ftp</code>, a Rust program, runs as four
+copies of expectb on four threads that signal one another. See <a
+href="test/README.html">test/README.md</a>.</p>
 <h2 id="using-libexpectb-from-c-c-and-python">Using libexpectb from C,
 C++ and Python</h2>
 <p>libexpectb runs scripts for other programs, as the
@@ -310,11 +313,11 @@ built from <code>libexpectb/python</code> with maturin.</li>
 itself.</li>
 </ul>
 <p><code>make test-bindings</code> builds them and tests each language.
-<code>make test</code> runs every test: expectb's and libexpectb's, the
-bindings', test/ping's and test/ping-xtce's, which are skipped without
-tcs-xtce beside expectb, and the examples', whose http tests need the
-Internet. <code>make test TESTS=name</code> runs only the expectb tests
-named, showing their output.</p>
+<code>make test</code> runs every test: expectb's and libexpectb's,
+test/ftp's, the bindings', test/ping's and test/ping-xtce's, which are
+skipped without tcs-xtce beside expectb, and the examples', whose http
+tests need the Internet. <code>make test TESTS=name</code> runs only the
+expectb tests named, showing their output.</p>
 <h2 id="installation-packages">Installation packages</h2>
 <p><code>make deb</code> builds <code>.deb</code>s for Ubuntu (and
 Debian), <code>make rpm</code> <code>.rpm</code>s for Fedora, and

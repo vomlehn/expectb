@@ -1,0 +1,14 @@
+[package]
+name = "expectb-ftp"
+version = "0.1.0"
+edition = "2021"
+description = "Runs both ends of an aborted FTP retrieval, with four copies of expectb on four threads that signal one another"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[[bin]]
+name = "ftp-demo"
+path = "src/main.rs"
+
+[dependencies]
+libexpectb = { path = "../../libexpectb" }

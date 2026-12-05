@@ -1,0 +1,31 @@
+# The server's end of the FTP data connection, sending lorem.txt a piece
+# a second until the client aborts the transfer. Each wait both sets the
+# pace and notices the abort: it gives true as soon as the control
+# connection's copy signals the abort, and false after a second without
+# one. The text starts again from the top if it runs out first.
+
+if !call wait(retr, 10) {
+    eprintln "server: no RETR came";
+    exit failure;
+}
+loop {
+    send "Lorem ipsum dolor sit amet, consectetur adipiscing elit,\r\n";
+    if call wait(aborted, 1) { break; }
+    send "sed do eiusmod tempor incididunt ut labore et dolore\r\n";
+    if call wait(aborted, 1) { break; }
+    send "magna aliqua. Ut enim ad minim veniam, quis nostrud\r\n";
+    if call wait(aborted, 1) { break; }
+    send "exercitation ullamco laboris nisi ut aliquip ex ea\r\n";
+    if call wait(aborted, 1) { break; }
+    send "commodo consequat. Duis aute irure dolor in\r\n";
+    if call wait(aborted, 1) { break; }
+    send "reprehenderit in voluptate velit esse cillum dolore eu\r\n";
+    if call wait(aborted, 1) { break; }
+    send "fugiat nulla pariatur. Excepteur sint occaecat cupidatat\r\n";
+    if call wait(aborted, 1) { break; }
+    send "non proident, sunt in culpa qui officia deserunt mollit\r\n";
+    if call wait(aborted, 1) { break; }
+    send "anim id est laborum.\r\n";
+    if call wait(aborted, 1) { break; }
+}
+println "server: stopped sending";

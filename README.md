@@ -114,7 +114,9 @@ to and runs expectb on it. `test/bin` holds the tools they share, and
 exceptions are `examples/ping`, ICMP echo with its XTCE, and
 `examples/ping-xtce`, the same with scripts that use the XTCE, which
 `test/ping` and `test/ping-xtce`, Rust programs, run over a socket they
-open. See
+open, and `examples/ftp`, both ends of an FTP retrieval that the client
+aborts, which `test/ftp`, a Rust program, runs as four copies of expectb
+on four threads that signal one another. See
 [test/README.md](test/README.html).
 
 ## Using libexpectb from C, C++ and Python
@@ -134,10 +136,11 @@ libexpectb(3) describes it for each language:
 - **Rust** uses the `libexpectb` crate itself.
 
 `make test-bindings` builds them and tests each language. `make test`
-runs every test: expectb's and libexpectb's, the bindings', test/ping's
-and test/ping-xtce's, which are skipped without tcs-xtce beside expectb,
-and the examples', whose http tests need the Internet. `make test
-TESTS=name` runs only the expectb tests named, showing their output.
+runs every test: expectb's and libexpectb's, test/ftp's, the bindings',
+test/ping's and test/ping-xtce's, which are skipped without tcs-xtce
+beside expectb, and the examples', whose http tests need the Internet.
+`make test TESTS=name` runs only the expectb tests named, showing their
+output.
 
 ## Installation packages
 

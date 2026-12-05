@@ -1,0 +1,42 @@
+# The server's end of an FTP control connection (RFC 959), run by
+# test/ftp beside three other copies of expectb in the same program: the
+# server's data connection, and the client's two connections. The copies
+# signal one another through two functions the program gives them:
+# signal(event) sets an event, and wait(event, seconds) waits for one,
+# giving true if it was set and false if the time ran out first.
+#
+# The program gives $pasv, the 227 reply naming the port the data
+# connection is to be made to.
+
+send "220 expectb FTP demonstration ready\r\n";
+expect "USER anonymous" 0x[0d 0a];
+send "331 Guest login ok, send your e-mail address as password\r\n";
+expect "PASS " .*? 0x[0d 0a];
+send "230 Guest login ok\r\n";
+expect "TYPE I" 0x[0d 0a];
+send "200 Type set to I\r\n";
+expect "PASV" 0x[0d 0a];
+send $pasv;
+expect "RETR lorem.txt" 0x[0d 0a];
+send "150 Opening BINARY mode data connection for lorem.txt\r\n";
+println "server: sending lorem.txt";
+
+# The data connection's copy starts sending, a piece a second, and keeps
+# on until the abort comes
+call signal(retr);
+expect within 60 "ABOR" 0x[0d 0a];
+println "server: got ABOR";
+call signal(aborted);
+
+# As RFC 959 asks, the transfer is ended, then 426 says it was aborted
+# and 226 that the abort succeeded. The data connection's copy ends when
+# it sees the abort, and the program then closes its connection
+if !call wait(server_data_done, 10) {
+    eprintln "server: the data connection didn't close";
+    exit failure;
+}
+send "426 Connection closed; transfer aborted\r\n";
+send "226 Abort successful\r\n";
+expect "QUIT" 0x[0d 0a];
+send "221 Goodbye\r\n";
+println "server: done";

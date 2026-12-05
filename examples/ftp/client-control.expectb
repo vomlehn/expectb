@@ -1,0 +1,31 @@
+# The client's end of the FTP control connection: it logs in, asks for
+# lorem.txt, and aborts the transfer once the data connection's copy has
+# read a few pieces of it.
+
+expect "220 " .*? 0x[0d 0a];
+send "USER anonymous\r\n";
+expect "331 " .*? 0x[0d 0a];
+send "PASS guest@example.com\r\n";
+expect "230 " .*? 0x[0d 0a];
+send "TYPE I\r\n";
+expect "200 " .*? 0x[0d 0a];
+send "PASV\r\n";
+expect "227 " .*? 0x[0d 0a];
+
+# The program connects the data connection's copy once the server has
+# said where
+call signal(passive);
+send "RETR lorem.txt\r\n";
+expect "150 " .*? 0x[0d 0a];
+if !call wait(pieces_read, 10) {
+    eprintln "client: no pieces of lorem.txt came";
+    exit failure;
+}
+println "client: sending ABOR";
+send "ABOR\r\n";
+expect "426 " .*? 0x[0d 0a];
+expect "226 " .*? 0x[0d 0a];
+println "client: transfer aborted";
+send "QUIT\r\n";
+expect "221 " .*? 0x[0d 0a];
+println "client: done";

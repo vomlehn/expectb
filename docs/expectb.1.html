@@ -1305,8 +1305,11 @@ println &quot;back in the script&quot;;</pre>
       <a class="permalink" href="#crc16_ibm_3740"><code class="Fn" id="crc16_ibm_3740">crc16_ibm_3740</code></a>(<var class="Fa">value</var>,
       <var class="Fa">be</var>), whose second argument,
       <code class="Cm">be</code> or <code class="Cm">le</code>, is the result's
-      byte order. A program using libexpectb can add functions of its own. An
-      unknown function, or the wrong arguments, is a syntax error.</dd>
+      byte order. A program using libexpectb can add functions of its own, each
+      giving bytes, or <code class="Cm">true</code> or
+      <code class="Cm">false</code>, which a condition can test, as
+      <code class="Li">if call ready() { ... }</code>. An unknown function, or
+      the wrong arguments, is a syntax error.</dd>
   <dt id="crc"><a class="permalink" href="#crc"><code class="Ic">crc</code></a>
     <var class="Ar">name</var> <span class="No">{</span>
     <var class="Ar">parameter value</var>; <span class="No">... }</span></dt>

@@ -299,6 +299,29 @@ ICMPv6 socket they open, the run of a script with it, and their tests'
 helpers. It builds on its own too, and
 <code>cargo test --manifest-path test/ping-common/Cargo.toml</code>
 tests how it reads the command line.</p>
+<h2 id="ftp">ftp</h2>
+<p><code>test/ftp</code> is a Rust program that runs both ends of an FTP
+retrieval (RFC 959) in one process, with four copies of expectb, each on
+a thread of its own with a connection of its own, running <a
+href="../examples/ftp">examples/ftp</a>'s scripts:</p>
+<pre><code>cargo run -p expectb-ftp</code></pre>
+<p>The client logs in, enters passive mode and asks for
+<code>lorem.txt</code>. The server sends it a line a second, from the
+lorem ipsum text written in <code>server-data.expectb</code>, starting
+again if it runs out, until the abort comes. Once three lines have
+arrived, the client sends <code>ABOR</code>; the server stops sending at
+once, closes the data connection, and answers 426 and 226.</p>
+<p>The copies signal one another through two functions the program gives
+them, over one table of events under a mutex:
+<code>call signal(event);</code> sets an event, and
+<code>call wait(event, seconds)</code> gives <code>true</code> as soon
+as it is set, or <code>false</code> when the seconds pass. The server's
+data copy sends a line, then waits a second for <code>aborted</code>,
+which both paces it and stops it. When a copy's run ends, the program
+closes its connection and sets its <code>_done</code> event; if it
+failed, every wait fails, so the others don't wait out their time.</p>
+<p><code>cargo test -p expectb-ftp</code> runs the exchange, which takes
+about three seconds, and checks the events and the PASV reply.</p>
 <h2 id="xtce-samples">xtce-samples</h2>
 <p><code>test/xtce-samples/load-samples</code> loads the public XTCE
 documents tcs-xtce checks itself against with <code>expectb -x</code>,

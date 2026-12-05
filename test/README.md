@@ -105,6 +105,34 @@ script with it, and their tests' helpers. It builds on its own too, and
 `cargo test --manifest-path test/ping-common/Cargo.toml` tests how it
 reads the command line.
 
+## ftp
+
+`test/ftp` is a Rust program that runs both ends of an FTP retrieval
+(RFC 959) in one process, with four copies of expectb, each on a thread
+of its own with a connection of its own, running
+[examples/ftp](../examples/ftp)'s scripts:
+
+    cargo run -p expectb-ftp
+
+The client logs in, enters passive mode and asks for `lorem.txt`. The
+server sends it a line a second, from the lorem ipsum text written in
+`server-data.expectb`, starting again if it runs out, until the abort
+comes. Once three lines have arrived, the client sends `ABOR`; the
+server stops sending at once, closes the data connection, and answers
+426 and 226.
+
+The copies signal one another through two functions the program gives
+them, over one table of events under a mutex: `call signal(event);`
+sets an event, and `call wait(event, seconds)` gives `true` as soon as
+it is set, or `false` when the seconds pass. The server's data copy
+sends a line, then waits a second for `aborted`, which both paces it and
+stops it. When a copy's run ends, the program closes its connection and
+sets its `_done` event; if it failed, every wait fails, so the others
+don't wait out their time.
+
+`cargo test -p expectb-ftp` runs the exchange, which takes about three
+seconds, and checks the events and the PASV reply.
+
 ## xtce-samples
 
 `test/xtce-samples/load-samples` loads the public XTCE documents

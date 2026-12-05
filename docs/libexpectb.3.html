@@ -116,6 +116,11 @@
     *result</var>, <var class="Fa" style="white-space: nowrap;">const void
     *bytes</var>, <var class="Fa" style="white-space: nowrap;">size_t
     len</var>);</p>
+<p class="Pp"><var class="Ft">int</var>
+  <br/>
+  <code class="Fn">eb_result_bool</code>(<var class="Fa" style="white-space: nowrap;">eb_result
+    *result</var>, <var class="Fa" style="white-space: nowrap;">bool
+    truth</var>);</p>
 <p class="Pp"><var class="Ft">void</var>
   <br/>
   <code class="Fn">eb_result_error</code>(<var class="Fa" style="white-space: nowrap;">eb_result
@@ -130,7 +135,7 @@ script = expectb.Script(text, max_match_memory=65536, variables=None,
                         recursion=&quot;error&quot;, functions=None, xtce=None)
 xtce = expectb.Xtce(text)
 function = expectb.Function(body, args=None, min_args=None,
-                            max_len=None)
+                            max_len=None, boolean=False)
 script.check(mem_alloc=&quot;parsing-only&quot;, match_max=2000,
              expect_tty_max=2000)
 ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
@@ -283,12 +288,19 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     <var class="Va">max_len</var>, the longest result it gives, or negative if
     that isn't known, which makes a script that calls it refused under the
     default <code class="Dv">EB_MEM_ALLOC_PARSING_ONLY</code>;
-    <var class="Va">body</var>; and <var class="Va">data</var>, given to
-    <var class="Va">body</var> as its first argument. <var class="Va">body</var>
-    is given the arguments as <var class="Vt">eb_value</var>s, a word as
+    <var class="Va">body</var>; <var class="Va">data</var>, given to
+    <var class="Va">body</var> as its first argument; and
+    <var class="Va">boolean</var>, true for a function that gives
+    <code class="Cm">true</code> or <code class="Cm">false</code>, which a
+    condition can test, as <code class="Li">if call ready() { ... }</code>,
+    rather than bytes, when <var class="Va">max_len</var> is ignored.
+    <var class="Va">body</var> is given the arguments as
+    <var class="Vt">eb_value</var>s, a word as
     <code class="Dv">EB_VALUE_WORD</code> with its bytes, and an
     <var class="Vt">eb_result</var>, which it writes its result to with
-    <a class="permalink" href="#eb_result_write"><code class="Fn">eb_result_write</code></a>();
+    <a class="permalink" href="#eb_result_write"><code class="Fn">eb_result_write</code></a>(),
+    or, for a <var class="Va">boolean</var> function, gives it with
+    <a class="permalink" href="#eb_result_bool"><code class="Fn" id="eb_result_bool">eb_result_bool</code></a>();
     it returns 0, or another value after
     <a class="permalink" href="#eb_result_error"><code class="Fn" id="eb_result_error">eb_result_error</code></a>()
     gives the reason, which ends the run with an error. The arguments' bytes are
@@ -358,9 +370,13 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     <var class="Va">kind</var> and its <var class="Va">bytes</var> or
     <var class="Va">number</var>, and returning the result as a
     <var class="Vt">std::string</var>, an exception it throws ending the run
-    with the exception's message as an error; and <var class="Vt">Error</var>,
-    derived from <var class="Vt">std::runtime_error</var>, thrown with the
-    message of any error.</p>
+    with the exception's message as an error, or, for a function that gives
+    <code class="Cm">true</code> or <code class="Cm">false</code>, whose
+    <var class="Va">condition</var> is set instead and its
+    <var class="Va">body</var> left empty, returning a
+    <var class="Vt">bool</var>; and <var class="Vt">Error</var>, derived from
+    <var class="Vt">std::runtime_error</var>, thrown with the message of any
+    error.</p>
 <div class="Bd Pp Bd-indent Li">
 <pre>expectb::Script script(&quot;expect \&quot;login: \&quot;; send \&quot;admin\r\&quot;;&quot;);
 bool ok = script.run(&quot;socket:inet,stream,tcp&quot;, {&quot;device:23&quot;});
@@ -390,11 +406,13 @@ expectb::Script with(&quot;send call twice(${/M/Name});&quot;, {}, parse,
     &quot;warn&quot; or &quot;allow&quot;. <var class="Fa">functions</var> is a
     dict from the name of each function the script may call to a callable, or to
     an <var class="Vt">expectb.Function</var> giving the kinds of its arguments,
-    &quot;value&quot; or &quot;word&quot;, the fewest it takes, and the longest
-    result it gives; a bare callable takes a value for each of its parameters,
-    those with a default being optional. A function is given a value's bytes as
-    bytes, a number as an int or a float, a word as a str and none as
-    <code class="Dv">None</code>, and gives bytes, a str or
+    &quot;value&quot; or &quot;word&quot;, the fewest it takes, the longest
+    result it gives, and, with <var class="Fa">boolean</var>, that it gives
+    <code class="Dv">True</code> or <code class="Dv">False</code>, which a
+    condition can test, rather than bytes; a bare callable takes a value for
+    each of its parameters, those with a default being optional. A function is
+    given a value's bytes as bytes, a number as an int or a float, a word as a
+    str and none as <code class="Dv">None</code>, and gives bytes, a str or
     <code class="Dv">None</code>; an exception it raises ends the run with an
     error. <var class="Fa">xtce</var> is an <var class="Vt">expectb.Xtce</var>,
     an XTCE document read from a str or bytes, that the script's
@@ -433,7 +451,17 @@ expectb::Script with(&quot;send call twice(${/M/Name});&quot;, {}, parse,
     a timeout, and <var class="Vt">Recursion</var> and
     <var class="Vt">MemAlloc</var> parse from their names with
     <a class="permalink" href="#str::parse"><code class="Fn" id="str::parse">str::parse</code></a>().
-    Underneath,
+    A program adds functions of its own to a
+    <var class="Vt">libexpectb::functions::Functions</var>, starting from
+    <a class="permalink" href="#Functions::builtin"><code class="Fn" id="Functions::builtin">Functions::builtin</code></a>():
+    <a class="permalink" href="#Functions::add"><code class="Fn" id="Functions::add">Functions::add</code></a>()
+    adds one whose body writes bytes, and
+    <a class="permalink" href="#Functions::add_bool"><code class="Fn" id="Functions::add_bool">Functions::add_bool</code></a>()
+    one whose body gives <var class="Vt">bool</var>, which a condition can test.
+    A body is a closure, which must be <var class="Vt">Send</var>, so it may
+    keep state of its own, or share some with other runs through
+    <var class="Vt">Arc</var> and <var class="Vt">Mutex</var>, as runs on
+    several threads that signal one another do. Underneath,
     <a class="permalink" href="#libexpectb::parse::compile_with_limit"><code class="Fn" id="libexpectb::parse::compile_with_limit">libexpectb::parse::compile_with_limit</code></a>()
     parses a script into its commands, and
     <a class="permalink" href="#libexpectb::parse::compile_with_options"><code class="Fn" id="libexpectb::parse::compile_with_options">libexpectb::parse::compile_with_options</code></a>()
@@ -571,9 +599,10 @@ static ALLOCATOR: libexpectb::alloc::Counting =
     Runs of a script that holds XTCE take turns, as its parameters' current
     values are kept from run to run; runs of one that doesn't go at once. In C,
     a script and an XTCE document may be used from any thread, and a function's
-    body and data must be safe to call from whichever thread runs it. In Python,
-    <var class="Vt">Script</var> and <var class="Vt">Xtce</var> may be used from
-    any thread.</p>
+    body and data must be safe to call from whichever thread runs it; data that
+    several runs share, as when runs on several threads signal one another, must
+    be locked, as with a mutex. In Python, <var class="Vt">Script</var> and
+    <var class="Vt">Xtce</var> may be used from any thread.</p>
 </section>
 </section>
 <section class="Sh">
@@ -585,7 +614,13 @@ static ALLOCATOR: libexpectb::alloc::Counting =
     on an error. <code class="Fn">eb_result_write</code>() returns
     <code class="Dv">EB_OK</code>, or <code class="Dv">EB_ERROR</code> if
     <var class="Fa">result</var>, or <var class="Fa">bytes</var> with a length,
-    is <code class="Dv">NULL</code>. A result longer than the function's
+    is <code class="Dv">NULL</code>, or the function gives
+    <code class="Cm">true</code> or <code class="Cm">false</code>.
+    <code class="Fn">eb_result_bool</code>() returns
+    <code class="Dv">EB_OK</code>, or <code class="Dv">EB_ERROR</code> if
+    <var class="Fa">result</var> is <code class="Dv">NULL</code> or the function
+    gives bytes; a <var class="Va">boolean</var> function whose body gives
+    neither fails the call. A result longer than the function's
     <var class="Va">max_len</var> fails the call.
     <code class="Fn">eb_run</code>() returns <code class="Dv">EB_OK</code> if
     the script succeeded, <code class="Dv">EB_FAILURE</code> if it ran
@@ -653,10 +688,8 @@ except expectb.Error as e:
 </section>
 <section class="Sh">
 <h1 class="Sh" id="BUGS"><a class="permalink" href="#BUGS">BUGS</a></h1>
-<p class="Pp">Functions a program gives scripts to call, with the
-    <code class="Ic">call</code> statement, and statements built in the program
-    rather than parsed from text, are designed, in the expectb design documents,
-    but not yet implemented.</p>
+<p class="Pp">Statements built in the program rather than parsed from text are
+    designed, in the expectb design documents, but not yet implemented.</p>
 </section>
 </div>
 <table class="foot">

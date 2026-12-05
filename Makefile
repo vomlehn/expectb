@@ -26,6 +26,7 @@ test:	.submodule-inited rust-current
 	if [ -t 1 ]; then clear; fi
 	cargo test -p expectb $(TEST_OPTS) $(TEST_BIN_OPTS)
 	cargo test -p libexpectb
+	cargo test -p expectb-ftp
 	$(MAKE) test-bindings
 	$(MAKE) test-ping
 	$(MAKE) test-examples
