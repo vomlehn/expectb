@@ -1766,15 +1766,16 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       to its physical value, as a calibrated parameter is held.</dd>
   <dt id="$_~3"><a class="permalink" href="#$_~3"><code class="Li">${</code></a><var class="Ar">container</var><code class="Li">}</code></dt>
   <dd>in a pattern matches the bytes of the container: the bits the XTCE fixes,
-      such as those of the values its restriction criteria give, exactly, and
-      the others as any byte, those of a CRC or checksum, which depend on the
-      others, among them. A container whose size varies, as one with a packet
-      length field, or a string whose length another field holds, is matched by
-      its prefix, the bytes before the first whose size or place depends on a
-      value, such as a CCSDS primary header; the XTCE then says how long the
-      packet is, and the rest of it is read, by the command's deadline, so a
-      packet split across reads is matched whole. Such a container must be the
-      whole pattern, as <code class="Li">^
+      such as those of the values its restriction criteria give, or the argument
+      assignments each copy of a container a command repeats inherits, exactly,
+      and the others as any byte, those of a CRC or checksum, which depend on
+      the others, among them. A container whose size varies, as one with a
+      packet length field, or a string whose length another field holds, is
+      matched by its prefix, the bytes before the first whose size or place
+      depends on a value, such as a CCSDS primary header; the XTCE then says how
+      long the packet is, and the rest of it is read, by the command's deadline,
+      so a packet split across reads is matched whole. Such a container must be
+      the whole pattern, as <code class="Li">^
       ${</code><var class="Ar">container</var><code class="Li">}</code>, and
       have fixed bytes at its start to be found by. A packet longer than the
       command keeps, from its <code class="Cm">max</code> or the most the XTCE
