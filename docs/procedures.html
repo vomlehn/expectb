@@ -235,19 +235,19 @@
 </head>
 <body>
 <h1 id="design-procedures-in-scripts">Design: procedures in scripts</h1>
-<p>Status: implemented, as expectb(1) describes, but for the builders
-for programs, <code>eb_fn</code> and <code>eb_return</code>, which wait
-for the statement builders of <a href="bindings.html">bindings.md</a>.
-The decisions made in review are under <a
-href="#settled-in-review">Settled in review</a>, and the ways the
-implementation differs from this design under <a
+<p>Status: implemented, as expectb(1) describes. The builders for
+programs this design proposed, <code>eb_fn</code> and
+<code>eb_return</code>, were dropped with the statement builders of <a
+href="bindings.html">bindings.md</a>. The decisions made in review are
+under <a href="#settled-in-review">Settled in review</a>, and the ways
+the implementation differs from this design under <a
 href="#how-it-was-built">How it was built</a>.</p>
 <p>An expect(1) script is Tcl, so it names a group of commands with
 <code>proc</code> and runs it from several places, and a procedure can
 itself <code>expect</code> and <code>send</code>. expectb has no way to
 do that: the functions a program gives compute a value, and can't run
-statements. This is item 3 of <a
-href="parity.html#what-could-come-next">parity.md</a>, and the first
+statements. This was item 3 of the list of what could come next in <a
+href="parity.html#where-the-line-is-drawn">parity.md</a>, and the first
 open question of <a
 href="bindings.html#open-questions">bindings.md</a>.</p>
 <p>This design adds procedures written in the script, and a parser
@@ -512,15 +512,6 @@ recursive script is refused under every setting: by the parser under
 <code>warn</code> and <code>allow</code>, as the allocation check
 refuses one with <code>max unbounded</code>.</p></li>
 </ul>
-<h2 id="building-procedures-from-a-program">Building procedures from a
-program</h2>
-<p>The <a href="bindings.html#the-model">bindings</a> build a script
-from statements. Procedures add two builders:
-<code>eb_fn(name, parameters, body)</code>, which declares one in the
-list it is added to, at its top level, and
-<code>eb_return(value)</code>. A program calls one with
-<code>eb_call</code>, as it calls any function, and the recursion check
-runs when the list is compiled, as the other syntax checks do.</p>
 <h2 id="lexing-and-grammar">Lexing and grammar</h2>
 <ul>
 <li><p><strong>New keywords:</strong> <code>fn</code> and
@@ -586,8 +577,7 @@ parameters and results from the calls; a note for
 </tr>
 <tr>
 <td><code>libexpectb/capi</code>, <code>libexpectb/python</code></td>
-<td><code>recursion</code> in the options, <code>eb_fn</code> and
-<code>eb_return</code></td>
+<td><code>recursion</code> in the options</td>
 </tr>
 <tr>
 <td><code>expectb-cmd/src/main.rs</code></td>
@@ -600,7 +590,7 @@ regenerated syntax</td>
 </tr>
 <tr>
 <td><code>libexpectb/docs/libexpectb.3</code></td>
-<td><code>Recursion</code> and the new builders</td>
+<td><code>Recursion</code></td>
 </tr>
 <tr>
 <td><code>docs/parity.md</code></td>

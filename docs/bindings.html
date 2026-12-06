@@ -166,94 +166,30 @@
       vertical-align: middle;
     }
     .display.math{display: block; text-align: center; margin: 0.5rem auto;}
-    /* CSS for syntax highlighting */
-    html { -webkit-text-size-adjust: 100%; }
-    pre > code.sourceCode { white-space: pre; position: relative; }
-    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
-    pre > code.sourceCode > span:empty { height: 1.2em; }
-    .sourceCode { overflow: visible; }
-    code.sourceCode > span { color: inherit; text-decoration: inherit; }
-    div.sourceCode { margin: 1em 0; }
-    pre.sourceCode { margin: 0; }
-    @media screen {
-    div.sourceCode { overflow: auto; }
-    }
-    @media print {
-    pre > code.sourceCode { white-space: pre-wrap; }
-    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-    }
-    pre.numberSource code
-      { counter-reset: source-line 0; }
-    pre.numberSource code > span
-      { position: relative; left: -4em; counter-increment: source-line; }
-    pre.numberSource code > span > a:first-child::before
-      { content: counter(source-line);
-        position: relative; left: -1em; text-align: right; vertical-align: baseline;
-        border: none; display: inline-block;
-        -webkit-touch-callout: none; -webkit-user-select: none;
-        -khtml-user-select: none; -moz-user-select: none;
-        -ms-user-select: none; user-select: none;
-        padding: 0 4px; width: 4em;
-        color: #aaaaaa;
-      }
-    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
-    div.sourceCode
-      {   }
-    @media screen {
-    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
-    }
-    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
-    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
-    code span.at { color: #7d9029; } /* Attribute */
-    code span.bn { color: #40a070; } /* BaseN */
-    code span.bu { color: #008000; } /* BuiltIn */
-    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
-    code span.ch { color: #4070a0; } /* Char */
-    code span.cn { color: #880000; } /* Constant */
-    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
-    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
-    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
-    code span.dt { color: #902000; } /* DataType */
-    code span.dv { color: #40a070; } /* DecVal */
-    code span.er { color: #ff0000; font-weight: bold; } /* Error */
-    code span.ex { } /* Extension */
-    code span.fl { color: #40a070; } /* Float */
-    code span.fu { color: #06287e; } /* Function */
-    code span.im { color: #008000; font-weight: bold; } /* Import */
-    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
-    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
-    code span.op { color: #666666; } /* Operator */
-    code span.ot { color: #007020; } /* Other */
-    code span.pp { color: #bc7a00; } /* Preprocessor */
-    code span.sc { color: #4070a0; } /* SpecialChar */
-    code span.ss { color: #bb6688; } /* SpecialString */
-    code span.st { color: #4070a0; } /* String */
-    code span.va { color: #19177c; } /* Variable */
-    code span.vs { color: #4070a0; } /* VerbatimString */
-    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
   </style>
 </head>
 <body>
 <h1 id="design-using-libexpectb-from-rust-c-c-and-python">Design: using
 libexpectb from Rust, C, C++ and Python</h1>
-<p>Status: proposed, for review, and partly implemented. What is
-implemented is described in libexpectb(3) and under <a
-href="#implemented-so-far">Implemented so far</a>.</p>
-<p>This document proposes how programs in Rust, C, C++ and Python use
-libexpectb: they build a script from statements, give it functions of
+<p>Status: implemented, and described in libexpectb(3). Building a
+script from statements in the program, with a builder for each
+statement, was designed here too, and was dropped on 2026-12-06: a
+program gives its script as expectb text, which covers what the builders
+would have done.</p>
+<p>This document describes how programs in Rust, C, C++ and Python use
+libexpectb: they parse a script from expectb text, give it functions of
 their own, which the script calls with the <code>call</code> statement,
-and run it. The library interface is described in libexpectb(3) once the
-design is settled. It builds on the allocation design, in
+and run it. It builds on the allocation design, in
 <code>allocation.md</code>, the captures design, in
 <code>captures.md</code>, and the functions of
 <code>conditions.md</code>.</p>
 <h2 id="goals">Goals</h2>
 <ol type="1">
-<li>Let a program build a script from the statements of the language,
-one at a time or parsed from expectb text, and give it functions of its
-own, which the script calls wherever a statement can go.</li>
-<li>Have the order the script runs in follow from how it is built, so
-that nothing can be run out of order.</li>
+<li>Let a program run a script given as expectb text, and give it
+functions of its own, which the script calls wherever a statement can
+go.</li>
+<li>Have the script set the order things run in, so that nothing can be
+run out of order.</li>
 <li>Give Rust, C, C++ and Python the same vocabulary, as far as each
 language allows, in that order of priority.</li>
 <li>Keep simple things simple: a function that only does something
@@ -266,519 +202,31 @@ language, so the program's code is a function in a table, which a script
 calls by name with <code>call</code>, as an expect(1) script calls a
 procedure.</p>
 <h2 id="the-model">The model</h2>
-<p>A script is a tree of statements, built by the program and then
-run:</p>
+<p>A script is expectb text, parsed by the library, then run:</p>
 <ul>
-<li><strong>Statements come from builders,</strong> one for each
-statement of the language, named after it: <code>eb_send</code>,
-<code>eb_expect</code>, <code>eb_match</code>, <code>eb_loop</code> and
-so on. <code>eb_parse</code> parses expectb text into statements.</li>
-<li><strong>A list of statements</strong> is what <code>eb_parse</code>
-returns, what a body holds, and what is run. Lists join, in order.</li>
 <li><strong>The program's code is functions,</strong> in the table of
 functions that <a
 href="conditions.html#where-functions-come-from">conditions.md</a>
-describes, given when the script is run. The script calls them with
+describes, given when the script is parsed. The script calls them with
 <code>call f(...);</code> or <code>$x = call f(...);</code>, which can
 go anywhere a statement can go, including inside a <code>try</code> or a
 <code>loop</code>. There are no callbacks besides.</li>
 <li><strong>The script handles flow.</strong> Loops, branches,
 <code>break</code> and <code>exit</code> are written in the script, as
-in a script file. A function computes a value, or does something and
-returns no bytes; it doesn't change the flow. A function that fails ends
-the run with its error.</li>
+in a script file. A function computes a value, true or false, or does
+something and returns no bytes; it doesn't change the flow. A function
+that fails ends the run with its error.</li>
 <li><strong>Running</strong> sizes and allocates everything the script
 needs, then runs it to the end, or to an <code>exit</code> or an
 error.</li>
 </ul>
-<p>The order is the tree. A program can't run a statement out of place,
-because statements only run where the tree puts them.</p>
-<h2 id="rust">Rust</h2>
-<h3 id="an-example">An example</h3>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode rust"><code class="sourceCode rust"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">libexpectb::</span><span class="op">{</span><span class="pp">prelude::</span><span class="op">*,</span> Expectb<span class="op">,</span> Function<span class="op">,</span> Functions<span class="op">,</span> Io<span class="op">};</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">-&gt;</span> <span class="pp">libexpectb::</span><span class="dt">Result</span><span class="op">&lt;</span>()<span class="op">&gt;</span> <span class="op">{</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">mut</span> lines <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">mut</span> functions <span class="op">=</span> <span class="pp">Functions::</span>builtin()<span class="op">;</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    functions<span class="op">.</span>add(<span class="pp">Function::</span>new(<span class="st">&quot;sign&quot;</span><span class="op">,</span> <span class="op">&amp;</span>[<span class="pp">Arg::</span>Value]<span class="op">,</span> <span class="dv">32</span><span class="op">,</span></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>        <span class="op">|</span>_ctx<span class="op">,</span> args<span class="op">,</span> out<span class="op">|</span> sign(args[<span class="dv">0</span>]<span class="op">.</span>bytes()<span class="op">,</span> out)))<span class="op">?;</span></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    functions<span class="op">.</span>add(<span class="pp">Function::</span>new(<span class="st">&quot;log_line&quot;</span><span class="op">,</span> <span class="op">&amp;</span>[<span class="pp">Arg::</span>Value]<span class="op">,</span> <span class="dv">0</span><span class="op">,</span></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>        <span class="op">|</span>_ctx<span class="op">,</span> args<span class="op">,</span> _out<span class="op">|</span> <span class="op">{</span></span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>            lines <span class="op">+=</span> <span class="dv">1</span><span class="op">;</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>            log(args[<span class="dv">0</span>]<span class="op">.</span>bytes())<span class="op">;</span></span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>            <span class="cn">Ok</span>(<span class="dv">0</span>)</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span>))<span class="op">?;</span></span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> login <span class="op">=</span> eb_parse(<span class="st">r#&quot;</span></span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="st">        expect &quot;login: &quot;;    send &quot;admin\n&quot;;</span></span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="st">        expect &quot;Password: &quot;; send &quot;secret\n&quot;;</span></span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="st">        expect &quot;$ &quot;;</span></span>
-<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="st">    &quot;#</span>)<span class="op">;</span></span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> uptime <span class="op">=</span> eb_send(<span class="st">r#&quot;&quot;uptime\n&quot;&quot;#</span>)</span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>        <span class="op">+</span> eb_match([</span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>            eb_try(<span class="st">r#&quot;&quot;load average&quot; .{0,40}? 0x[0a]&quot;#</span><span class="op">,</span> ())<span class="op">,</span></span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>            eb_try(<span class="st">r#&quot;&quot;not found&quot;&quot;#</span><span class="op">,</span></span>
-<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>                   eb_parse(<span class="st">r#&quot;eprintln &quot;no uptime&quot;; exit failure;&quot;#</span>))<span class="op">,</span></span>
-<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>        ])<span class="op">;</span></span>
-<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>    <span class="co">// A function with a value: the script binds it to $token</span></span>
-<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> auth <span class="op">=</span> eb_parse(<span class="st">r#&quot;</span></span>
-<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a><span class="st">        $nonce = expect &quot;nonce &quot; .{16} 0x[0a];</span></span>
-<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a><span class="st">        $token = call sign($nonce);</span></span>
-<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a><span class="st">        send &quot;auth &quot; $token 0x[0a];</span></span>
-<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a><span class="st">    &quot;#</span>)<span class="op">;</span></span>
-<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> watch <span class="op">=</span> eb_send(<span class="st">r#&quot;&quot;tail -f /var/log/app\n&quot;&quot;#</span>)</span>
-<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>        <span class="op">+</span> eb_loop(eb_match([</span>
-<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>            eb_try(<span class="st">r#&quot;&quot;READY&quot;&quot;#</span><span class="op">,</span> eb_break())<span class="op">,</span></span>
-<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>            eb_try(<span class="st">&quot;$line = .{0,200}? 0x[0a]&quot;</span><span class="op">,</span></span>
-<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>                   eb_parse(<span class="st">&quot;call log_line($line);&quot;</span>))<span class="op">,</span></span>
-<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>        ]))<span class="op">;</span></span>
-<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> script <span class="op">=</span> login <span class="op">+</span> uptime <span class="op">+</span> auth <span class="op">+</span> watch <span class="op">+</span> eb_send(<span class="st">r#&quot;&quot;exit\n&quot;&quot;#</span>)<span class="op">;</span></span>
-<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>    <span class="pp">Expectb::</span>new(functions)<span class="op">.</span>parsing_only()</span>
-<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>        <span class="op">.</span>run(script<span class="op">,</span> <span class="pp">Io::</span>tcp(<span class="st">&quot;device:23&quot;</span>))<span class="op">?;</span></span>
-<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{lines} lines&quot;</span>)<span class="op">;</span></span>
-<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>    <span class="cn">Ok</span>(())</span>
-<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-<h3 id="the-builders">The builders</h3>
-<table>
-<thead>
-<tr>
-<th>Function</th>
-<th>Builds</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>eb_send(data)</code>, <code>eb_expect(pattern)</code></td>
-<td><code>send data;</code>, <code>expect pattern;</code>, with
-<code>$name =</code> for a capture</td>
-</tr>
-<tr>
-<td><code>eb_match([...])</code></td>
-<td><code>match { ... }</code>, from its arms</td>
-</tr>
-<tr>
-<td><code>eb_try(pattern, body)</code>,
-<code>eb_otherwise(body)</code></td>
-<td>a <code>try</code>, <code>try($name) pattern</code>, and an
-<code>otherwise</code>, which goes last</td>
-</tr>
-<tr>
-<td><code>eb_loop(body)</code>, <code>eb_break()</code>,
-<code>eb_exit(status)</code></td>
-<td><code>loop</code>, <code>break;</code>, <code>exit</code></td>
-</tr>
-<tr>
-<td><code>eb_print(text)</code>, <code>eb_println(text)</code>,
-<code>eb_sleep(secs)</code></td>
-<td>the printing commands and <code>sleep</code></td>
-</tr>
-<tr>
-<td><code>eb_parse(text)</code></td>
-<td>any statements, parsed from expectb text, including
-<code>call</code></td>
-</tr>
-<tr>
-<td><code>eb_stmts([...])</code></td>
-<td>a list of statements, from an array of them</td>
-</tr>
-</tbody>
-</table>
-<p>There is no builder for <code>call</code>: a call is written in
-expectb text, with <code>eb_parse</code>, as in
-<code>eb_parse("call log_line($line);")</code>, so it reads the same in
-a program as in a script file.</p>
-<p>The prefix keeps the names of the statements without clashing with
-Rust's keywords: <code>try</code>, <code>match</code> and
-<code>loop</code> are all reserved, and Rust doesn't allow a macro to be
-named after a keyword either. The same names serve C, C++ and Python,
-where <code>try</code> is a keyword too.</p>
-<h3 id="the-types">The types</h3>
-<table>
-<thead>
-<tr>
-<th>Type</th>
-<th>What it is</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>Stmt&lt;'a&gt;</code></td>
-<td>one statement</td>
-</tr>
-<tr>
-<td><code>Stmts&lt;'a&gt;</code></td>
-<td>a list of statements, in order: from <code>eb_parse</code>,
-<code>eb_stmts</code> and <code>+</code></td>
-</tr>
-<tr>
-<td><code>Arm&lt;'a&gt;</code></td>
-<td>a <code>try</code> or an <code>otherwise</code>; only
-<code>eb_match</code> takes one</td>
-</tr>
-</tbody>
-</table>
-<ul>
-<li><strong><code>+</code> joins</strong> any mix of <code>Stmt</code>
-and <code>Stmts</code>, in order. A body or a script can be anything
-that converts into <code>Stmts</code>: a <code>Stmts</code>, one
-<code>Stmt</code>, or <code>()</code> for an empty body.</li>
-<li><strong>A list isn't a block.</strong> Joining lists doesn't make a
-new scope, so a <code>$nonce</code> bound in one piece is seen by the
-next, as for statements in one block in <code>captures.md</code>.</li>
-<li><strong><code>Arm</code> is a type of its own,</strong> so the
-compiler rejects a <code>try</code> where a statement goes. The types
-follow the grammar.</li>
-</ul>
-<h3 id="functions-can-borrow">Functions can borrow</h3>
-<p><code>'a</code> is the lifetime of whatever the functions in the
-table borrow. In the example, <code>log_line</code> borrows
-<code>lines</code>, which the program reads after the run.
-<code>Expectb::new</code> takes the table, and <code>run</code> takes
-the <code>Expectb</code>, so the borrow ends when <code>run</code>
-returns. A function that owns its state has no borrows, and its table
-has the lifetime <code>'static</code>.</p>
-<h3 id="statements-can-be-reused">Statements can be reused</h3>
-<p>A statement is shared, not copied: inside, it is an <code>Rc</code>
-of the built node, so <code>clone</code> is cheap and doesn't copy the
-tree. A piece can go in more than one place:</p>
-<div class="sourceCode" id="cb2"><pre
-class="sourceCode rust"><code class="sourceCode rust"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> script <span class="op">=</span> login<span class="op">.</span>clone() <span class="op">+</span> work <span class="op">+</span> eb_send(<span class="st">r#&quot;&quot;logout\n&quot;&quot;#</span>) <span class="op">+</span> login <span class="op">+</span> more<span class="op">;</span></span></code></pre></div>
-<ul>
-<li><strong>A statement can't change once built,</strong> so sharing it
-is safe.</li>
-<li><strong>A function's own state can change.</strong> It is a closure
-that is <code>FnMut</code>, held in the table, which the session
-owns.</li>
-<li><strong>A function can't run inside itself.</strong> It is called by
-a <code>call</code> statement and returns before the next statement, and
-it can't run statements of its own, so nothing can call it again while
-it runs.</li>
-<li><strong><code>Arc</code>, not <code>Rc</code>.</strong> Everything
-should be thread-safe, so statements are shared with <code>Arc</code>. A
-compiled script is <code>Send</code> and <code>Sync</code>, and runs on
-several threads at once, each run with its own I/O object; commands, I/O
-objects and functions are <code>Send</code>, and commands
-<code>Sync</code> too. A run itself is <code>Send</code>, its XTCE
-included, since tcs-dynxtce (now tcsxtce-parse's run-time codec) became
-thread-safe; runs of a script that holds XTCE take turns, as its
-parameters' values carry from run to run. (This was <code>Rc</code> at
-first, as a script was meant to run on one thread; the rule changed in
-November 2026.)</li>
-</ul>
-<h3 id="inside-a-function">Inside a function</h3>
-<p>A function is given its context, its arguments and storage for its
-result, as <a
-href="conditions.html#where-functions-come-from">conditions.md</a>
-says:</p>
-<table>
-<thead>
-<tr>
-<th>Given</th>
-<th>What it is</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>ctx.at()</code></td>
-<td>where the <code>call</code> is in the script</td>
-</tr>
-<tr>
-<td><code>ctx.mission()</code></td>
-<td>the XTCE mission, if there is one</td>
-</tr>
-<tr>
-<td><code>args[i].bytes()</code></td>
-<td>an argument's bytes, borrowed, so nothing is copied</td>
-</tr>
-<tr>
-<td><code>out</code></td>
-<td>storage for the result, as long as the entry's longest result</td>
-</tr>
-</tbody>
-</table>
-<p>It returns how many bytes of <code>out</code> it wrote, or a
-<code>FunctionError</code>, which ends the run with the function's
-message and the line of the <code>call</code>. Because <code>out</code>
-was sized when the script was built, a function can give a value while
-the script runs under <code>parsing-only</code>.</p>
-<h3 id="errors">Errors</h3>
-<p>The builders don't return errors. A syntax error in
-<code>eb_parse</code> text, a pattern too big for
-<code>--max-match-memory</code>, a name that isn't bound where it is
-used, or a <code>call</code> of a function that isn't in the table, or
-with the wrong arguments, is kept in the tree, and <code>run</code>
-reports every one of them, each at its line, before anything runs. A
-mismatch, a timeout or a failed read ends the run, and <code>run</code>
-returns it.</p>
-<h3 id="statements-of-your-own">Statements of your own</h3>
-<p>The interface underneath every statement is the <code>Cmd</code>
-trait. A program can implement it and wrap the result:</p>
-<div class="sourceCode" id="cb3"><pre
-class="sourceCode rust"><code class="sourceCode rust"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">let</span> script <span class="op">=</span> login <span class="op">+</span> <span class="pp">Stmt::</span>new(<span class="pp">MyProbe::</span>new()) <span class="op">+</span> watch<span class="op">;</span></span></code></pre></div>
-<h2 id="c">C</h2>
-<h3 id="the-functions">The functions</h3>
-<div class="sourceCode" id="cb4"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="kw">struct</span> eb_stmt eb_stmt<span class="op">;</span>     <span class="co">/* one statement */</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="kw">struct</span> eb_stmts eb_stmts<span class="op">;</span>   <span class="co">/* a list of statements */</span></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="kw">struct</span> eb_arm eb_arm<span class="op">;</span>       <span class="co">/* a try or an otherwise */</span></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>eb_stmts <span class="op">*</span>eb_parse<span class="op">(</span><span class="dt">const</span> <span class="dt">char</span> <span class="op">*</span>text<span class="op">);</span></span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>eb_stmt <span class="op">*</span>eb_send<span class="op">(</span><span class="dt">const</span> <span class="dt">char</span> <span class="op">*</span>data<span class="op">);</span></span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>eb_stmt <span class="op">*</span>eb_expect<span class="op">(</span><span class="dt">const</span> <span class="dt">char</span> <span class="op">*</span>pattern<span class="op">);</span></span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>eb_stmt <span class="op">*</span>eb_match<span class="op">(</span>eb_arm <span class="op">*</span>arm<span class="op">,</span> <span class="op">...);</span>        <span class="co">/* ends with NULL */</span></span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>eb_arm <span class="op">*</span>eb_try<span class="op">(</span><span class="dt">const</span> <span class="dt">char</span> <span class="op">*</span>pattern<span class="op">,</span> eb_stmts <span class="op">*</span>body<span class="op">);</span></span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>eb_arm <span class="op">*</span>eb_otherwise<span class="op">(</span>eb_stmts <span class="op">*</span>body<span class="op">);</span></span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>eb_stmt <span class="op">*</span>eb_loop<span class="op">(</span>eb_stmts <span class="op">*</span>body<span class="op">);</span></span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>eb_stmts <span class="op">*</span>eb_stmts_new<span class="op">(</span>eb_stmt <span class="op">*</span>stmt<span class="op">,</span> <span class="op">...);</span> <span class="co">/* ends with NULL */</span></span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>eb_stmts <span class="op">*</span>eb_stmts_add<span class="op">(</span>eb_stmts <span class="op">*</span>list<span class="op">,</span> eb_stmt <span class="op">*</span>stmt<span class="op">);</span></span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>eb_stmts <span class="op">*</span>eb_stmts_join<span class="op">(</span>eb_stmts <span class="op">*</span>list<span class="op">,</span> eb_stmts <span class="op">*</span>more<span class="op">);</span></span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>eb_stmt <span class="op">*</span>eb_stmt_ref<span class="op">(</span>eb_stmt <span class="op">*</span>stmt<span class="op">);</span></span>
-<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>eb_stmts <span class="op">*</span>eb_stmts_ref<span class="op">(</span>eb_stmts <span class="op">*</span>list<span class="op">);</span></span>
-<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> eb_stmt_unref<span class="op">(</span>eb_stmt <span class="op">*</span>stmt<span class="op">);</span></span>
-<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> eb_stmts_unref<span class="op">(</span>eb_stmts <span class="op">*</span>list<span class="op">);</span></span>
-<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="kw">struct</span> eb_functions eb_functions<span class="op">;</span>   <span class="co">/* a table of functions */</span></span>
-<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="kw">struct</span> eb_context eb_context<span class="op">;</span>   <span class="co">/* what a function is given */</span></span>
-<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="kw">struct</span> <span class="op">{</span></span>
-<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>    <span class="dt">const</span> <span class="dt">uint8_t</span> <span class="op">*</span>data<span class="op">;</span></span>
-<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>    <span class="dt">size_t</span> len<span class="op">;</span></span>
-<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a><span class="op">}</span> eb_arg<span class="op">;</span>                   <span class="co">/* one argument */</span></span>
-<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="dt">int</span> <span class="op">(*</span>eb_function<span class="op">)(</span><span class="dt">const</span> eb_context <span class="op">*</span>ctx<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>state<span class="op">,</span></span>
-<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>               <span class="dt">const</span> eb_arg <span class="op">*</span>args<span class="op">,</span> <span class="dt">size_t</span> nargs<span class="op">,</span></span>
-<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>               <span class="dt">uint8_t</span> <span class="op">*</span>out<span class="op">,</span> <span class="dt">size_t</span> max<span class="op">,</span> <span class="dt">size_t</span> <span class="op">*</span>len<span class="op">);</span></span>
-<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>eb_functions <span class="op">*</span>eb_functions_builtin<span class="op">(</span><span class="dt">void</span><span class="op">);</span></span>
-<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> eb_functions_add<span class="op">(</span>eb_functions <span class="op">*</span>table<span class="op">,</span> <span class="dt">const</span> <span class="dt">char</span> <span class="op">*</span>name<span class="op">,</span></span>
-<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a>             <span class="dt">const</span> eb_arg_kind <span class="op">*</span>kinds<span class="op">,</span> <span class="dt">size_t</span> nkinds<span class="op">,</span> <span class="dt">size_t</span> max<span class="op">,</span></span>
-<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a>             eb_function fn<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>state<span class="op">,</span> <span class="dt">void</span> <span class="op">(*</span>free_state<span class="op">)(</span><span class="dt">void</span> <span class="op">*));</span></span>
-<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> eb_run<span class="op">(</span>eb_stmts <span class="op">*</span>script<span class="op">,</span> eb_functions <span class="op">*</span>functions<span class="op">,</span></span>
-<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a>       <span class="dt">const</span> eb_config <span class="op">*</span>config<span class="op">,</span> <span class="dt">const</span> eb_io <span class="op">*</span>io<span class="op">);</span></span>
-<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a><span class="dt">const</span> <span class="dt">char</span> <span class="op">*</span>eb_error<span class="op">(</span><span class="dt">void</span><span class="op">);</span></span>
-<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a>eb_location eb_at<span class="op">(</span><span class="dt">const</span> eb_context <span class="op">*</span>ctx<span class="op">);</span></span></code></pre></div>
-<p>C has no operator overloading, so <code>eb_stmts_add</code> appends a
-statement and <code>eb_stmts_join</code> appends a list, in place of
-<code>+</code>.</p>
-<h3 id="who-owns-what">Who owns what</h3>
-<p>Every statement, list and arm is counted: it lives until its last
-reference is dropped. The rules are the same for every function:</p>
-<table>
-<thead>
-<tr>
-<th>Rule</th>
-<th>Meaning</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>A builder returns a new reference.</strong></td>
-<td>The caller owns it, until it passes it on or drops it.</td>
-</tr>
-<tr>
-<td><strong>Passing a reference gives it away.</strong></td>
-<td>Every function that takes a statement, list, arm or table takes the
-caller's reference: <code>eb_match</code>, <code>eb_try</code>,
-<code>eb_otherwise</code>, <code>eb_loop</code>,
-<code>eb_stmts_new</code>, <code>eb_stmts_add</code>,
-<code>eb_stmts_join</code> and <code>eb_run</code>, which takes the
-script and the table. After the call, the caller must not use or drop
-it.</td>
-</tr>
-<tr>
-<td><strong>To keep using one, take another reference
-first.</strong></td>
-<td><code>eb_stmt_ref</code> and <code>eb_stmts_ref</code> return
-another reference to the same thing, which is how a piece is used
-twice.</td>
-</tr>
-<tr>
-<td><strong>What isn't passed on must be dropped.</strong></td>
-<td><code>eb_stmt_unref</code> and <code>eb_stmts_unref</code> drop a
-reference that was never given away.</td>
-</tr>
-<tr>
-<td><strong><code>eb_stmts_add</code> and <code>eb_stmts_join</code>
-return their first argument.</strong></td>
-<td>It is the same list, with more on the end, so calls can be
-chained.</td>
-</tr>
-<tr>
-<td><strong>A NULL body is an empty body.</strong></td>
-<td><code>eb_try(pattern, NULL)</code> is a <code>try</code> with
-nothing in its block.</td>
-</tr>
-<tr>
-<td><strong>Builders never return NULL.</strong></td>
-<td>A syntax error is kept in the tree and reported by
-<code>eb_run</code>, as in Rust. Running out of memory aborts the
-program, as it does in Rust.</td>
-</tr>
-<tr>
-<td><strong>A function's <code>state</code> belongs to the
-table.</strong></td>
-<td>When the table is dropped, after <code>eb_run</code>,
-<code>free_state</code> is called on it, if it isn't NULL. A program
-that keeps the state itself passes NULL, and the state must then stay
-valid until <code>eb_run</code> returns.</td>
-</tr>
-<tr>
-<td><strong>An argument's bytes are borrowed.</strong></td>
-<td>They are valid until the function returns.</td>
-</tr>
-<tr>
-<td><strong>A name in the table can't be replaced.</strong></td>
-<td><code>eb_functions_add</code> fails for a name already in the table,
-built in or added.</td>
-</tr>
-</tbody>
-</table>
-<p>So a program that builds a script and runs it frees nothing:
-<code>eb_run</code> takes the whole tree and the table, and drops them
-when it returns.</p>
-<h3 id="errors-1">Errors</h3>
-<p><code>eb_run</code> returns <code>EB_OK</code>,
-<code>EB_EXIT_FAILURE</code> for a script that ran
-<code>exit failure</code>, or <code>EB_ERROR</code>. After
-<code>EB_ERROR</code>, <code>eb_error</code> gives the message,
-including every problem found in the tree. The message belongs to the
-thread that called <code>eb_run</code>, and lasts until its next
-call.</p>
-<h3 id="an-example-1">An example</h3>
-<div class="sourceCode" id="cb5"><pre class="sourceCode c"><code class="sourceCode c"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">struct</span> watch <span class="op">{</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    <span class="dt">unsigned</span> lines<span class="op">;</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="dt">static</span> <span class="dt">int</span> log_line<span class="op">(</span><span class="dt">const</span> eb_context <span class="op">*</span>ctx<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>state<span class="op">,</span> <span class="dt">const</span> eb_arg <span class="op">*</span>args<span class="op">,</span></span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>            <span class="dt">size_t</span> nargs<span class="op">,</span> <span class="dt">uint8_t</span> <span class="op">*</span>out<span class="op">,</span> <span class="dt">size_t</span> max<span class="op">,</span> <span class="dt">size_t</span> <span class="op">*</span>len<span class="op">)</span></span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">struct</span> watch <span class="op">*</span>w <span class="op">=</span> state<span class="op">;</span></span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    w<span class="op">-&gt;</span>lines<span class="op">++;</span></span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    fwrite<span class="op">(</span>args<span class="op">[</span><span class="dv">0</span><span class="op">].</span>data<span class="op">,</span> <span class="dv">1</span><span class="op">,</span> args<span class="op">[</span><span class="dv">0</span><span class="op">].</span>len<span class="op">,</span> stdout<span class="op">);</span></span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="op">*</span>len <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> EB_OK<span class="op">;</span></span>
-<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
-<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> run_watch<span class="op">(</span><span class="dt">void</span><span class="op">)</span></span>
-<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
-<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">struct</span> watch w <span class="op">=</span> <span class="op">{</span> <span class="dv">0</span> <span class="op">};</span></span>
-<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>    eb_arg_kind value <span class="op">=</span> EB_ARG_VALUE<span class="op">;</span></span>
-<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>    eb_functions <span class="op">*</span>functions <span class="op">=</span> eb_functions_builtin<span class="op">();</span></span>
-<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>    eb_stmts <span class="op">*</span>script <span class="op">=</span> eb_parse<span class="op">(</span>LOGIN_TEXT<span class="op">);</span></span>
-<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>    eb_functions_add<span class="op">(</span>functions<span class="op">,</span> <span class="st">&quot;log_line&quot;</span><span class="op">,</span> <span class="op">&amp;</span>value<span class="op">,</span> <span class="dv">1</span><span class="op">,</span> <span class="dv">0</span><span class="op">,</span> log_line<span class="op">,</span> <span class="op">&amp;</span>w<span class="op">,</span></span>
-<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>             NULL<span class="op">);</span></span>
-<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>    eb_stmts_add<span class="op">(</span>script<span class="op">,</span> eb_send<span class="op">(</span><span class="st">&quot;</span><span class="sc">\&quot;</span><span class="st">tail -f /var/log/app</span><span class="sc">\\</span><span class="st">n</span><span class="sc">\&quot;</span><span class="st">&quot;</span><span class="op">));</span></span>
-<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>    eb_stmts_add<span class="op">(</span>script<span class="op">,</span></span>
-<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>             eb_loop<span class="op">(</span>eb_stmts_new<span class="op">(</span>eb_match<span class="op">(</span></span>
-<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>                 eb_try<span class="op">(</span><span class="st">&quot;</span><span class="sc">\&quot;</span><span class="st">READY</span><span class="sc">\&quot;</span><span class="st">&quot;</span><span class="op">,</span></span>
-<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>                    eb_stmts_new<span class="op">(</span>eb_break<span class="op">(),</span> NULL<span class="op">)),</span></span>
-<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>                 eb_try<span class="op">(</span><span class="st">&quot;$line = .{0,200}? 0x[0a]&quot;</span><span class="op">,</span></span>
-<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>                    eb_parse<span class="op">(</span><span class="st">&quot;call log_line($line);&quot;</span><span class="op">)),</span></span>
-<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a>                 NULL<span class="op">),</span> NULL<span class="op">)));</span></span>
-<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>eb_run<span class="op">(</span>script<span class="op">,</span> functions<span class="op">,</span></span>
-<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a>           <span class="op">&amp;(</span>eb_config<span class="op">){</span> <span class="op">.</span>mem_alloc <span class="op">=</span> EB_PARSING_ONLY <span class="op">},</span></span>
-<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a>           <span class="op">&amp;(</span>eb_io<span class="op">){</span> <span class="op">.</span>kind <span class="op">=</span> EB_TCP<span class="op">,</span> <span class="op">.</span>address <span class="op">=</span> <span class="st">&quot;device:23&quot;</span> <span class="op">})</span> <span class="op">!=</span></span>
-<span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a>        EB_OK<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb5-38"><a href="#cb5-38" aria-hidden="true" tabindex="-1"></a>        fprintf<span class="op">(</span>stderr<span class="op">,</span> <span class="st">&quot;</span><span class="sc">%s\n</span><span class="st">&quot;</span><span class="op">,</span> eb_error<span class="op">());</span></span>
-<span id="cb5-39"><a href="#cb5-39" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="op">-</span><span class="dv">1</span><span class="op">;</span></span>
-<span id="cb5-40"><a href="#cb5-40" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
-<span id="cb5-41"><a href="#cb5-41" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> w<span class="op">.</span>lines<span class="op">;</span></span>
-<span id="cb5-42"><a href="#cb5-42" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-<h2 id="c-1">C++</h2>
-<p>C++ uses the same header as C, <code>expectb.h</code>: its C
-declarations compile as C++ too, and the C++ classes are in the same
-file, under <code>#ifdef __cplusplus</code>, in the namespace
-<code>expectb</code>, with the same <code>eb_</code> names. There is no
-separate <code>.hpp</code>.</p>
-<ul>
-<li><strong><code>Stmt</code>, <code>Stmts</code> and <code>Arm</code>
-are copyable.</strong> Copying takes another reference, and the
-destructor drops it, so a C++ program never calls <code>eb_*_ref</code>
-or <code>eb_*_unref</code>. Reusing a piece is just using it again.</li>
-<li><strong><code>+</code> joins</strong> statements and lists, as in
-Rust.</li>
-<li><strong><code>eb_match</code> and <code>eb_stmts</code> take their
-arguments directly,</strong> as variadic templates,
-<code>eb_match(eb_try(...), eb_try(...))</code>. Because the types are
-copyable, a braced list works too.</li>
-<li><strong>Functions are any callable:</strong> a lambda, a function,
-or an object with <code>operator()</code>, added to a
-<code>Functions</code> table. The table keeps it, and gives libexpectb a
-plain function, a pointer to the callable as its state, and a function
-to delete it.</li>
-<li><strong>Errors are exceptions,</strong> <code>expectb::Error</code>,
-thrown by <code>run</code>.</li>
-</ul>
-<div class="sourceCode" id="cb6"><pre
-class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> <span class="kw">namespace</span> expectb<span class="op">;</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="dt">unsigned</span> lines <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>Functions functions <span class="op">=</span> Functions<span class="op">::</span>builtin<span class="op">();</span></span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>functions<span class="op">.</span>add<span class="op">(</span><span class="st">&quot;log_line&quot;</span><span class="op">,</span> <span class="op">{</span>Arg<span class="op">::</span>Value<span class="op">},</span> <span class="dv">0</span><span class="op">,</span></span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>              <span class="op">[&amp;](</span><span class="at">const</span> Context <span class="op">&amp;</span>ctx<span class="op">,</span> Args args<span class="op">,</span> Out out<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>                  <span class="op">++</span>lines<span class="op">;</span></span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>                  <span class="bu">std::</span>fwrite<span class="op">(</span>args<span class="op">[</span><span class="dv">0</span><span class="op">].</span>data<span class="op">(),</span> <span class="dv">1</span><span class="op">,</span> args<span class="op">[</span><span class="dv">0</span><span class="op">].</span>size<span class="op">(),</span> stdout<span class="op">);</span></span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>                  <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>              <span class="op">});</span></span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a><span class="kw">auto</span> watch <span class="op">=</span> eb_send<span class="op">(</span><span class="st">R&quot;(</span><span class="vs">&quot;tail -f /var/log/app\n&quot;</span><span class="st">)&quot;</span><span class="op">)</span></span>
-<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>           <span class="op">+</span> eb_loop<span class="op">(</span>eb_match<span class="op">(</span></span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>                 eb_try<span class="op">(</span><span class="st">R&quot;(</span><span class="vs">&quot;READY&quot;</span><span class="st">)&quot;</span><span class="op">,</span> eb_break<span class="op">()),</span></span>
-<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>                 eb_try<span class="op">(</span><span class="st">&quot;$line = .{0,200}? 0x[0a]&quot;</span><span class="op">,</span></span>
-<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>                        eb_parse<span class="op">(</span><span class="st">&quot;call log_line($line);&quot;</span><span class="op">))));</span></span>
-<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>Expectb<span class="op">(</span>functions<span class="op">).</span>parsing_only<span class="op">().</span>run<span class="op">(</span>login <span class="op">+</span> watch <span class="op">+</span> eb_send<span class="op">(</span><span class="st">R&quot;(</span><span class="vs">&quot;exit\n&quot;</span><span class="st">)&quot;</span><span class="op">),</span></span>
-<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>                                      Io<span class="op">::</span>tcp<span class="op">(</span><span class="st">&quot;device:23&quot;</span><span class="op">));</span></span></code></pre></div>
 <h2 id="python">Python</h2>
-<div class="sourceCode" id="cb7"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> expectb <span class="im">import</span> Expectb, Functions, Io, eb_parse, eb_send, eb_match, <span class="op">\</span></span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    eb_try, eb_loop, eb_break</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>lines <span class="op">=</span> <span class="dv">0</span></span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> log_line(ctx, line):</span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">global</span> lines</span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    lines <span class="op">+=</span> <span class="dv">1</span></span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(line)</span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="st">b&quot;&quot;</span></span>
-<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>functions <span class="op">=</span> Functions.builtin()</span>
-<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>functions.add(<span class="st">&quot;log_line&quot;</span>, <span class="dv">1</span>, <span class="dv">0</span>, log_line)</span>
-<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>login <span class="op">=</span> eb_parse(<span class="st">&#39;&#39;&#39;</span></span>
-<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a><span class="st">    expect &quot;login: &quot;;    send &quot;admin</span><span class="ch">\\</span><span class="st">n&quot;;</span></span>
-<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a><span class="st">    expect &quot;Password: &quot;; send &quot;secret</span><span class="ch">\\</span><span class="st">n&quot;;</span></span>
-<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a><span class="st">    expect &quot;$ &quot;;</span></span>
-<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a><span class="st">&#39;&#39;&#39;</span>)</span>
-<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>watch <span class="op">=</span> eb_send(<span class="st">&#39;&quot;tail -f /var/log/app</span><span class="ch">\\</span><span class="st">n&quot;&#39;</span>) <span class="op">+</span> eb_loop(eb_match([</span>
-<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>    eb_try(<span class="st">&#39;&quot;READY&quot;&#39;</span>, eb_break()),</span>
-<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>    eb_try(<span class="st">&#39;$line = .{0,200}? 0x[0a]&#39;</span>, eb_parse(<span class="st">&quot;call log_line($line);&quot;</span>)),</span>
-<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>]))</span>
-<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>Expectb(functions).run(login <span class="op">+</span> watch <span class="op">+</span> eb_send(<span class="st">&#39;&quot;exit</span><span class="ch">\\</span><span class="st">n&quot;&#39;</span>),</span>
-<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>                       Io.tcp(<span class="st">&quot;device:23&quot;</span>))</span></code></pre></div>
 <ul>
-<li><strong>Lists and <code>+</code></strong> work as in Rust. A
-statement can be used in more than one place.</li>
-<li><strong>A function is any callable,</strong> given its context and
-its arguments as <code>bytes</code>, copies, as Python requires. It
-returns <code>bytes</code>, which libexpectb copies into the result's
-storage. Bytes longer than the longest result given when it was added
-are an error, which ends the run.</li>
-<li><strong>Errors are exceptions:</strong>
-<code>expectb.Mismatch</code>, <code>expectb.Timeout</code>, and
-<code>expectb.Error</code> for the rest.</li>
+<li><strong>A function is any callable,</strong> given its arguments,
+copies, as Python requires. It returns <code>bytes</code>, or, for a
+boolean function, <code>True</code> or <code>False</code>.</li>
+<li><strong>Errors are exceptions,</strong>
+<code>expectb.Error</code>.</li>
 </ul>
 <h3 id="the-gil">The GIL</h3>
 <ul>
@@ -791,12 +239,11 @@ peer.</li>
 <li><strong>Free-threaded Python,</strong> the build without a GIL (3.13
 and later), needs nothing different. A script still runs on the thread
 that built it.</li>
-<li><strong>A script may be used from any thread.</strong> Statements
-are shared with <code>Arc</code>, as in Rust, and <code>Script</code>
-and <code>Xtce</code> may be made on one thread and used on another;
-runs of a script that holds XTCE take turns. (They were kept to the
-thread that made them until tcs-dynxtce became thread-safe, in November
-2026.)</li>
+<li><strong>A script may be used from any thread.</strong>
+<code>Script</code> and <code>Xtce</code> may be made on one thread and
+used on another; runs of a script that holds XTCE take turns. (They were
+kept to the thread that made them until tcs-dynxtce became thread-safe,
+in November 2026.)</li>
 </ul>
 <h3 id="python-versions">Python versions</h3>
 <p>The bindings are built with PyO3, which supports Python 3 only.
@@ -902,6 +349,11 @@ allocates as it pleases. In Python, <code>parsing-only</code> means only
 that libexpectb doesn't allocate.</p>
 <h2 id="approaches-considered">Approaches considered</h2>
 <ul>
+<li><strong>A builder for each statement,</strong> <code>eb_send</code>,
+<code>eb_match</code>, <code>eb_loop</code> and so on, joined into lists
+in the program. It was designed and dropped: a script given as text does
+the same, in the language's own syntax, with one parser and no second
+vocabulary to keep in step with it.</li>
 <li><strong>Separate handles, run by the program in any order.</strong>
 Each piece of compiled code was a handle the program executed when it
 liked. That couldn't enforce the order the pieces run in, which the
@@ -920,75 +372,8 @@ can't see.</li>
 they are keywords. Macros with the <code>eb_</code> prefix could be
 added later, to check pattern text when the program is compiled.</li>
 </ul>
-<h2 id="implementation-outline">Implementation outline</h2>
-<table>
-<thead>
-<tr>
-<th>File</th>
-<th>Change</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>libexpectb/src/build.rs</code> (new)</td>
-<td><code>Stmt</code>, <code>Stmts</code> and <code>Arm</code>, the
-<code>eb_</code> builders, <code>+</code>, and the errors kept in the
-tree</td>
-</tr>
-<tr>
-<td><code>libexpectb/src/cmd.rs</code></td>
-<td>Statements shared with <code>Rc</code>; the <code>call</code>
-statement</td>
-</tr>
-<tr>
-<td><code>libexpectb/src/functions.rs</code> (new)</td>
-<td>The table of functions, its built-in entries, and the closures'
-state</td>
-</tr>
-<tr>
-<td><code>libexpectb/src/lib.rs</code></td>
-<td><code>Expectb::run</code> over a <code>Stmts</code>, checking the
-tree before it allocates</td>
-</tr>
-<tr>
-<td><code>libexpectb/src/parse.rs</code> (new)</td>
-<td>The parser and the match budget, moved from expectb-cmd, so
-<code>eb_parse</code> can use them</td>
-</tr>
-<tr>
-<td><code>libexpectb/src/ffi.rs</code> (new)</td>
-<td>The C functions, <code>catch_unwind</code> around each, and
-reference counting</td>
-</tr>
-<tr>
-<td><code>libexpectb/capi/include/expectb.h</code></td>
-<td>The one header for C and C++: the C declarations, which compile as
-C++ too, and the C++ classes under <code>#ifdef __cplusplus</code></td>
-</tr>
-<tr>
-<td><code>libexpectb-python/</code> (new)</td>
-<td>The PyO3 module, built with maturin</td>
-</tr>
-<tr>
-<td><code>expectb-cmd/src/main.rs</code></td>
-<td>Runs a script file through <code>eb_parse</code> and
-<code>Expectb::run</code>, as any other program would</td>
-</tr>
-<tr>
-<td><code>packaging/</code></td>
-<td><code>libexpectb.so</code> and the headers in <code>-dev</code>
-packages; a Python wheel</td>
-</tr>
-<tr>
-<td><code>libexpectb/docs/libexpectb.3</code></td>
-<td>The interface for each language, ownership in C, errors across
-languages, and <code>parsing-only</code> in each</td>
-</tr>
-</tbody>
-</table>
-<h2 id="implemented-so-far">Implemented so far</h2>
-<p>The first layer of this design works today, in every language, on
-scripts given as text:</p>
+<h2 id="what-is-implemented">What is implemented</h2>
+<p>In every language:</p>
 <table>
 <thead>
 <tr>
@@ -1039,9 +424,8 @@ scripts given as text:</p>
 </tbody>
 </table>
 <ul>
-<li><p><strong>The parser moved into libexpectb,</strong> from
-expectb-cmd, as the outline above has it, so that every language parses
-scripts the same way.</p></li>
+<li><p><strong>The parser is in libexpectb,</strong> not expectb-cmd, so
+that every language parses scripts the same way.</p></li>
 <li><p><strong>One way to compile and run.</strong>
 <code>libexpectb::script::Script</code> compiles a script and runs it,
 holding its XTCE codec between runs; the expectb command and the C, C++
@@ -1076,8 +460,6 @@ bindings, like <code>libexpectb/xtce</code>, build against the local
 tcs-xtce, <code>../tcs-xtce</code>, until the features they need are
 published.</p></li>
 </ul>
-<p>Still to come: the builders, such as <code>eb_send</code> and
-<code>eb_match</code>.</p>
 <h2 id="open-questions">Open questions</h2>
 <ol type="1">
 <li><strong>Procedures in scripts.</strong> An expect(1) procedure can
@@ -1087,17 +469,11 @@ something outside the script. The expect(1)-like way to name a group of
 statements and run it from several places would be procedures written in
 the script itself. Are they wanted? (Answered: yes. Scripts have them,
 <code>fn</code> and <code>return</code>, as <a
-href="procedures.html">procedures.md</a> describes; the builders
-<code>eb_fn</code> and <code>eb_return</code> wait for the statement
-builders here.)</li>
+href="procedures.html">procedures.md</a> describes.)</li>
 <li><strong>Event loops.</strong> A run blocks until the script ends.
 Fitting a run into Rust <code>async</code>, Python <code>asyncio</code>
 or a C <code>poll</code> loop would need a non-blocking <code>Io</code>.
 Is that wanted, and how soon?</li>
-<li><strong>The prefix in Python.</strong> <code>eb_try</code> is
-natural in C. In Python, <code>expectb.try_</code> might read better.
-Should Python keep <code>eb_</code> for one vocabulary in every
-language?</li>
 </ol>
 <h2 id="settled-in-review">Settled in review</h2>
 <ul>

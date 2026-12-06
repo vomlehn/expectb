@@ -1791,7 +1791,12 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       <li>that needs a custom algorithm's function, which expectb can't
         supply;</li>
       <li>whose size varies with no prefix from which the XTCE can measure the
-          rest, as one with an array that has no largest size.</li>
+          rest, as one with an array that has no largest size;</li>
+      <li>with an integer field wider than 127 bits;</li>
+      <li>that packing with trial values for its fields doesn't work for, as one
+          with a value worked out from others in a way only its own definitions
+          follow, such as a check digit, or one that carries another container
+          whole.</li>
     </ul>
     <p class="Pp">A container whose size varies can still be the type of a name
         given its bytes another way, as <code class="Li">$p: /SC/Tlm/C =
@@ -2230,66 +2235,6 @@ expect ( &quot;OK&quot; | &quot;ok&quot; ) &quot; &quot; 0x[30-39]{3} .*? 0x[0d 
 <section class="Sh">
 <h1 class="Sh" id="AUTHORS"><a class="permalink" href="#AUTHORS">AUTHORS</a></h1>
 <p class="Pp"><span class="An">David VomLehn</span></p>
-</section>
-<section class="Sh">
-<h1 class="Sh" id="POSSIBLE_FUTURE_ENHANCEMENTS"><a class="permalink" href="#POSSIBLE_FUTURE_ENHANCEMENTS">POSSIBLE
-  FUTURE ENHANCEMENTS</a></h1>
-<ul class="Bl-bullet">
-  <li>Add variables that can be set to either SendExpr or ExpectExpr. This will
-      be:
-    <br/>
-    set send &lt;var&gt; = &lt;SendExpr&gt;
-    <br/>
-    set expect &lt;var&gt; = &lt;ExpectExpr&gt;</li>
-  <li>Enhanced &lt;SendExpr&gt;:
-    <br/>
-    &lt;SendExpr&gt; := &lt;SendStr&gt; | &lt;variable&gt; | checksum
-      &lt;checksum-type&gt; [&lt;marker-variable&gt;..&lt;marker-variable&gt;] |
-      ^&lt;marker-variable&gt;
-    <br/>
-    &lt;SendStr&gt; is like 0x[00 11 22]/&quot;text data&quot;
-    <br/>
-    Checksum is used in the location where a checksum is to be inserted. The
-      checksum type indicates both algorithm and the number of bytes. When
-      computing a checksum that includes a checksum field, the value of that
-      field is treated as zero.
-    <br/>
-    &lt;Variable&gt; is used to insert the value of a Send variable.
-    <br/>
-    ^&lt;Marker-variable&gt; sets the given &lt;marker-variable&gt; to the byte
-      position for using in span pieces.
-    <br/>
-    &lt;Marker-variable&gt;s may not have the same name as any current
-    variables</li>
-  <li>Enhanced &lt;ExpectExpr&gt;
-    <br/>
-    &lt;ExpectExpr&gt; := &lt;ExpectStr&gt; | checksum &lt;checksum-type&gt;
-      [&lt;marker-variable&gt;..&lt;marker-variable&gt;] |
-      ^&lt;marker-variable&gt;
-    <br/>
-    &lt;ExpectStr&gt; is like 0x[33:44 55 66:77]/&quot;text stuff&quot;
-    <br/>
-    Checksum computes the checksum from the first &lt;marker-variable&gt; to the
-      second &lt;marker-variable&gt;. If the checksum bytes include the checksum
-      field, the actual bytes received are used in the computation.
-    <br/>
-    ^&lt;Marker-variable&gt; sets the given variable to the current byte
-      position/offset checksum &lt;type&gt;
-      [&lt;marker-variable&gt;..&lt;marker-variable&gt;] interpolates the
-      checksum of the given type computed between the two
-      &lt;byte-positions&gt;s.</li>
-  <li>Captures in patterns
-    <br/>
-    A group such as &lt;marker-variable&gt;(..) saves what it matched, to be
-      printed or sent later. Its longest possible match must be known when the
-      script is parsed, as with x{2,3}, so that its storage can be allocated
-      before the script runs. This is acceptable because protocols have to
-      specify maximum sizes anyway.</li>
-  <li>Support of if &lt;expect-expr&gt; { &lt;cmds&gt; } [ else { cmds } ]
-    <br/>
-    It might be desirable to support this as for simple matches it is shorter
-      than using match.</li>
-</ul>
 </section>
 </div>
 <table class="foot">

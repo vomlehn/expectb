@@ -10,8 +10,8 @@ anywhere in a script. While it runs, patterns on what the person types,
 and on what the program sends, run bodies of commands, and a body can
 `return` to the script, which goes on after the `interact`. expectb has
 only `--interact`, which hands the I/O object over once the script has
-ended, with no patterns. This is item 1 of
-[parity.md](parity.html#what-could-come-next).
+ended, with no patterns. This was item 1 of the list of what could come
+next in [parity.md](parity.html#where-the-line-is-drawn).
 
 ## Goals
 

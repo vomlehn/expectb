@@ -170,10 +170,10 @@
 </head>
 <body>
 <h1 id="parity-with-expect1">Parity with expect(1)</h1>
-<p>Status: an audit of expectb against expect(1) 5.45.4, as of November
-2026, for choosing what to do next. Matching expect(1) is expectb's
-first goal, so each gap here is a candidate, unless it is listed as a
-deliberate difference.</p>
+<p>Status: an audit of expectb against expect(1) 5.45.4, made in
+November 2026 to choose what to do next, and closed on 2026-12-06: every
+expect(1) feature is now in expectb, partly in it, or a deliberate
+difference.</p>
 <p>The marks are: <strong>Yes</strong>, expectb has it;
 <strong>Partly</strong>, it has some of it; <strong>No</strong>, it
 hasn't; <strong>Different</strong>, it differs on purpose.</p>
@@ -257,8 +257,8 @@ hasn't; <strong>Different</strong>, it differs on purpose.</p>
 </tr>
 <tr>
 <td><code>expect_background</code></td>
-<td></td>
-<td>No</td>
+<td>none: one I/O object, read by the command that waits on it</td>
+<td>Different</td>
 </tr>
 <tr>
 <td><code>expect_user</code></td>
@@ -301,7 +301,7 @@ line</td>
 <tr>
 <td><code>send -i</code></td>
 <td>one I/O object</td>
-<td>No</td>
+<td>Different</td>
 </tr>
 <tr>
 <td><code>send_user</code>, <code>send_error</code></td>
@@ -343,8 +343,8 @@ shows</td>
 </tr>
 <tr>
 <td><code>log_file -open</code>, <code>-leaveopen</code></td>
-<td></td>
-<td>No</td>
+<td>none: the log is a file <code>config log_file</code> names</td>
+<td>Different</td>
 </tr>
 <tr>
 <td><code>match_max</code></td>
@@ -379,8 +379,9 @@ terminal, or a terminal through <code>run-on-pty</code></td>
 <tr>
 <td><code>spawn_id</code>, <code>-i</code>, <code>any_spawn_id</code>,
 <code>user_spawn_id</code></td>
-<td>one I/O object for a run</td>
-<td>No</td>
+<td>one I/O object for a run; a program runs several scripts on
+threads</td>
+<td>Different</td>
 </tr>
 <tr>
 <td><code>close</code></td>
@@ -405,8 +406,8 @@ terminal, or a terminal through <code>run-on-pty</code></td>
 </tr>
 <tr>
 <td><code>exit -noexit</code></td>
-<td></td>
-<td>No</td>
+<td>none: <code>exit</code> ends the run</td>
+<td>Different</td>
 </tr>
 <tr>
 <td><code>sleep</code></td>
@@ -455,12 +456,12 @@ I/O type's parity setting</td>
 <td><code>fork</code>, <code>disconnect</code>,
 <code>overlay</code></td>
 <td></td>
-<td>No</td>
+<td>Different</td>
 </tr>
 <tr>
 <td><code>interpreter</code></td>
 <td></td>
-<td>No</td>
+<td>Different</td>
 </tr>
 </tbody>
 </table>
@@ -492,17 +493,17 @@ I/O type's parity setting</td>
 <tr>
 <td><code>-D</code> (the debugger)</td>
 <td></td>
-<td>No</td>
+<td>Different</td>
 </tr>
 <tr>
 <td><code>-i</code> (interactive)</td>
 <td></td>
-<td>No</td>
+<td>Different</td>
 </tr>
 <tr>
 <td><code>-b</code> (read a line at a time)</td>
 <td></td>
-<td>No</td>
+<td>Different</td>
 </tr>
 <tr>
 <td><code>-n</code>, <code>-N</code> (skip the rc files)</td>
@@ -517,8 +518,8 @@ run"</td>
 </tr>
 <tr>
 <td><code>--</code></td>
-<td></td>
-<td>No</td>
+<td><code>--</code></td>
+<td>Yes</td>
 </tr>
 <tr>
 <td>the script's arguments, <code>argv</code></td>
@@ -592,8 +593,8 @@ run</td>
 </tr>
 <tr>
 <td><code>source</code></td>
-<td></td>
-<td>No</td>
+<td>none: a script is one file or <code>-c</code> text</td>
+<td>Different</td>
 </tr>
 <tr>
 <td>lists, arrays, dicts</td>
@@ -653,57 +654,35 @@ as functions it calls with <code>call</code>.</li>
 process, and libexpectb is a library that several threads may run
 scripts in at once, so no script can own one. A signal ends the run, as
 it ends any program that doesn't catch it.</li>
+<li><strong>One I/O object for a run,</strong> so there is no
+<code>spawn_id</code>, <code>-i</code>, <code>any_spawn_id</code>,
+<code>send -i</code> or <code>expect_background</code>. Several peers at
+once are several scripts, each on its own thread, in a program that
+embeds libexpectb and lets them signal one another through its
+functions, as <a href="../test/ftp">the FTP example</a> does. Giving one
+script several I/O objects would change the matcher, the memory sizing
+and every command that reads or writes.</li>
+<li><strong>No Tcl tooling:</strong> <code>fork</code>,
+<code>disconnect</code>, <code>overlay</code>, <code>interpreter</code>,
+<code>source</code>, the debugger, <code>-D</code>, and the interactive
+and line-at-a-time modes, <code>-i</code> and <code>-b</code>, belong to
+a Tcl tool more than to a protocol tester. <code>exit -noexit</code> and
+<code>log_file -open</code> and <code>-leaveopen</code> have no use
+where <code>exit</code> ends the run and the log is a file.</li>
 <li><strong>No <code>parity</code> command.</strong> A pattern ignores
 the top bit with a mask, as <code>0x[41:7f]</code>, and the
 <code>tty</code> I/O type sets the line's parity, as <code>7e1</code>;
 what <code>received()</code> and the log show is what came.</li>
 </ul>
-<h2 id="what-could-come-next">What could come next</h2>
-<p>In the order recommended, with a rough size.</p>
-<p>Done since the audit: <code>send slow</code> and
-<code>send human</code>, with <code>config slow</code> and
-<code>config human</code> set as XTCE aggregates are, their types
-defined in libexpectb's <code>xtce/expectb.xtce</code>; and
-<code>config anycase</code>, which was <code>config nocase</code>, and
-<code>anycase</code> on one command. expectb's command-line letters stay
-as they are, though <code>-v</code> and <code>-n</code> mean other
-things in expect(1). Then the small settings:
-<code>config match_max</code>, set in a script;
-<code>config log_append</code> and <code>config log_all</code>, for
-<code>log_file</code>'s <code>-noappend</code> and <code>-a</code>, with
-the log now following <code>log_user</code> as expect(1)'s does;
-<code>send_log</code>; and <code>on_exit { ... }</code>, for
-<code>exit -onexit</code>. Then <code>overrun</code>, for
-<code>full_buffer</code>: a byte that would make what came more than a
-command's <code>max</code>, with nothing matched, cuts it short, as
-<code>timeout</code> and <code>eof</code> do, in <code>expect</code> and
-<code>match</code> alike, with an <code>overrun</code> clause in
-<code>match</code>, <code>expect_before</code> and
-<code>expect_after</code>. Unlike expect(1), which drops the oldest
-bytes and goes on when there is no <code>full_buffer</code>, it is
-always on: <code>max unbounded</code> scans without limit. Then
-procedures in scripts, <code>fn</code> and <code>return</code>, with
-recursion an error unless <code>--recursion</code> allows it; see <a
-href="procedures.html">procedures.md</a>. Then <code>interact</code>
-inside a script, with clauses on what the person types and what the I/O
-object sends, left with <code>break</code>; see <a
-href="interact.html">interact.md</a>. <code>spawn</code> is no longer a
-candidate: starting the program before the run, with <code>pipe</code>
-or <code>run-on-pty</code>, covers it, as <a
-href="#deliberate-differences">Deliberate differences</a> says. Nor are
-<code>trap</code>, <code>parity</code>, <code>catch</code>, files and
-<code>regexp</code> on values, which were judged not worth having in a
-protocol tester, for the reasons given there.</p>
-<ol type="1">
-<li><strong>Several I/O objects in one run,</strong> with
-<code>-i</code>, <code>spawn_id</code> and <code>any_spawn_id</code>,
-and <code>expect_background</code>. Large: the matcher, the memory
-sizing and every command that reads or writes change. Waits for a test
-that needs two peers at once, rather than two runs.</li>
-<li><strong>Probably out of scope:</strong> <code>fork</code>,
-<code>disconnect</code>, <code>overlay</code>, <code>interpreter</code>
-and the debugger, <code>-D</code>, which belong to a Tcl tool more than
-to a protocol tester.</li>
-</ol>
+<h2 id="where-the-line-is-drawn">Where the line is drawn</h2>
+<p>As of 2026-12-06, expectb matches expect(1) where a protocol tester
+needs it, and differs on purpose elsewhere, as above; nothing is left
+marked <strong>No</strong>. What was added since the audit:
+<code>send slow</code> and <code>send human</code>;
+<code>config anycase</code>; <code>config match_max</code>,
+<code>config log_append</code>, <code>config log_all</code>,
+<code>send_log</code> and <code>on_exit</code>; <code>overrun</code>,
+for <code>full_buffer</code>; procedures, <code>fn</code> and
+<code>return</code>; and <code>interact</code> inside a script.</p>
 </body>
 </html>

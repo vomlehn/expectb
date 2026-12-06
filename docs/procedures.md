@@ -1,18 +1,18 @@
 # Design: procedures in scripts
 
-Status: implemented, as expectb(1) describes, but for the builders for
-programs, `eb_fn` and `eb_return`, which wait for the statement
+Status: implemented, as expectb(1) describes. The builders for programs this
+design proposed, `eb_fn` and `eb_return`, were dropped with the statement
 builders of [bindings.md](bindings.html). The decisions made in review are
-under [Settled in review](#settled-in-review), and the ways the
-implementation differs from this design under
-[How it was built](#how-it-was-built).
+under [Settled in review](#settled-in-review), and the ways the implementation
+differs from this design under [How it was built](#how-it-was-built).
 
 An expect(1) script is Tcl, so it names a group of commands with `proc`
 and runs it from several places, and a procedure can itself `expect`
 and `send`. expectb has no way to do that: the functions a program gives
-compute a value, and can't run statements. This is item 3 of
-[parity.md](parity.html#what-could-come-next), and the first open question
-of [bindings.md](bindings.html#open-questions).
+compute a value, and can't run statements. This was item 3 of the list
+of what could come next in
+[parity.md](parity.html#where-the-line-is-drawn), and the first open
+question of [bindings.md](bindings.html#open-questions).
 
 This design adds procedures written in the script, and a parser
 constraint, `--recursion`, which checks, when the script is parsed, that
@@ -273,15 +273,6 @@ through others:
   `Expectb::new` under `warn` and `allow`, as the allocation check
   refuses one with `max unbounded`.
 
-## Building procedures from a program
-
-The [bindings](bindings.html#the-model) build a script from statements.
-Procedures add two builders: `eb_fn(name, parameters, body)`, which
-declares one in the list it is added to, at its top level, and
-`eb_return(value)`. A program calls one with `eb_call`, as it calls any
-function, and the recursion check runs when the list is compiled, as the
-other syntax checks do.
-
 ## Lexing and grammar
 
 - **New keywords:** `fn` and `return`. A script that uses either as a
@@ -312,10 +303,10 @@ other syntax checks do.
 | `libexpectb/src/resolve.rs` | the table of procedures, read before any call is resolved; `FunctionRef::Proc`; the call graph and its cycles; the `Recursion` setting, its errors and warnings; sizing parameters and results from the calls; a note for `--mem-alloc=parsing-only` for each recursive call |
 | `libexpectb/src/parse.rs` | `CompileOptions::recursion` |
 | `libexpectb/src/lib.rs` | the error for calls nested too deep |
-| `libexpectb/capi`, `libexpectb/python` | `recursion` in the options, `eb_fn` and `eb_return` |
+| `libexpectb/capi`, `libexpectb/python` | `recursion` in the options |
 | `expectb-cmd/src/main.rs` | `--recursion` |
 | `expectb-cmd/docs/expectb.1` | procedures, `return`, `--recursion`, and the regenerated syntax |
-| `libexpectb/docs/libexpectb.3` | `Recursion` and the new builders |
+| `libexpectb/docs/libexpectb.3` | `Recursion` |
 | `docs/parity.md` | `proc` marked **Yes**, and the list of what could come next |
 | `examples/` | a login procedure called for two users, and a recursive one refused by `--recursion=error` |
 
