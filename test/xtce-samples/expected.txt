@@ -45,13 +45,13 @@ yamcs-examples/pus22.xml: refused: XTCE: errors in the XTCE documents: document 
 yamcs-examples/pus23.xml: refused: XTCE: errors in the XTCE documents: document 1: 7:4: unresolved meta-command reference '/PUS/pus-tc' in /PUS23
 yamcs-examples/downstream-direct.xml: loads
 yamcs-examples/downstream-embedded.xml: loads
-yamcs-examples/packet-viewer.xml: refused: XTCE: errors in the XTCE documents: SpaceSystem /myproject: two containers are named 'CCSDSPacket'
+yamcs-examples/packet-viewer.xml: refused: XTCE: errors in the XTCE documents: document 1: 263:5: SpaceSystem /myproject: two containers are named 'CCSDSPacket' (the other at document 1: 133:4)
 yamcs-xtce/basetype.xml: refused: XTCE: document 1: 119:4: unexpected element <ParameterTypeSet>
 yamcs-xtce/indirect-param.xml: loads
 yamcs-xtce/ipre-no-instance.xml: refused: XTCE: document 1: 26:11: expected <ParameterInstance>
 yamcs-xtce/ranges-test.xml: loads
 yamcs-xtce/to-string.xml: loads
-yamcs-quickstart/xtce.xml: refused: XTCE: errors in the XTCE documents: SpaceSystem /myproject: two containers are named 'CCSDSPacket'
+yamcs-quickstart/xtce.xml: refused: XTCE: errors in the XTCE documents: document 1: 280:5: SpaceSystem /myproject: two containers are named 'CCSDSPacket' (the other at document 1: 136:4)
 yamcs-cfs/CFE_EVS.xml: refused: XTCE: errors in the XTCE documents: document 1: 16:4: unresolved member type reference 'cfs-ccsds/BaseType/uint32_LE' in /CFE_EVS document 1: 24:4: unresolved m
 yamcs-cfs/cfs-ccsds.xml: loads
 yamcs-cfs/auto_generated.xml: refused: XTCE: document 1: 3:28: expected at least 1 <StringParameterType|EnumeratedParameterType|IntegerParameterType|BinaryParameterType|FloatParameterType|BooleanPara
