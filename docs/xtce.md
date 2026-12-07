@@ -263,8 +263,9 @@ send 0x[7e] $frame 0x[7e];
 - **The block is optional.** `pack ${/SC/Tlm/HK};` packs from current
   values alone, as a simulator sending telemetry would.
 - **What XTCE fixes, tcs-xtce writes.** Restriction criteria, argument
-  assignments, fixed values, length fields and CRCs are filled in by
-  the codec, not by the script.
+  assignments, fixed values and CRCs are filled in by the codec, not by
+  the script. A packet length field is an ordinary field the script
+  sets, as standard XTCE can't mark one as the packet's length.
 - **A container that can't be packed,** such as an abstract one, is a
   parse error.
 
@@ -315,8 +316,9 @@ if $r == nomatch {
 ```
 
 - **The bytes must be exactly one container.** Too few or too many
-  bytes, a restriction criterion that isn't met, a length field that
-  disagrees or a CRC that fails all make the `unpack` fail.
+  bytes, a restriction criterion that isn't met, a size another field
+  gives that the bytes don't have, or a CRC that fails all make the
+  `unpack` fail.
 - **Failing gives `nomatch`,** as nothing matching does for `expect`
   and `match`, and an assigned `unpack` gives the same set of values
   they do (see [captures.md](captures.html#the-value-of-an-expect-or-a-match)):

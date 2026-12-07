@@ -148,8 +148,7 @@ A document that breaks the XTCE schema is refused, as tcs-xtce refuses
 it, and so is one with anything expectb's XTCE doesn't support: a
 reference to what another document defines, unless that document is
 given too, a member that takes the rest of a packet, or what only the
-Yamcs dialect of XTCE allows. tcs-xtce reads Yamcs projects' documents
-in that dialect; expectb doesn't yet.
+Yamcs dialect of XTCE allows, which neither tcs-xtce nor expectb reads.
 
 ## The expect(1) man page examples
 

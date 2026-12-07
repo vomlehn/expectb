@@ -1715,9 +1715,12 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       as in <code class="Li">$request: /ICMP/V4/EchoRequest = { SequenceNumber =
       1; ... };</code>: the container packed from the fields the block gives, by
       the names the container gives them, and the current values of the others,
-      the XTCE filling in what it fixes. An <code class="Ic">expect</code> with
-      no pattern, as in <code class="Li">$reply: /ICMP/V4/EchoReply = expect
-      within 1;</code>, expects the container, as
+      the XTCE filling in what it fixes. A packet length field, as a CCSDS
+      packet's, is an ordinary field, which the script sets: standard XTCE can't
+      mark a field as the packet's length, so it isn't worked out. An
+      <code class="Ic">expect</code> with no pattern, as in
+      <code class="Li">$reply: /ICMP/V4/EchoReply = expect within 1;</code>,
+      expects the container, as
       <code class="Li">${</code><var class="Ar">container</var><code class="Li">}</code>
       in its pattern would. Any other value given a name of a container's type
       is checked to be the container, or one that restricts it, and is
@@ -1769,13 +1772,14 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
       such as those of the values its restriction criteria give, or the argument
       assignments each copy of a container a command repeats inherits, exactly,
       and the others as any byte, those of a CRC or checksum, which depend on
-      the others, among them. A container whose size varies, as one with a
-      packet length field, or a string whose length another field holds, is
-      matched by its prefix, the bytes before the first whose size or place
-      depends on a value, such as a CCSDS primary header; the XTCE then says how
-      long the packet is, and the rest of it is read, by the command's deadline,
-      so a packet split across reads is matched whole. Such a container must be
-      the whole pattern, as <code class="Li">^
+      the others, among them. A container whose size varies, as one with data
+      whose size a packet length field gives, an entry included only under a
+      condition, or a string whose length another field holds, is matched by its
+      prefix, the bytes before the first whose size or place depends on a value,
+      such as a CCSDS primary header; the XTCE then says how long the packet is,
+      and the rest of it is read, by the command's deadline, so a packet split
+      across reads is matched whole. Such a container must be the whole pattern,
+      as <code class="Li">^
       ${</code><var class="Ar">container</var><code class="Li">}</code>, and
       have fixed bytes at its start to be found by. A packet longer than the
       command keeps, from its <code class="Cm">max</code> or the most the XTCE

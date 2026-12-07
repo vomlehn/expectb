@@ -550,8 +550,10 @@ container, a parameter with neither is an error when the
 <code>pack ${/SC/Tlm/HK};</code> packs from current values alone, as a
 simulator sending telemetry would.</li>
 <li><strong>What XTCE fixes, tcs-xtce writes.</strong> Restriction
-criteria, argument assignments, fixed values, length fields and CRCs are
-filled in by the codec, not by the script.</li>
+criteria, argument assignments, fixed values and CRCs are filled in by
+the codec, not by the script. A packet length field is an ordinary field
+the script sets, as standard XTCE can't mark one as the packet's
+length.</li>
 <li><strong>A container that can't be packed,</strong> such as an
 abstract one, is a parse error.</li>
 </ul>
@@ -598,9 +600,9 @@ if $r == nomatch {
 }</code></pre>
 <ul>
 <li><p><strong>The bytes must be exactly one container.</strong> Too few
-or too many bytes, a restriction criterion that isn't met, a length
-field that disagrees or a CRC that fails all make the
-<code>unpack</code> fail.</p></li>
+or too many bytes, a restriction criterion that isn't met, a size
+another field gives that the bytes don't have, or a CRC that fails all
+make the <code>unpack</code> fail.</p></li>
 <li><p><strong>Failing gives <code>nomatch</code>,</strong> as nothing
 matching does for <code>expect</code> and <code>match</code>, and an
 assigned <code>unpack</code> gives the same set of values they do (see
