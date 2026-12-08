@@ -623,7 +623,7 @@ command             ::= name [ &quot;:&quot; decl-type ] &quot;=&quot; source
                       | name ( &quot;+=&quot; | &quot;-=&quot; | &quot;*=&quot; | &quot;/=&quot; | &quot;%=&quot; | &quot;&amp;=&quot; | &quot;|=&quot; | &quot;^=&quot; | &quot;&lt;&lt;=&quot; | &quot;&gt;&gt;=&quot; ) item+ &quot;;&quot;
                       | ( &quot;break&quot; | &quot;return&quot; ) [ item+ ] &quot;;&quot;
                       | &quot;fn&quot; word &quot;(&quot; params &quot;)&quot; [ &quot;-&gt;&quot; type ] block
-                      | interact-expr
+                      | interact-expr | if-cmd | if-expect-cmd
                       | &quot;interact&quot; match-opt* &quot;;&quot;
                       | ( call-expr | &quot;memory&quot; | unpack-expr ) &quot;;&quot;
                       | &quot;config&quot; config-name &quot;=&quot; config-value+ &quot;;&quot;
@@ -634,7 +634,6 @@ command             ::= name [ &quot;:&quot; decl-type ] &quot;=&quot; source
                       | &quot;expect&quot; &quot;continue&quot; &quot;;&quot;
                       | &quot;expect&quot; match-opt* expect-expr &quot;;&quot;
                       | ( &quot;expect_before&quot; | &quot;expect_after&quot; ) &quot;{&quot; extra-clause* &quot;}&quot;
-                      | &quot;if&quot; item+ block [ else-part ]
                       | ( &quot;loop&quot; | &quot;on_exit&quot; ) &quot;{&quot; command* &quot;}&quot;
                       | &quot;match&quot; match-opt* &quot;{&quot; try-clause+ match-end* &quot;}&quot;
                       | ( &quot;print&quot; | &quot;println&quot; | &quot;eprint&quot; | &quot;eprintln&quot; | &quot;send_tty&quot; | &quot;send_log&quot; | &quot;send&quot; | &quot;sleep&quot; ) item+ &quot;;&quot;
@@ -679,8 +678,12 @@ call-expr           ::= &quot;call&quot; word &quot;(&quot; call-args &quot;)&qu
 call-arg            ::= item+
                       | word
 call-args           ::= [ call-arg ( &quot;,&quot; call-arg )* ]
-else-part           ::= &quot;else&quot; block
+if-cmd              ::= &quot;if&quot; item+ block [ else-part ]
+else-part           ::= &quot;else&quot; ( block | if-expect-cmd )
                       | &quot;else&quot; &quot;if&quot; item+ block [ else-part ]
+if-expect-cmd       ::= &quot;if&quot; &quot;expect&quot; match-opt* expect-expr block [ if-expect-else ]
+if-expect-else      ::= &quot;else&quot; ( block | if-cmd )
+                      | &quot;else&quot; &quot;if&quot; &quot;expect&quot; expect-expr block [ if-expect-else ]
 item                ::= string | name | &quot;timeout&quot; | &quot;eof&quot; | &quot;overrun&quot; | &quot;nomatch&quot; | &quot;none&quot; | &quot;true&quot; | &quot;false&quot; | number | based-number | call-expr | xtce-name | &quot;-&quot; | &quot;+&quot; | &quot;*&quot; | &quot;/&quot; | &quot;%&quot; | &quot;&lt;&lt;&quot; | &quot;&gt;&gt;&quot; | &quot;&amp;&quot; | &quot;^&quot; | &quot;|&quot; | &quot;==&quot; | &quot;!=&quot; | &quot;&lt;&quot; | &quot;&lt;=&quot; | &quot;&gt;&quot; | &quot;&gt;=&quot; | &quot;&amp;&amp;&quot; | &quot;||&quot; | &quot;!&quot;
                       | ( &quot;0x[&quot; | &quot;0d[&quot; | &quot;0b[&quot; ) digits* &quot;]&quot;
                       | &quot;.&quot; word
@@ -906,10 +909,74 @@ comment             ::= &quot;#&quot; to end of line</pre>
       <var class="Ar">options</var> are those of <code class="Ic">expect</code>.
       <a class="Sx" href="#MATCHING">MATCHING</a> says which input is
     consumed.</dd>
+  <dt><code class="Ic">if expect</code> [<var class="Ar">options</var>]
+    <var class="Ar">pattern</var> <span class="No">{</span>
+    <var class="Ar">commands</var> <span class="No">}</span>
+    [<code class="Ic">else if expect</code> <var class="Ar">pattern</var>
+    <span class="No">{</span> <var class="Ar">commands</var> <span class="No">}
+    ...</span>] [<code class="Ic">else</code> <span class="No">{</span>
+    <var class="Ar">commands</var> <span class="No">}</span>]</dt>
+  <dd>The short form of a <code class="Ic">match</code> for a simple choice:
+      wait for input that <var class="Ar">pattern</var> matches, and execute its
+      commands. Each <code class="Ic">else if expect</code> that follows it
+      directly, or follows another that does, is another
+      <code class="Ic">try</code> of the same match, so its pattern is tried
+      against the same input, and the first pattern in the order written that
+      matches wins. The <code class="Ic">else</code> commands run on anything
+      but a match: no match, a timeout, the end of the input or an overrun, as a
+      <code class="Ic">match</code>'s <code class="Ic">otherwise</code> does
+      when it has no clause for them. Without an <code class="Ic">else</code>,
+      the script carries on after a timeout, the end of the input or an overrun,
+      as after no match, without an error, as
+      <a class="Xr" href="https://manpages.debian.org/expect.1">expect(1)</a> carries on after an
+      <code class="Ic">expect</code> whose patterns didn't match; a bare
+      <code class="Ic">expect</code> would fail instead. To fail, give an
+      <code class="Ic">else</code> that exits, as in the example below.
+    <p class="Pp">The <code class="Ic">else</code> may instead be an
+        <code class="Ic">if</code> that tests a condition, run when nothing
+        matched, and that <code class="Ic">if</code> may have an
+        <code class="Ic">else if expect</code> of its own. Such an
+        <code class="Ic">else if expect</code>, after a condition, isn't a try
+        of the first match: it is a new <code class="Ic">if expect</code>, which
+        waits for new input, as what the first match read is gone. So in</p>
+    <div class="Bd Pp Bd-indent Li">
+    <pre>if expect &quot;PONG&quot; { ... }
+else if $retry { ... }
+else if expect &quot;PING&quot; { ... }</pre>
+    </div>
+    <p class="Pp">a PING that the first match read isn't matched by the second;
+        only another PING that comes after it is.</p>
+    <p class="Pp">The <var class="Ar">options</var> are those of
+        <code class="Ic">expect</code>, given once, after the first
+        <code class="Ic">expect</code> of a match, and apply to all its tries;
+        an <code class="Ic">if expect</code> after a condition, being a match of
+        its own, takes its own. The clauses of
+        <code class="Ic">expect_before</code> and
+        <code class="Ic">expect_after</code> apply to it as to any match, and
+        <code class="Ic">expect continue</code> may be used in its commands and
+        those of its <code class="Ic">else</code>, which are a match's tries and
+        <code class="Ic">otherwise</code>. Unlike a
+        <code class="Ic">match</code>, an <code class="Ic">if expect</code>
+        binds no name for what it matched, as a
+        <code class="Ic">try</code>(<var class="Ar">$name</var>) does, and can't
+        be assigned; use a <code class="Ic">match</code> for either. For
+        example:</p>
+    <div class="Bd Pp Bd-indent Li">
+    <pre>send &quot;ping\r\n&quot;;
+if expect &quot;PONG&quot; {
+    println &quot;got PONG&quot;;
+} else if expect &quot;PING&quot; {
+    println &quot;got PING&quot;;
+} else {
+    exit failure;
+}</pre>
+    </div>
+  </dd>
   <dt><code class="Ic">expect continue</code>;</dt>
   <dd>In the commands of a <code class="Ic">try</code> or
-      <code class="Ic">otherwise</code>, or of a clause of
-      <code class="Ic">expect_before</code> or
+      <code class="Ic">otherwise</code>, including those of an
+      <code class="Ic">if expect</code> and its <code class="Ic">else</code>, or
+      of a clause of <code class="Ic">expect_before</code> or
       <code class="Ic">expect_after</code>, match again: the
       <code class="Ic">expect</code> or <code class="Ic">match</code> those
       commands belong to starts over on the input that is left, as
@@ -1276,7 +1343,12 @@ println &quot;back in the script&quot;;</pre>
       <code class="Cm">overrun</code> equals only the word for its kind; numbers
       compare as numbers. Pieces joined are compared in parentheses, as
       <code class="Li">if ($a &quot;llo&quot;) == &quot;hello&quot; { ...
-      }</code>.</dd>
+      }</code>. An <code class="Ic">else</code> may be an <code class="Ic">if
+      expect</code>, which waits for input, as <code class="Li">else if expect
+      &quot;PONG&quot; { ... }</code>; like any <code class="Ic">if
+      expect</code> without an <code class="Ic">else</code> of its own, it
+      carries on after a timeout or the end of the input, without an error,
+      rather than failing as a bare <code class="Ic">expect</code> does.</dd>
   <dt id="call"><a class="permalink" href="#call"><code class="Ic">call</code></a>
     <var class="Ar">function</var>(<var class="Ar">arg</var>,
     <var class="Ar">...</var>);</dt>
