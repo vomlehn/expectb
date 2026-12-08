@@ -39,8 +39,8 @@ Two things make it suited to verifying protocols:
   and `config output_ber`, separately for input and output, as a
   floating-point value such as `1e-6`, and `config ber_seed` to repeat a
   run's errors.
-  A datagram that would hold an error, judged by its whole size, is
-  dropped, and on a stream bits are flipped with that probability. It
+  A datagram that would hold an error, judged by its whole size on the
+  link, headers included, is dropped, and on a stream bits are flipped with that probability. It
   shows how the software under test copes with a noisy link, where the
   protocol has no error detection or correction of its own to hide the
   errors.

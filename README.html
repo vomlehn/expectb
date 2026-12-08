@@ -214,11 +214,11 @@ parsed. See <a href="docs/xtce.html">the XTCE design</a>.</li>
 <code>config input_ber</code> and <code>config output_ber</code>,
 separately for input and output, as a floating-point value such as
 <code>1e-6</code>, and <code>config ber_seed</code> to repeat a run's
-errors. A datagram that would hold an error, judged by its whole size,
-is dropped, and on a stream bits are flipped with that probability. It
-shows how the software under test copes with a noisy link, where the
-protocol has no error detection or correction of its own to hide the
-errors.</li>
+errors. A datagram that would hold an error, judged by its whole size on
+the link, headers included, is dropped, and on a stream bits are flipped
+with that probability. It shows how the software under test copes with a
+noisy link, where the protocol has no error detection or correction of
+its own to hide the errors.</li>
 </ul>
 <h2 id="an-example">An example</h2>
 <p>This script, <code>examples/echo-sock/echo-sock.expectb</code> cut
