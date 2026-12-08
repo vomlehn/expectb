@@ -237,10 +237,11 @@ can't reach another host. It has no script in <code>examples</code>.</p>
 <p>The hosts are two network namespaces, each with its own interfaces,
 addresses, routes and ports, joined by two virtual Ethernet cables, so
 it needs no virtual machine or image, and nothing leaves this machine.
-The far host answers with the address it was called from, so the test
-checks that expectb used the cable that leads there. It needs
-unprivileged user namespaces, podman where AppArmor refuses those, as on
-Ubuntu, or root, and is skipped without any of them.</p>
+Each check is made over both IPv4 and IPv6. The far host answers with
+the address it was called from, so the test checks that expectb used the
+cable that leads there. It needs unprivileged user namespaces, podman
+where AppArmor refuses those, as on Ubuntu, or root, and is skipped
+without any of them.</p>
 <pre><code>test/bin/run-tests two-hosts</code></pre>
 <h2 id="http">http</h2>
 <p><code>test/http/fetch-v4</code> and <code>test/http/fetch-v6</code>
@@ -333,8 +334,9 @@ data copy sends a line, then waits a second for <code>aborted</code>,
 which both paces it and stops it. When a copy's run ends, the program
 closes its connection and sets its <code>_done</code> event; if it
 failed, every wait fails, so the others don't wait out their time.</p>
-<p><code>cargo test -p expectb-ftp</code> runs the exchange, which takes
-about three seconds, and checks the events and the PASV reply.</p>
+<p><code>cargo test -p expectb-ftp</code> runs the exchange over IPv4
+and IPv6, which takes about three seconds, and checks the events and the
+EPSV reply.</p>
 <h2 id="xtce-samples">xtce-samples</h2>
 <p><code>test/xtce-samples/load-samples</code> loads the public XTCE
 documents tcs-xtce checks itself against with <code>expectb -x</code>,

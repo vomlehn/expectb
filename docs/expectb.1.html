@@ -424,6 +424,20 @@ match {
     size; see <code class="Fl">-m</code>.</p>
 </section>
 <section class="Ss">
+<h2 class="Ss" id="Socket_addresses"><a class="permalink" href="#Socket_addresses">Socket
+  addresses</a></h2>
+<p class="Pp"><var class="Ar">host</var> is a name, an IPv4 address, or an IPv6
+    address in brackets, as in
+    &#x2018;<code class="Li">[2001:db8::7]:7000</code>&#x2019;. A link-local
+    IPv6 address needs its interface, as in
+    &#x2018;<code class="Li">[fe80::7%eth0]:7000</code>&#x2019;.
+    <var class="Ar">port</var> is a number, or a service name from
+    <span class="Pa">/etc/services</span>. IPv6 works wherever IPv4 does:
+    &#x2018;<code class="Li">[::1]</code>&#x2019; is loopback, as 127.0.0.1 is,
+    and &#x2018;<code class="Li">[::]</code>&#x2019; is every local address, as
+    0.0.0.0 is, which on most systems accepts IPv4 connections too.</p>
+</section>
+<section class="Ss">
 <h2 class="Ss" id="Socket_attributes"><a class="permalink" href="#Socket_attributes">Socket
   attributes</a></h2>
 <dl class="Bl-tag">
@@ -1301,8 +1315,9 @@ println &quot;back in the script&quot;;</pre>
         <code class="Cm">peer_host</code>, <code class="Cm">peer_port</code>,
         <code class="Cm">local_host</code> and
         <code class="Cm">local_port</code>. <code class="Cm">peer_host</code> is
-        the host as given on the command line, or for a passive socket the
-        address the connection came from.</p>
+        the host as given on the command line, an IPv6 address without its
+        brackets, or for a passive socket the address the connection came
+      from.</p>
   </dd>
   <dt id="send_tty"><a class="permalink" href="#send_tty"><code class="Ic">send_tty</code></a>
     <var class="Ar">text ...</var>;</dt>
@@ -2249,7 +2264,8 @@ expect &quot;HELLO\r\n&quot;;</pre>
 </div>
 <p class="Pp">Run it with:</p>
 <div class="Bd Pp Bd-indent Li">
-<pre>expectb hello.expectb socket:inet,dgram,udp 127.0.0.1:9999</pre>
+<pre>expectb hello.expectb socket:inet,dgram,udp 127.0.0.1:9999
+expectb hello.expectb socket:inet6,dgram,udp [::1]:9999</pre>
 </div>
 <p class="Pp">Accept one TCP connection on port 8080, then answer each request
     until one starts with &#x201C;QUIT&#x201D;:</p>

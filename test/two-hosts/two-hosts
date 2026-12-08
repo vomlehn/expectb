@@ -17,7 +17,7 @@ set -eu
 cd "$(dirname "$0")/../.."
 
 if [ "${1:-}" != --inside ]; then
-    cargo build -q -p expectb
+    cargo build -q -p expectb -p expectb-ftp
     if [ "$(id -u)" = 0 ]; then
         enter="unshare -nm"
     elif unshare -rnm true 2>/dev/null; then
@@ -32,7 +32,8 @@ if [ "${1:-}" != --inside ]; then
 fi
 
 # From here on, this is the near host
-EXPECTB=${EXPECTB:-target/debug/expectb}
+EXPECTB=target/debug/expectb
+FTP_DEMO=target/debug/ftp-demo
 tmp=$(mktemp -d)
 far_pid=
 trap 'kill $far_pid 2>/dev/null || true; rm -rf "$tmp"' EXIT
@@ -65,18 +66,22 @@ for n in 1 2; do
     ip link add near$n type veth peer name far$n netns $far_pid
     ip addr add 10.77.$n.1/24 dev near$n
     ip addr add fd77:$n::1/64 dev near$n nodad
-    ip link set near$n up
+    ip addr add fe80::77:1/64 dev near$n nodad
+    ip link set near$n addrgenmode none up
     $far ip addr add 10.77.$n.2/24 dev far$n
     $far ip addr add fd77:$n::2/64 dev far$n nodad
-    $far ip link set far$n up
+    $far ip addr add fe80::77:2/64 dev far$n nodad
+    $far ip link set far$n addrgenmode none up
 done
 
-# expectb is given an IPv6 host by name
+# Names with an address of each family
 cat >"$tmp/hosts" <<END
 127.0.0.1 localhost
 ::1 localhost
-fd77:1::2 far1-v6
-fd77:2::2 far2-v6
+10.77.1.2 far1
+fd77:1::2 far1
+10.77.2.1 near2
+fd77:2::1 near2
 END
 mount --bind "$tmp/hosts" /etc/hosts
 
@@ -110,11 +115,18 @@ def tcp(sock):
         conn.close()
 
 
-for host in "10.77.1.2", "10.77.2.2", "fd77:1::2", "fd77:2::2":
-    family = socket.AF_INET6 if ":" in host else socket.AF_INET
+for host in (
+    "10.77.1.2",
+    "10.77.2.2",
+    "fd77:1::2",
+    "fd77:2::2",
+    "fe80::77:2%far1",
+    "fe80::77:2%far2",
+):
+    family, _, _, _, addr = socket.getaddrinfo(host, 7000)[0]
     for kind, serve in (socket.SOCK_DGRAM, udp), (socket.SOCK_STREAM, tcp):
         sock = socket.socket(family, kind)
-        sock.bind((host, 7000))
+        sock.bind(addr)
         if kind == socket.SOCK_STREAM:
             sock.listen()
         threading.Thread(target=serve, args=(sock,)).start()
@@ -151,45 +163,77 @@ check() {
     result $status "$* from $from"
 }
 
-# The address is the one on the cable that reaches the far host's
-for n in 1 2; do
-    check 10.77.$n.1 socket:inet,dgram,udp 10.77.$n.2:7000
-    check fd77:$n::1 socket:inet6,dgram,udp far$n-v6:7000
-    check 10.77.$n.1 socket:inet,stream,tcp 10.77.$n.2:7000
-    check fd77:$n::1 socket:inet6,stream,tcp far$n-v6:7000
-done
-# With no family, the address gives it
-check 10.77.1.1 socket:unspec,dgram 10.77.1.2:7000
-check fd77:1::1 socket:unspec,dgram far1-v6:7000
-# A local address that is given is used
-check 10.77.2.1 socket:inet,dgram,udp 10.77.2.2:7000 10.77.2.1:7001
-check 10.77.2.1 socket:inet,dgram,udp 10.77.2.2:7000 0.0.0.0:7001
+for family in inet inet6; do
+    # How this family writes the addresses of the hosts on each cable, as
+    # the far host sees them and as expectb takes them, and every address
+    case $family in
+    inet)
+        near1=10.77.1.1 near2=10.77.2.1 any=0.0.0.0 lo=127.0.0.1
+        near2_arg=$near2 far1=10.77.1.2 far2=10.77.2.2 added=46
+        ;;
+    inet6)
+        near1=fd77:1::1 near2=fd77:2::1 any=[::] lo=[::1]
+        near2_arg=[$near2] far1=[fd77:1::2] far2=[fd77:2::2] added=66
+        ;;
+    esac
+    for type in dgram,udp stream,tcp; do
+        # The address is the one on the cable that reaches the far host's
+        check $near1 socket:$family,$type "$far1:7000"
+        check $near2 socket:$family,$type "$far2:7000"
+        check $near1 socket:$family,$type far1:7000
+        # With no family, the address gives it
+        check $near1 socket:unspec,$type "$far1:7000"
+    done
+    # A host whose only addresses are loopback ones
+    status=0
+    unshare -n sh -c 'ip link set lo up; "$@"' sh "$EXPECTB" \
+        -c 'send "hello";' socket:$family,dgram,udp "$lo:9" || status=$?
+    result $status "$family: a host with only loopback"
+    # A local address that is given is used
+    check $near2 socket:$family,dgram,udp "$far2:7000" "$near2_arg:7001"
+    check $near2 socket:$family,dgram,udp "$far2:7000" "$any:7001"
+    # One of both families gives the one the remote address needs
+    check $near2 socket:unspec,dgram "$far2:7000" near2:7001
 
-# The far host connects to expectb
-"$EXPECTB" -c 'config log_user = false; config timeout = 5;
-    expect "hello"; send "bye";' \
-    socket:inet,stream,tcp,passive 0.0.0.0:7002 &
-expectb_pid=$!
-status=0
-$far python3 -c '
-import socket, time
+    # The far host connects to expectb
+    "$EXPECTB" -c 'config log_user = false; config timeout = 5;
+        expect "hello"; send "bye";' \
+        socket:$family,stream,tcp,passive "$any:7002" &
+    expectb_pid=$!
+    status=0
+    $far python3 -c '
+import socket, sys, time
 for _ in range(50):
     try:
-        sock = socket.create_connection(("10.77.1.1", 7002), 5)
+        sock = socket.create_connection((sys.argv[1], 7002), 5)
         break
     except ConnectionRefusedError:
         time.sleep(0.1)
 sock.sendall(b"hello")
 assert sock.recv(10) == b"bye"
-' || status=$?
-wait $expectb_pid || status=$?
-result $status "a connection from the far host"
+' $near1 || status=$?
+    [ $status = 0 ] || kill $expectb_pid 2>/dev/null || true
+    wait $expectb_pid || status=$?
+    result $status "$family: a connection from the far host"
 
-# Between hosts, injected errors count Ethernet's bytes too
-status=0
-"$EXPECTB" -d -c 'config output_ber = 1; send "hello";' \
-    socket:inet,dgram,udp 10.77.1.2:7000 2>&1 |
-    grep -q "link 18 (Ethernet, assumed): 46 bytes" || status=$?
-result $status "the length on the link"
+    # The FTP demonstration, here as this host may have no IPv6 itself
+    status=0
+    $FTP_DEMO $near1 >"$tmp/ftp" 2>&1 || status=$?
+    [ $status = 0 ] || cat "$tmp/ftp"
+    result $status "$family: the FTP demonstration"
+
+    # Between hosts, injected errors count Ethernet's bytes too
+    status=0
+    "$EXPECTB" -d -c 'config output_ber = 1; send "hello";' \
+        socket:$family,dgram,udp "$far1:7000" 2>&1 |
+        grep -q "link 18 (Ethernet, assumed): $added bytes" || status=$?
+    result $status "$family: the length on the link"
+done
+
+# IPv6's link-local addresses, which are the same on each cable
+for n in 1 2; do
+    check fe80::77:1 socket:inet6,dgram,udp "[fe80::77:2%near$n]:7000"
+    check fe80::77:1 socket:inet6,stream,tcp "[fe80::77:2%near$n]:7000"
+done
 
 exit $failed

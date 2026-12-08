@@ -1,7 +1,7 @@
-//! Both ends of an FTP retrieval (RFC 959) that the client aborts
-//! partway, run in one program by four copies of expectb, each on a
-//! thread of its own with a connection of its own: the server's control
-//! and data connections, and the client's. The scripts are in
+//! Both ends of an FTP retrieval (RFC 959), over IPv4 or IPv6, that the
+//! client aborts partway, run in one program by four copies of expectb,
+//! each on a thread of its own with a connection of its own: the server's
+//! control and data connections, and the client's. The scripts are in
 //! examples/ftp.
 //!
 //! The copies signal one another through two functions this program gives
@@ -20,7 +20,7 @@ use libexpectb::functions::{Arg, ArgKind, Functions};
 use libexpectb::parse::{compile_with, CompileOptions};
 use libexpectb::value::Value;
 use libexpectb::{Expectb, RunOptions};
-use std::net::{SocketAddr, TcpListener, TcpStream};
+use std::net::{IpAddr, TcpListener, TcpStream};
 use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
@@ -402,42 +402,29 @@ fn accept(listener: &TcpListener) -> Result<TcpStream, String> {
     }
 }
 
-/// Give the 227 reply to PASV, naming where the data connection is made.
+/// Give the 229 reply to EPSV (RFC 2428), naming the port the data
+/// connection is made to. It is on the control connection's address, so
+/// the reply is the same for IPv4 and IPv6, where PASV's has room for an
+/// IPv4 address only.
 ///
 /// # Arguments
 ///
-/// * `addr` - The address the server listens for it on, an IPv4 one
+/// * `port` - The port the server listens for it on
 ///
 /// # Returns
 ///
 /// The reply, with its CR LF.
-///
-/// # Errors
-///
-/// Returns a message for an IPv6 address, which PASV can't name.
-fn pasv_reply(addr: SocketAddr) -> Result<String, String> {
-    let SocketAddr::V4(addr) = addr else {
-        return Err("PASV names only IPv4 addresses".to_string());
-    };
-    let [a, b, c, d] = addr.ip().octets();
-    let port = addr.port();
-    Ok(format!(
-        "227 Entering Passive Mode ({},{},{},{},{},{})\r\n",
-        a,
-        b,
-        c,
-        d,
-        port >> 8,
-        port & 0xff
-    ))
+fn epsv_reply(port: u16) -> String {
+    format!("229 Entering Extended Passive Mode (|||{}|)\r\n", port)
 }
 
 /// Run both ends of the FTP retrieval, the server's copies and the
-/// client's, over connections on the loopback address.
+/// client's, over connections on this host.
 ///
 /// # Arguments
 ///
 /// * `dir` - The directory holding the four scripts
+/// * `ip`  - The address to use, such as 127.0.0.1 or ::1
 ///
 /// # Returns
 ///
@@ -446,15 +433,14 @@ fn pasv_reply(addr: SocketAddr) -> Result<String, String> {
 /// # Errors
 ///
 /// Returns a message naming each copy that failed, and why.
-pub fn run(dir: &Path) -> Result<(), String> {
+pub fn run(dir: &Path, ip: IpAddr) -> Result<(), String> {
     let events = Arc::new(Events::new());
-    let control =
-        TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
-    let data = TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
+    let control = TcpListener::bind((ip, 0)).map_err(|e| e.to_string())?;
+    let data = TcpListener::bind((ip, 0)).map_err(|e| e.to_string())?;
     let data_addr = data.local_addr().map_err(|e| e.to_string())?;
-    let pasv = pasv_reply(data_addr)?;
+    let epsv = epsv_reply(data_addr.port());
     // Each copy's script, compiled with the functions it may call; the
-    // server's control copy is given the 227 reply as $pasv
+    // server's control copy is given the 229 reply as $epsv
     let mut compiled = Vec::new();
     for copy in COPIES {
         let path = dir.join(copy.script());
@@ -462,7 +448,7 @@ pub fn run(dir: &Path) -> Result<(), String> {
             .map_err(|e| format!("{}: {}", path.display(), e))?;
         let variables = match copy {
             Copy::ServerControl => {
-                vec![("pasv", Value::Bytes(pasv.clone().into_bytes()))]
+                vec![("epsv", Value::Bytes(epsv.clone().into_bytes()))]
             }
             _ => Vec::new(),
         };
@@ -495,7 +481,7 @@ pub fn run(dir: &Path) -> Result<(), String> {
                 let (events, data) = (&events, &data);
                 scope.spawn(move || {
                     // The data connection is made once the server has
-                    // answered PASV, which the client's control copy
+                    // answered EPSV, which the client's control copy
                     // signals
                     let connection = match (copy, connection) {
                         (_, Some(c)) => c,
@@ -503,7 +489,7 @@ pub fn run(dir: &Path) -> Result<(), String> {
                         (_, None) => match events.wait(PASSIVE, CONNECT_TIME) {
                             Ok(true) => TcpStream::connect(data_addr)
                                 .map_err(|e| e.to_string()),
-                            Ok(false) => Err("no PASV reply came".to_string()),
+                            Ok(false) => Err("no EPSV reply came".to_string()),
                             Err(e) => Err(e),
                         },
                     };
@@ -532,17 +518,34 @@ mod tests {
     #[global_allocator]
     static ALLOCATOR: libexpectb::alloc::Counting = libexpectb::alloc::Counting;
 
-    #[test]
-    fn test_aborted_retrieval() {
+    /// Run the exchange, and check that the client aborted it partway.
+    ///
+    /// # Arguments
+    ///
+    /// * `ip` - The address to use
+    fn aborted_retrieval(ip: &str) {
         // The whole exchange succeeds, the server sending until the
         // client aborts
         let started = Instant::now();
-        run(&scripts()).unwrap();
+        run(&scripts(), ip.parse().unwrap()).unwrap();
         // Three pieces come a second apart before the abort, and the
         // abort ends the sending at once rather than at the next piece
         let took = started.elapsed();
         assert!(took >= Duration::from_secs(2), "{:?}", took);
         assert!(took < Duration::from_secs(8), "{:?}", took);
+    }
+
+    #[test]
+    fn test_aborted_retrieval_v4() {
+        aborted_retrieval("127.0.0.1");
+    }
+
+    #[test]
+    fn test_aborted_retrieval_v6() {
+        // Where there is any IPv6
+        if TcpListener::bind("[::1]:0").is_ok() {
+            aborted_retrieval("::1");
+        }
     }
 
     #[test]
@@ -561,12 +564,10 @@ mod tests {
     }
 
     #[test]
-    fn test_pasv_reply() {
-        let addr: SocketAddr = "127.0.0.1:50000".parse().unwrap();
+    fn test_epsv_reply() {
         assert_eq!(
-            pasv_reply(addr).unwrap(),
-            "227 Entering Passive Mode (127,0,0,1,195,80)\r\n"
+            epsv_reply(50000),
+            "229 Entering Extended Passive Mode (|||50000|)\r\n"
         );
-        assert!(pasv_reply("[::1]:21".parse().unwrap()).is_err());
     }
 }

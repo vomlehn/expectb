@@ -9,8 +9,8 @@ send "PASS guest@example.com\r\n";
 expect "230 " .*? 0x[0d 0a];
 send "TYPE I\r\n";
 expect "200 " .*? 0x[0d 0a];
-send "PASV\r\n";
-expect "227 " .*? 0x[0d 0a];
+send "EPSV\r\n";
+expect "229 " .*? 0x[0d 0a];
 
 # The program connects the data connection's copy once the server has
 # said where

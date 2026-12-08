@@ -160,7 +160,8 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     once and runs it as often as it likes, each time on an I/O object written as
     on expectb's command line, such as
     &#x2018;<code class="Li">socket:inet,stream,tcp</code>&#x2019; with the
-    argument &#x2018;<code class="Li">127.0.0.1:9999</code>&#x2019;, or
+    argument &#x2018;<code class="Li">127.0.0.1:9999</code>&#x2019; or
+    &#x2018;<code class="Li">[::1]:9999</code>&#x2019;, or
     &#x2018;<code class="Li">tty:115200:8n1</code>&#x2019; with
     &#x2018;<code class="Li">/dev/ttyUSB0</code>&#x2019;. Scripts and I/O
     objects are described in

@@ -37,7 +37,8 @@ host. It has no script in `examples`.
 
 The hosts are two network namespaces, each with its own interfaces,
 addresses, routes and ports, joined by two virtual Ethernet cables, so it
-needs no virtual machine or image, and nothing leaves this machine. The
+needs no virtual machine or image, and nothing leaves this machine. Each
+check is made over both IPv4 and IPv6. The
 far host answers with the address it was called from, so the test checks
 that expectb used the cable that leads there. It needs unprivileged user
 namespaces, podman where AppArmor refuses those, as on Ubuntu, or root,
@@ -147,8 +148,8 @@ stops it. When a copy's run ends, the program closes its connection and
 sets its `_done` event; if it failed, every wait fails, so the others
 don't wait out their time.
 
-`cargo test -p expectb-ftp` runs the exchange, which takes about three
-seconds, and checks the events and the PASV reply.
+`cargo test -p expectb-ftp` runs the exchange over IPv4 and IPv6, which
+takes about three seconds, and checks the events and the EPSV reply.
 
 ## xtce-samples
 

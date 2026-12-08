@@ -5,8 +5,8 @@
 # signal(event) sets an event, and wait(event, seconds) waits for one,
 # giving true if it was set and false if the time ran out first.
 #
-# The program gives $pasv, the 227 reply naming the port the data
-# connection is to be made to.
+# The program gives $epsv, the 229 reply naming the port the data
+# connection is to be made to, over IPv4 or IPv6 (RFC 2428).
 
 send "220 expectb FTP demonstration ready\r\n";
 expect "USER anonymous" 0x[0d 0a];
@@ -15,8 +15,8 @@ expect "PASS " .*? 0x[0d 0a];
 send "230 Guest login ok\r\n";
 expect "TYPE I" 0x[0d 0a];
 send "200 Type set to I\r\n";
-expect "PASV" 0x[0d 0a];
-send $pasv;
+expect "EPSV" 0x[0d 0a];
+send $epsv;
 expect "RETR lorem.txt" 0x[0d 0a];
 send "150 Opening BINARY mode data connection for lorem.txt\r\n";
 println "server: sending lorem.txt";
