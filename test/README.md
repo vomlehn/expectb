@@ -28,6 +28,23 @@ protocol, through a pipe to `bin/sensor-pipe`, so it needs no network;
 it checks what the script prints, as the readings don't change from run
 to run.
 
+## two-hosts
+
+`test/two-hosts/two-hosts` runs expectb's UDP and TCP sockets, over IPv4
+and IPv6, between two hosts, as a test on one host can't find everything:
+a UDP socket bound to localhost works there, but can't reach another
+host. It has no script in `examples`.
+
+The hosts are two network namespaces, each with its own interfaces,
+addresses, routes and ports, joined by two virtual Ethernet cables, so it
+needs no virtual machine or image, and nothing leaves this machine. The
+far host answers with the address it was called from, so the test checks
+that expectb used the cable that leads there. It needs unprivileged user
+namespaces, podman where AppArmor refuses those, as on Ubuntu, or root,
+and is skipped without any of them.
+
+    test/bin/run-tests two-hosts
+
 ## http
 
 `test/http/fetch-v4` and `test/http/fetch-v6` fetch `http://example.com/`

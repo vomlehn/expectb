@@ -550,7 +550,9 @@ pseudo-terminal for the script to log in to</td>
 <td>podman (or Docker)</td>
 <td><code>make rpm-fedora</code>, <code>make deb-ubuntu</code> and
 <code>make wheel-manylinux</code>, which fetch the Fedora, Ubuntu and
-maturin images the first time</td>
+maturin images the first time; podman also for
+<code>test/two-hosts</code>, where AppArmor refuses unprivileged user
+namespaces, as on Ubuntu</td>
 <td>Ubuntu: <code>apt install podman</code>; Fedora:
 <code>dnf install podman</code>; or <a
 href="https://podman.io">https://podman.io</a></td>

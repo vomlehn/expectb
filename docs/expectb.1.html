@@ -384,11 +384,6 @@ match {
     <td><a class="permalink" href="#inet6"><code class="Cm" id="inet6">inet6</code></a></td>
     <td>a TCP port over IPv6</td>
   </tr>
-  <tr id="socket:unix,stream">
-    <td><a class="permalink" href="#socket:unix,stream"><code class="Li">socket:unix,stream</code></a></td>
-    <td><a class="permalink" href="#unix"><code class="Cm" id="unix">unix</code></a></td>
-    <td>a Unix-domain stream socket, given by its path</td>
-  </tr>
 </table>
 <p class="Pp"><var class="Ar">type</var> is <code class="Cm">stream</code>, the
     default. <code class="Nm">expectb</code> connects to
@@ -401,79 +396,65 @@ match {
 <h2 class="Ss" id="Network_I/O:_datagram-oriented"><a class="permalink" href="#Network_I/O:_datagram-oriented">Network
   I/O: datagram-oriented</a></h2>
 <div class="Bd Bd-indent Li">
-<pre>socket:family,type[,protocol] host:port [localhost:localport]</pre>
+<pre>socket:family,dgram[,udp] host:port [localhost:localport]</pre>
 </div>
 <table class="Bl-column Bd-indent">
   <tr id="io-type~2">
     <td><a class="permalink" href="#io-type~2"><b class="Sy">io-type</b></a></td>
-    <td><a class="permalink" href="#type"><b class="Sy" id="type">type</b></a></td>
+    <td><a class="permalink" href="#family~2"><b class="Sy" id="family~2">family</b></a></td>
     <td><a class="permalink" href="#Exchanges"><b class="Sy" id="Exchanges">Exchanges</b></a></td>
   </tr>
   <tr id="socket:inet,dgram,udp">
     <td><a class="permalink" href="#socket:inet,dgram,udp"><code class="Li">socket:inet,dgram,udp</code></a></td>
-    <td><a class="permalink" href="#dgram"><code class="Cm" id="dgram">dgram</code></a></td>
-    <td>UDP datagrams over IPv4, or with <code class="Cm">inet6</code>,
-      <span class="No">over IPv6</span></td>
+    <td><a class="permalink" href="#inet~2"><code class="Cm" id="inet~2">inet</code></a></td>
+    <td>UDP datagrams over IPv4</td>
   </tr>
-  <tr id="socket:unix,dgram">
-    <td><a class="permalink" href="#socket:unix,dgram"><code class="Li">socket:unix,dgram</code></a></td>
-    <td><a class="permalink" href="#dgram~2"><code class="Cm" id="dgram~2">dgram</code></a></td>
-    <td>Unix-domain datagrams</td>
-  </tr>
-  <tr id="socket:inet,seqpacket,sctp">
-    <td><a class="permalink" href="#socket:inet,seqpacket,sctp"><code class="Li">socket:inet,seqpacket,sctp</code></a></td>
-    <td><a class="permalink" href="#seqpacket"><code class="Cm" id="seqpacket">seqpacket</code></a></td>
-    <td>SCTP messages</td>
-  </tr>
-  <tr id="socket:inet,raw,">
-    <td><a class="permalink" href="#socket:inet,raw,"><code class="Li">socket:inet,raw,</code></a><var class="Ar">protocol</var></td>
-    <td><a class="permalink" href="#raw"><code class="Cm" id="raw">raw</code></a></td>
-    <td>IP packets of a protocol, such as <code class="Cm">icmp</code>;
-      <span class="No">usually needs privileges</span></td>
-  </tr>
-  <tr id="socket:">
-    <td><a class="permalink" href="#socket:"><code class="Li">socket:</code></a><var class="Ar">family</var>,rdm</td>
-    <td><a class="permalink" href="#rdm"><code class="Cm" id="rdm">rdm</code></a></td>
-    <td>reliably delivered messages, where the family has them</td>
+  <tr id="socket:inet6,dgram,udp">
+    <td><a class="permalink" href="#socket:inet6,dgram,udp"><code class="Li">socket:inet6,dgram,udp</code></a></td>
+    <td><a class="permalink" href="#inet6~2"><code class="Cm" id="inet6~2">inet6</code></a></td>
+    <td>UDP datagrams over IPv6</td>
   </tr>
 </table>
 <p class="Pp"><code class="Nm">expectb</code> connects the socket to
     <var class="Ar">host</var>:<var class="Ar">port</var>, so data is sent to
     that address and only data from it is received. The local end is bound to
     <var class="Ar">localhost</var>:<var class="Ar">localport</var> if given, or
-    otherwise to an unused port on &#x201C;localhost&#x201D;. Each read gives
-    one datagram, up to the read size; see <code class="Fl">-m</code>.</p>
+    otherwise to an unused port on the address the system chooses to reach
+    <var class="Ar">host</var>. Each read gives one datagram, up to the read
+    size; see <code class="Fl">-m</code>.</p>
 </section>
 <section class="Ss">
 <h2 class="Ss" id="Socket_attributes"><a class="permalink" href="#Socket_attributes">Socket
   attributes</a></h2>
 <dl class="Bl-tag">
   <dt><var class="Ar">family</var></dt>
-  <dd>The address family, such as <code class="Cm">inet</code>,
-      <code class="Cm">inet6</code> or <code class="Cm">unix</code>. Most Linux
-      address family names are accepted, without their
-      <code class="Dv">AF_</code> prefix. If omitted, the family is chosen from
-      the address.</dd>
+  <dd>The address family: <code class="Cm">inet</code>, for IPv4, or
+      <code class="Cm">inet6</code>, for IPv6. If omitted, the family is chosen
+      from the address.</dd>
   <dt><var class="Ar">type</var></dt>
-  <dd>The socket type: <code class="Cm">stream</code> (the default),
-      <code class="Cm">dgram</code>, <code class="Cm">raw</code>,
-      <code class="Cm">rdm</code> or <code class="Cm">seqpacket</code>.</dd>
-  <dt><var class="Ar">protocol</var></dt>
-  <dd>A protocol name from <span class="Pa">/etc/protocols</span>, such as
-      <code class="Cm">tcp</code>, <code class="Cm">udp</code> or
-      <code class="Cm">sctp</code>. If omitted, the default protocol for the
-      type is used.</dd>
+  <dd>The socket type: <code class="Cm">stream</code> (the default) or
+      <code class="Cm">dgram</code>.</dd>
+  <dt id="tcp"><var class="Ar">protocol</var></dt>
+  <dd><a class="permalink" href="#tcp"><code class="Cm">tcp</code></a> for
+      <code class="Cm">stream</code>, or <code class="Cm">udp</code> for
+      <code class="Cm">dgram</code>, which may be omitted.</dd>
   <dt id="passive"><var class="Ar">flags</var></dt>
   <dd><a class="permalink" href="#passive"><code class="Cm">passive</code></a>
       to wait for a connection rather than make one. Only meaningful for
       <code class="Cm">stream</code> sockets.</dd>
 </dl>
+<p class="Pp">Any other socket, such as a Unix-domain, raw or SCTP one, is an
+    error here. A program can open and connect one, then run
+    <code class="Nm">expectb</code> with it as an <code class="Cm">fd</code> I/O
+    object, which reads a datagram, raw or sequenced-packet socket a message at
+    a time.</p>
 </section>
 <section class="Ss">
 <h2 class="Ss" id="Local_I/O:_stream-oriented"><a class="permalink" href="#Local_I/O:_stream-oriented">Local
   I/O: stream-oriented</a></h2>
 <p class="Pp">These are file descriptors on this machine. All of them are
-    stream-oriented.</p>
+    stream-oriented, but for an <code class="Cm">fd</code> that is a datagram,
+    raw or sequenced-packet socket.</p>
 <table class="Bl-column Bd-indent">
   <tr id="io-type~3">
     <td><a class="permalink" href="#io-type~3"><b class="Sy">io-type</b></a></td>

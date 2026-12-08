@@ -232,7 +232,7 @@ Keep this list up to date when a build step needs something new.
 | rpmbuild | `make rpm` | Fedora: `dnf install rpm-build`; Ubuntu: `apt install rpm` |
 | tcs-xtce, checked out beside expectb as `../tcs-xtce` | building at all: the `expectb` command reads XTCE, for `-x`, with its run-time codec, as do `test/ping` and `test/ping-xtce`, none of which is yet in the version on crates.io; it is used from the checkout until tcs-xtce has all expectb needs and is published. `make rpm-fedora` and `make deb-ubuntu` mount it in their containers | `git clone https://github.com/vomlehn/tcs-xtce ../tcs-xtce`, then `make generate` there |
 | socat | `test/expect-man/rlogin`, which runs a shell on a pseudo-terminal for the script to log in to | Debian/Ubuntu: `apt install socat`; Fedora: `dnf install socat` |
-| podman (or Docker) | `make rpm-fedora`, `make deb-ubuntu` and `make wheel-manylinux`, which fetch the Fedora, Ubuntu and maturin images the first time | Ubuntu: `apt install podman`; Fedora: `dnf install podman`; or <https://podman.io> |
+| podman (or Docker) | `make rpm-fedora`, `make deb-ubuntu` and `make wheel-manylinux`, which fetch the Fedora, Ubuntu and maturin images the first time; podman also for `test/two-hosts`, where AppArmor refuses unprivileged user namespaces, as on Ubuntu | Ubuntu: `apt install podman`; Fedora: `dnf install podman`; or <https://podman.io> |
 
 LALRPOP, which generates the parser, is a Cargo build dependency and is
 fetched by `cargo`.
