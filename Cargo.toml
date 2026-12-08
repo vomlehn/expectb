@@ -1,8 +1,7 @@
 [workspace]
 resolver = "2"
-# libexpectb reads XTCE, for expectb -x, with tcs-xtce from a checkout
-# beside this one, ../tcs-xtce, until tcs-xtce has all expectb needs and
-# is published to crates.io
+# libexpectb reads XTCE, for expectb -x, with tcs-xtce's tcsxtce-parse,
+# from crates.io
 members = [
     "libexpectb",
     "expectb-cmd",

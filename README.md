@@ -137,8 +137,8 @@ libexpectb(3) describes it for each language:
 
 `make test-bindings` builds them and tests each language. `make test`
 runs every test: expectb's and libexpectb's, test/ftp's, the bindings',
-test/ping's and test/ping-xtce's, which are skipped without tcs-xtce
-beside expectb, and the examples', whose http tests need the Internet.
+test/ping's and test/ping-xtce's, and the examples', whose http tests
+need the Internet.
 `make test TESTS=name` runs only the expectb tests named, showing their
 output.
 
@@ -230,7 +230,7 @@ Keep this list up to date when a build step needs something new.
 | gzip and man | `make doc`, the man pages; gzip also for the packages | your distribution (Debian/Ubuntu: `apt install gzip man-db`) |
 | dpkg-deb and dpkg-shlibdeps | `make deb` | Ubuntu: `apt install dpkg-dev`; Fedora: `dnf install dpkg` (without `dpkg-shlibdeps`, the `.deb` depends only on `libc6`) |
 | rpmbuild | `make rpm` | Fedora: `dnf install rpm-build`; Ubuntu: `apt install rpm` |
-| tcs-xtce, checked out beside expectb as `../tcs-xtce` | building at all: the `expectb` command reads XTCE, for `-x`, with its run-time codec, as do `test/ping` and `test/ping-xtce`, none of which is yet in the version on crates.io; it is used from the checkout until tcs-xtce has all expectb needs and is published. `make rpm-fedora` and `make deb-ubuntu` mount it in their containers | `git clone https://github.com/vomlehn/tcs-xtce ../tcs-xtce`, then `make generate` there |
+| tcs-xtce, checked out beside expectb as `../tcs-xtce` | only the packaging targets, `make rpm-fedora`, `make deb-ubuntu` and `make wheel-manylinux`, which mount it in their containers; building and testing take its `tcsxtce-parse` from crates.io | `git clone https://github.com/vomlehn/tcs-xtce ../tcs-xtce`, then `make generate` there |
 | socat | `test/expect-man/rlogin`, which runs a shell on a pseudo-terminal for the script to log in to | Debian/Ubuntu: `apt install socat`; Fedora: `dnf install socat` |
 | podman (or Docker) | `make rpm-fedora`, `make deb-ubuntu` and `make wheel-manylinux`, which fetch the Fedora, Ubuntu and maturin images the first time; podman also for `test/two-hosts`, where AppArmor refuses unprivileged user namespaces, as on Ubuntu | Ubuntu: `apt install podman`; Fedora: `dnf install podman`; or <https://podman.io> |
 
@@ -258,8 +258,8 @@ used from its checkout.
     XTCE included (not yet published). Needs:
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
-    - `tcsxtce-parse`: a tcs-xtce checkout beside expectb's,
-      `../tcs-xtce`; not supplied.
+    - `tcsxtce-parse`, tcs-xtce's XTCE reader and run-time codec:
+      crates.io; Cargo fetches it.
     - `tcscrc`, CRC software, a Rust library with C/C++ and Python
       bridges, whose catalogue gives the CRC presets:
       [tcscrc](https://github.com/vomlehn/tcscrc), from crates.io; Cargo
@@ -272,8 +272,7 @@ used from its checkout.
     - a Rust toolchain: [rustup](https://rustup.rs) or the system; not
       supplied.
     - `libexpectb`, the same version: this checkout; Cargo builds it.
-    - `tcsxtce-parse`, for libexpectb: a tcs-xtce checkout beside
-      expectb's, `../tcs-xtce`; not supplied.
+    - `tcsxtce-parse`, for libexpectb: crates.io; Cargo fetches it.
     - `clap`, `dns-lookup`, `libc`, `nix` and `thiserror`: crates.io; Cargo
       fetches them.
 - **rpm:**
@@ -310,8 +309,8 @@ used from its checkout.
       Cargo builds it.
     - to build from source, `pyo3` and `nix`: crates.io; Cargo fetches
       them.
-    - to build from source, a tcs-xtce checkout beside expectb's,
-      `../tcs-xtce`; not supplied.
+    - to build from source, `tcsxtce-parse`, for libexpectb: crates.io;
+      Cargo fetches it.
 
 ## See also
 

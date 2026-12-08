@@ -15,10 +15,6 @@ TEST_OPTS = $(TEST_JOBS) $(TESTS)
 # Each test's output is shown as it runs only when some are named
 TEST_BIN_OPTS = $(if $(strip $(TESTS)),-- --nocapture)
 
-# tcs-xtce, checked out beside this, which test/ping and test/ping-xtce
-# build against until what they need is on crates.io
-TCS_XTCE = ../tcs-xtce/rust
-
 all: test
 
 .PHONY: test
@@ -32,17 +28,12 @@ test:	.submodule-inited rust-current
 	$(MAKE) test-examples
 
 # test/ping and test/ping-xtce, with test/ping-common, the code they
-# share, which build on their own, against the tcs-xtce checked out
-# beside this; skipped without one
+# share, which build on their own
 .PHONY: test-ping
 test-ping:
-	@if [ -d $(TCS_XTCE) ]; then \
-	    cargo test --manifest-path test/ping-common/Cargo.toml && \
-	    cargo test --manifest-path test/ping/Cargo.toml && \
-	    cargo test --manifest-path test/ping-xtce/Cargo.toml; \
-	else \
-	    echo "test-ping: skipped, as there is no tcs-xtce at $(TCS_XTCE)"; \
-	fi
+	cargo test --manifest-path test/ping-common/Cargo.toml
+	cargo test --manifest-path test/ping/Cargo.toml
+	cargo test --manifest-path test/ping-xtce/Cargo.toml
 
 # The tests of the examples, test/bin/run-tests. The socket tests start
 # local responders, and the http tests need the Internet

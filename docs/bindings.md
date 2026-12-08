@@ -186,8 +186,8 @@ In every language:
   `libexpectb/xtce`, as a Rust program does, and a script is parsed with
   it; NULL, `nullptr` or `None`, the default, means none. Each script
   keeps its own parameters' current values from run to run. The
-  bindings, like `libexpectb/xtce`, build against the local tcs-xtce,
-  `../tcs-xtce`, until the features they need are published.
+  bindings, like `libexpectb/xtce`, build against tcs-xtce's
+  `tcsxtce-parse` from crates.io.
 
 ## Open questions
 

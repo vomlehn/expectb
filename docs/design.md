@@ -56,8 +56,8 @@ language to the Rust library's definitions. So:
   built on.
 - **libexpectb** holds the lexer, the parser (LALRPOP), the resolver,
   which checks names and types and sizes everything, the run time, and
-  `xtce::codec`, which reads XTCE documents with tcs-xtce, from a
-  checkout beside expectb's until tcs-xtce is published. Under it are
+  `xtce::codec`, which reads XTCE documents with tcs-xtce's
+  `tcsxtce-parse`, from crates.io. Under it are
   the C library (`capi`, with one header for C and C++) and the Python
   package (`python`), which build on their own, as libraries for other
   languages.

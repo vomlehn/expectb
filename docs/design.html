@@ -227,10 +227,10 @@ the tests, the examples and these documents, with two submodules:
 <li><strong>libexpectb</strong> holds the lexer, the parser (LALRPOP),
 the resolver, which checks names and types and sizes everything, the run
 time, and <code>xtce::codec</code>, which reads XTCE documents with
-tcs-xtce, from a checkout beside expectb's until tcs-xtce is published.
-Under it are the C library (<code>capi</code>, with one header for C and
-C++) and the Python package (<code>python</code>), which build on their
-own, as libraries for other languages.</li>
+tcs-xtce's <code>tcsxtce-parse</code>, from crates.io. Under it are the
+C library (<code>capi</code>, with one header for C and C++) and the
+Python package (<code>python</code>), which build on their own, as
+libraries for other languages.</li>
 <li><strong>A script's life.</strong> Its text is lexed and parsed into
 commands; the resolver looks every name up, checks every type, and works
 out the most memory each value and the matcher can need; then
