@@ -171,14 +171,18 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     below; and inject bit errors, at a bit error rate set for input and output
     with <code class="Ic">config</code>, or with
     <a class="permalink" href="#Expectb::set_input_ber"><code class="Fn">Expectb::set_input_ber</code></a>(),
-    <a class="permalink" href="#Expectb::set_output_ber"><code class="Fn" id="Expectb::set_output_ber">Expectb::set_output_ber</code></a>()
+    <a class="permalink" href="#Expectb::set_output_ber"><code class="Fn" id="Expectb::set_output_ber">Expectb::set_output_ber</code></a>(),
+    <a class="permalink" href="#Expectb::set_link_overhead"><code class="Fn" id="Expectb::set_link_overhead">Expectb::set_link_overhead</code></a>()
     and
     <a class="permalink" href="#Expectb::set_ber_seed"><code class="Fn" id="Expectb::set_ber_seed">Expectb::set_ber_seed</code></a>().
     An I/O object that reads messages, such as datagrams, says so with
     <a class="permalink" href="#Input::messages"><code class="Fn" id="Input::messages">Input::messages</code></a>()
     and gives each one's real length with
     <a class="permalink" href="#Input::message_len"><code class="Fn" id="Input::message_len">Input::message_len</code></a>(),
-    so that a message is judged by its whole length.</p>
+    so that a message is judged by its whole length. The headers that count
+    towards it are found from the socket
+    <a class="permalink" href="#Input::raw_fd"><code class="Fn" id="Input::raw_fd">Input::raw_fd</code></a>()
+    gives, if it gives one.</p>
 <p class="Pp">The library is written in Rust. C and C++ use it through one
     header, <code class="In">&lt;<a class="In">expectb.h</a>&gt;</code>, whose
     declarations compile as both C11 and C++; for C++ the same header adds

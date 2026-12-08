@@ -114,9 +114,9 @@ link's two directions often differ.
 
 - **Messages in.** A message that would hold one or more errors is
   dropped, as a link layer that checks its frames would drop it. The
-  chance is 1 − (1 − rate)^bits, over the message's whole length: its
-  real length, not the part that fit in the buffer, nor the part a
-  pattern matched. A dropped message is read and thrown away, and the
+  chance is 1 − (1 − rate)^bits, over the message's whole length on the
+  link: its real length, not the part that fit in the buffer, nor the
+  part a pattern matched, plus every protocol's headers and trailers. A dropped message is read and thrown away, and the
   `expect` or `match` waits on, its timeout running.
 - **Messages out.** A message that would hold an error isn't sent,
   though the `send` succeeds, as a frame lost on the wire would be.
@@ -133,6 +133,39 @@ stream over a link that checks its frames, is very unlikely to pass an
 undetected, uncorrected error on, so flipping bits in such a stream
 tests a case that hardly happens. It suits raw datagrams, protocols
 with no checks of their own, and links that don't check their frames.
+
+### The length on the link
+
+An error anywhere in a frame loses the message, so headers and trailers
+count as much as the payload. For a 20-byte UDP payload over IPv4 and
+Ethernet they are 46 of the 66 bytes. What expectb adds comes from:
+
+| Part | Bytes added | From |
+|------|-------------|------|
+| UDP | 8 | the socket's protocol |
+| IPv4 | 20, with no options assumed | the socket's addresses |
+| IPv6 | 40, with no extension headers assumed | the socket's addresses |
+| Below IP, on loopback | 0 | the socket's addresses |
+| Below IP, otherwise | 18, Ethernet's header and check sequence | assumed |
+
+- **Raw sockets.** A raw IPv4 socket reads the IP header as part of the
+  message, so it isn't added again; nor is it on output if `IP_HDRINCL`
+  is set. The protocol over IP is part of the message both ways.
+- **Anything else,** such as a Unix-domain socket, adds nothing.
+- **`config link_overhead`** gives the bytes below IP when the link isn't
+  Ethernet, or when a test over loopback stands in for a real link. It
+  replaces that part alone, on any I/O object that carries messages;
+  `none`, the default, goes back to the table.
+
+It is one number, not a list of kinds of link, so there is no table of
+links to keep up, and expectb never asks for it, so a script runs the
+same by hand as it does unattended. The debugging output shows each part
+when injection first needs it.
+
+Two things are left out, and make the chance a little low. A datagram too
+big for one frame counts one set of headers, not one for each fragment,
+but there the payload is nearly all of the length. And the padding
+Ethernet adds to a frame of under 64 bytes isn't counted.
 
 ### Finding a datagram's real length
 
@@ -163,6 +196,8 @@ any datagram, so that none is cut short.
 - **A descriptor's kind is found once.** An `fd` I/O object asks the
   socket its type with `getsockopt(SO_TYPE)` the first time it is needed,
   and remembers it.
+- **A socket's headers are found once,** with a few system calls, the
+  first time a message is judged, and again after `config link_overhead`.
 - **Flipping output takes more writes.** The bits of a stream are
   flipped in a copy, so that the script's values stay as they are and
   nothing is allocated. The copy is made 256 bytes at a time, on the
