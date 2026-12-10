@@ -141,6 +141,8 @@ datagram, and needs no reading after its prefix:
 | `expectb-cmd/docs/expectb.1`, `docs/xtce.md` | containers that vary, the rule for a packet that doesn't decode |
 | tests | a CCSDS-like packet with a length field back to back on a stream, split across reads, on datagrams, too long, cut short by a timeout, and with a wrong CRC in a `match` |
 
+Table: What changes, and where
+
 ## How it was built
 
 - **No `Measure` instruction.** A varying container's pattern is its

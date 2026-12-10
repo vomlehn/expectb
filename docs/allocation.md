@@ -52,6 +52,8 @@ through these steps:
 | Running the script, from its first command to its last | **no** |
 | Reporting the result: the final error message, the `-v` report | yes; see [Errors](#errors) |
 
+Table: What each phase allocates under parsing-only
+
 With `-n`, the commands are checked without running them; the I/O
 object isn't made, so it isn't checked.
 
@@ -88,6 +90,8 @@ used to allocate besides, and what was done about it:
 | `config log_file` copied its path | the path is shared through an `Rc`, and opening the file allocates nothing |
 | The `-v` and `-d` traces format each command | not counted: the trace is expectb's output, not the script's |
 
+Table: What used to allocate, and what was done
+
 Every command runs without allocating, as expectb(1) says, as long as
 each value it stores or keeps has a longest length: so every I/O object
 does, `file`, `fifo`, `pipe`, `fd`, `stdio`, `tty` and `socket`, and
@@ -100,6 +104,8 @@ every command but these, which a script using them is refused for under
 | anything that relies on `--match-max` or `--expect-tty-max` when it is unbounded | its longest length then has no limit |
 | `peek` of a pattern with no longest match | it must keep all it matched, to give it back |
 | a call of a function with no longest result | its result has no limit; the built-in ones all have one |
+
+Table: What allocates under parsing-only, and why
 
 A function a program adds must not allocate itself; the run's check
 catches one that does.
@@ -222,6 +228,8 @@ decided by `RunOptions::check_allocation`:
 |---|---|
 | `true`, the default | checked: every command's allocations are counted, and one that allocates fails |
 | `false` | not checked: kept free of allocation by design, as promised by `runs_without_allocating`, but nothing is counted |
+
+Table: What check_allocation does under ParsingOnly
 
 Either way, what can't promise is refused. `false` is for programs that
 use libexpectb without installing its allocator, described next, as the
@@ -405,6 +413,8 @@ This fits the decisions already made for captures and for XTCE:
 | `libexpectb/capi`, `libexpectb/python` | `mem_alloc` in `eb_options` and in `run()` |
 | `expectb-cmd/src/main.rs` | `--mem-alloc`, the global allocator, the `-n` check, and the `-v` report |
 | Tests | a command that promises not to allocate and does, caught with its line; refusal by `new`, by `-n` and in C and Python; a checked run on a file; `memory;` |
+
+Table: The files that implement it
 
 ## Settled in review
 

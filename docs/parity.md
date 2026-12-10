@@ -64,6 +64,8 @@ The marks are: **Yes**, expectb has it; **Partly**, it has some of it;
 | `fork`, `disconnect`, `overlay` | | Different |
 | `interpreter` | | Different |
 
+Table: expect(1)'s commands in expectb
+
 ## The command line
 
 | expect(1) | expectb | Mark |
@@ -78,6 +80,8 @@ The marks are: **Yes**, expectb has it; **Partly**, it has some of it;
 | `-v` (version) | `-V`; expectb's `-v` is verbose | Different, and kept |
 | `--` | `--` | Yes |
 | the script's arguments, `argv` | the I/O object's arguments; values come from `--var` | Different |
+
+Table: expect(1)'s command line in expectb
 
 ## The language
 
@@ -97,6 +101,8 @@ expect(1) is Tcl, with all of Tcl's language. expectb's is its own.
 | `source` | none: a script is one file or `-c` text | Different |
 | lists, arrays, dicts | arrays of numbers; XTCE containers | Partly |
 | global variables, `timeout` among them | settings in `config`, apart from variables | Different |
+
+Table: Tcl's language in expectb
 
 ## Deliberate differences
 

@@ -32,6 +32,8 @@ A name starts with `$`. There are two forms:
 | `$` followed by letters, digits and `_` | `$reply`, `$seq_2` | a name used by the script |
 | `${` path `}` | `${/Spacecraft/Tlm/Header.SeqCount[2]}`, `${Tlm/Temp}` | an XTCE name: a container, meta-command or parameter |
 
+Table: The two forms of a name
+
 A bare name ends at the first character that isn't a letter, a digit or
 `_`. So `$buf[01]` is the name `buf` followed by the hex string `0x[01]`,
 and `$x.{2}` is `$x` followed by `.{2}`. Inside `${...}`, the characters
@@ -150,6 +152,8 @@ values. Every value has a kind, and the bytes that go with it:
 | `nomatch` | every pattern failed on the bytes that came | the bytes looked at, up to the one that made the last pattern fail |
 | `timeout` | the time, or the `-r` retries, ran out before anything matched | the bytes looked at before then |
 | `eof` | the other end closed the connection before anything matched | the bytes looked at before then |
+
+Table: The kinds of value
 
 The kinds are separate outcomes, so none of them has to be told apart by
 its bytes: a match is never confused with `nomatch`, and `nomatch` is
@@ -272,6 +276,8 @@ signedness or multi-byte numbers is decided until the XTCE work.
 | `expect $x;`, or `$x` anywhere in a pattern | an atom matching exactly those bytes, like a literal |
 | `println $x;` | print the bytes in hex, as described below |
 | `$y = $x;` | copy a value |
+
+Table: Where a value can be used
 
 ### Patterns held in names
 

@@ -66,6 +66,8 @@ hexbyte    := hh            exactly the byte hh
 | `a{n,m}` | `a` from `n` to `m` times |
 | `a*?`, `a+?`, `a??`, `a{n,m}?`, ... | lazy forms: as few times as will do |
 
+Table: The pattern operators
+
 Examples:
 
 ```
@@ -386,6 +388,8 @@ The matcher's memory is made up of four parts:
 | The record of each horn's match, its start and end, sized from the largest `match` | 24 bytes per horn |
 | The diagnostic tail | 256 bytes |
 
+Table: The parts of the matcher's memory
+
 Each byte of a hex or text string is one instruction, and so is `.`.
 `*` and `*?` add two more, and `+` and `?` add one. A horn's end is
 one instruction. `{n,m}` costs `m` copies of its body.
@@ -491,6 +495,8 @@ datagram simply follow those of the one before.
 | `expectb-cmd/src/lexer.rs`, `parser.lalrpop` | The new tokens and grammar, with the largest program and horn counts recorded for `Expectb::new` |
 | `expectb-cmd/docs/expectb.1`, `libexpectb/docs/libexpectb.3` | The operators, the disposal rule, and the regenerated syntax |
 
+Table: The files that change
+
 ## Looking ahead: XTCE and captures
 
 Describing data structures with XTCE will need *captures*: matched
@@ -523,6 +529,8 @@ same, with the two steps kept apart in the syntax:
 | `pack` | structure | encode a container from current parameter values into bytes, with no I/O |
 | `unpack` | structure | decode bytes into a container's parameters, with no I/O |
 | `match` over a value | structure | choose which container some bytes are, and decode them |
+
+Table: The two levels of matching
 
 ```
 $frame = pack ${/SC/Cmd/Reset};          # parameter values -> bytes

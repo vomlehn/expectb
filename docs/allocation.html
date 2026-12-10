@@ -309,6 +309,7 @@ report</td>
 </tr>
 </tbody>
 </table>
+<p>Table: What each phase allocates under parsing-only</p>
 <p>With <code>-n</code>, the commands are checked without running them;
 the I/O object isn't made, so it isn't checked.</p>
 <p><strong>Room for later values.</strong> A later policy could forbid
@@ -440,6 +441,7 @@ command</td>
 </tr>
 </tbody>
 </table>
+<p>Table: What used to allocate, and what was done</p>
 <p>Every command runs without allocating, as expectb(1) says, as long as
 each value it stores or keeps has a longest length: so every I/O object
 does, <code>file</code>, <code>fifo</code>, <code>pipe</code>,
@@ -474,6 +476,7 @@ one</td>
 </tr>
 </tbody>
 </table>
+<p>Table: What allocates under parsing-only, and why</p>
 <p>A function a program adds must not allocate itself; the run's check
 catches one that does.</p>
 <h3 id="sizes-known-only-when-the-script-runs">Sizes known only when the
@@ -606,6 +609,7 @@ allocates fails</td>
 </tr>
 </tbody>
 </table>
+<p>Table: What check_allocation does under ParsingOnly</p>
 <p>Either way, what can't promise is refused. <code>false</code> is for
 programs that use libexpectb without installing its allocator, described
 next, as the C, C++ and Python interfaces do. Under <code>Any</code>
@@ -825,6 +829,7 @@ Python; a checked run on a file; <code>memory;</code></td>
 </tr>
 </tbody>
 </table>
+<p>Table: The files that implement it</p>
 <h2 id="settled-in-review">Settled in review</h2>
 <ul>
 <li>The option is <code>--mem-alloc</code>, with the values

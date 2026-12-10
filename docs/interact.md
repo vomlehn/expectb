@@ -46,6 +46,8 @@ next in [parity.md](parity.html#where-the-line-is-drawn).
 | `null` | `input($k) 0x[00] { ... }` |
 | `interp` | none: there is no Tcl interpreter to hand over to |
 
+Table: expect(1)'s interact and this design
+
 ## The command
 
 ```
@@ -202,6 +204,8 @@ ends, is kept, as described above.
 | `expectb-cmd/docs/expectb.1`, `libexpectb/docs/libexpectb.3` | `interact`, and `--interact` described through it |
 | `docs/parity.md` | `interact` marked **Yes** |
 | tests | in `expectb-cmd/tests/terminal.rs`, at a pseudo-terminal: an escape sequence that breaks out and the script going on, one held back and then sent when it stops matching, an `output` clause sending a reply, `eof`, `timeout`, a value from `break`, raw mode off in a body and back on after, `parsing-only` |
+
+Table: The files that change
 
 ## How it was built
 

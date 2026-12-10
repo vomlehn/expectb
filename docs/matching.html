@@ -274,6 +274,7 @@ hexbyte    := hh            exactly the byte hh
 </tr>
 </tbody>
 </table>
+<p>Table: The pattern operators</p>
 <p>Examples:</p>
 <pre><code># STX, then &quot;ok&quot; or an error byte e0 to ef, then two bytes of anything,
 # then ETX
@@ -608,6 +609,7 @@ largest <code>match</code></td>
 </tr>
 </tbody>
 </table>
+<p>Table: The parts of the matcher's memory</p>
 <p>Each byte of a hex or text string is one instruction, and so is
 <code>.</code>. <code>*</code> and <code>*?</code> add two more, and
 <code>+</code> and <code>?</code> add one. A horn's end is one
@@ -758,6 +760,7 @@ recorded for <code>Expectb::new</code></td>
 </tr>
 </tbody>
 </table>
+<p>Table: The files that change</p>
 <h2 id="looking-ahead-xtce-and-captures">Looking ahead: XTCE and
 captures</h2>
 <p>Describing data structures with XTCE will need <em>captures</em>:
@@ -814,6 +817,7 @@ I/O</td>
 </tr>
 </tbody>
 </table>
+<p>Table: The two levels of matching</p>
 <pre><code>$frame = pack ${/SC/Cmd/Reset};          # parameter values -&gt; bytes
 send 0x[7e] $frame 0x[7e];
 $raw = expect 0x[7e] .{0,512}? 0x[7e];       # recognise by framing alone

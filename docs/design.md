@@ -148,6 +148,8 @@ Ethernet they are 46 of the 66 bytes. What expectb adds comes from:
 | Below IP, on loopback | 0 | the socket's addresses |
 | Below IP, otherwise | 18, Ethernet's header and check sequence | assumed |
 
+Table: What expectb adds to the length on the link
+
 - **Raw sockets.** A raw IPv4 socket reads the IP header as part of the
   message, so it isn't added again; nor is it on output if `IP_HDRINCL`
   is set. The protocol over IP is part of the message both ways.

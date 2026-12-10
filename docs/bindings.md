@@ -91,6 +91,8 @@ boundary catches what is thrown at it and passes it on as an error:
 | A Python exception in a function | the binding, when the function returns | the run stops; `run` raises **the same exception** again, with its traceback |
 | A Rust panic in a Rust function | not caught: Rust to Rust is safe | the panic unwinds out of `run`, as any panic does |
 
+Table: What a thrown error becomes
+
 So a program sees its own exception, unchanged, from `run`, as if the
 function had been called directly.
 
@@ -115,6 +117,8 @@ by Rust code:
 | C | `malloc` | libexpectb only |
 | C++ | `new` and `malloc` | libexpectb only |
 | Python | Python's own allocator | libexpectb only |
+
+Table: How each program allocates
 
 So in C, C++ and Python, `parsing-only` guarantees that libexpectb
 allocates nothing while the script runs, and checks that, but can't
@@ -160,6 +164,8 @@ In every language:
 | Run it on an I/O object, written as on expectb's command line | `eb_run` | `Script::run` | `Script.run` | `libexpectb::io::open`, `Script::run` |
 | Settings | `eb_options` | `expectb::Options` | keyword arguments | `Expectb::new` and its setters |
 | Errors | `EB_ERROR`, `eb_error` | `expectb::Error` | `expectb.Error` | `Result` |
+
+Table: What is implemented in each language
 
 - **The parser is in libexpectb,** not expectb-cmd, so that every language
   parses scripts the same way.

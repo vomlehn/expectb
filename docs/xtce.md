@@ -105,6 +105,8 @@ XTCE name, and a script's own names are bare, such as `$reply`.
 | `${/SC/Tlm/Attitude.q[2]}` | a member of an aggregate, an element of an array |
 | `${Temp}`, `${Tlm/Temp}`, `${../Cmd/SetMode}` | relative paths: see below |
 
+Table: How names are written
+
 - **Paths are XTCE's own,** with `/` between SpaceSystems, and are
   resolved by tcs-xtce, with the rules XTCE documents use for their own
   references.
@@ -194,6 +196,8 @@ A literal written where a typed value is wanted is read as that type:
 | string | a text string: `"hello"` |
 | binary | a hex string: `0x[de ad be ef]` |
 | time | a text string in XTCE's form: `"2026-11-26T12:00:00Z"` |
+
+Table: The literals of each type
 
 A literal that isn't a value of its type is a parse error: an
 enumeration label that isn't one of its labels, an integer outside its

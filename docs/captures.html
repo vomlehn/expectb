@@ -217,6 +217,7 @@ limit.</li>
 </tr>
 </tbody>
 </table>
+<p>Table: The two forms of a name</p>
 <p>A bare name ends at the first character that isn't a letter, a digit
 or <code>_</code>. So <code>$buf[01]</code> is the name <code>buf</code>
 followed by the hex string <code>0x[01]</code>, and <code>$x.{2}</code>
@@ -360,6 +361,7 @@ matched</td>
 </tr>
 </tbody>
 </table>
+<p>Table: The kinds of value</p>
 <p>The kinds are separate outcomes, so none of them has to be told apart
 by its bytes: a match is never confused with <code>nomatch</code>, and
 <code>nomatch</code> is never confused with <code>timeout</code> or
@@ -517,6 +519,7 @@ pattern</td>
 </tr>
 </tbody>
 </table>
+<p>Table: Where a value can be used</p>
 <h3 id="patterns-held-in-names">Patterns held in names</h3>
 <p>A pattern can be bound to a name, and used wherever a pattern goes,
 as expect(1) scripts keep a pattern in a variable and match with

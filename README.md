@@ -206,6 +206,8 @@ library:
 | development | `libexpectb-dev` | `libexpectb-devel` | the link `-lexpectb` finds, `libexpectb.so`; the header `expectb.h`; the pkg-config file `expectb.pc`; libexpectb(3); the README; on Ubuntu, `libexpectb.a` too |
 | static | in `libexpectb-dev` | `libexpectb-static` | the static library, `libexpectb.a` |
 
+Table: The installation packages
+
 The soname names the major version, or, before 1.0, the major and minor
 versions, which change when a release breaks what came before; Ubuntu's
 runtime package is named after it, so that two series can be installed
@@ -232,6 +234,8 @@ below says more about each:
 |---|---|---|
 | `make deb` | `sudo apt install make gzip dpkg-dev`, and Rust from <https://rustup.rs> | `sudo dnf install make gzip cargo dpkg` |
 | `make rpm` | `sudo apt install make gzip rpm`, and Rust from <https://rustup.rs> | `sudo dnf install make gzip cargo rpm-build` |
+
+Table: Building on Ubuntu and on Fedora
 
 `make rpm-fedora` and `make deb-ubuntu` build the `.rpm`s and the `.deb`s
 in throwaway Fedora and Ubuntu containers instead, from any distribution
@@ -286,6 +290,8 @@ Keep this list up to date when a build step needs something new.
 | tcs-xtce, checked out beside expectb as `../tcs-xtce` | only `make test`: a test of `expectb -x` reads its `tests/mission/demo.xtce`, and `test/xtce-samples`, skipped without them, the documents its `make samples-check` downloads; building and packaging take its `tcsxtce-parse` from crates.io | `git clone https://github.com/vomlehn/tcs-xtce ../tcs-xtce` |
 | socat | `test/expect-man/rlogin`, which runs a shell on a pseudo-terminal for the script to log in to | Debian/Ubuntu: `apt install socat`; Fedora: `dnf install socat` |
 | podman (or Docker) | `make rpm-fedora`, `make deb-ubuntu` and `make wheel-manylinux`, which fetch the Fedora, Ubuntu and maturin images the first time; podman also for `test/two-hosts`, where AppArmor refuses unprivileged user namespaces, as on Ubuntu | Ubuntu: `apt install podman`; Fedora: `dnf install podman`; or <https://podman.io> |
+
+Table: The tools building needs
 
 LALRPOP, which generates the parser, is a Cargo build dependency and is
 fetched by `cargo`.

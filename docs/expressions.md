@@ -105,6 +105,8 @@ Rust's operators, with Rust's precedence, highest first:
 | `\|\|` | logical or, short-circuit |
 | *space* | joining, as now |
 
+Table: The operators, highest precedence first
+
 - **Both sides of an arithmetic operator must have the same type,** as
   in Rust; `as` converts. A literal takes the other side's type. Byte
   order is part of the type, so `u16be + u16le` is an error, and
@@ -207,6 +209,8 @@ $len = $hdr[2..4] as u16be;        # 2 bytes read as a big-endian u16
 | inside other expressions | `call f(...)`, as a value |
 | `break value;` | any expression |
 | `within`, `max`, `sleep`, `{n,m}` in patterns | a constant expression: literals, and variables given to the parser |
+
+Table: Where expressions can appear
 
 Constant expressions are worked out when the script is parsed, so
 `max $limit * 2` is fine when `$limit` comes from `--var`, and keeps

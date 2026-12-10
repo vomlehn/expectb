@@ -293,6 +293,7 @@ exception</strong> again, with its traceback</td>
 </tr>
 </tbody>
 </table>
+<p>Table: What a thrown error becomes</p>
 <p>So a program sees its own exception, unchanged, from
 <code>run</code>, as if the function had been called directly.</p>
 <p>The run doesn't carry on after an exception. A function that threw
@@ -338,6 +339,7 @@ allocations made by Rust code:</p>
 </tr>
 </tbody>
 </table>
+<p>Table: How each program allocates</p>
 <p>So in C, C++ and Python, <code>parsing-only</code> guarantees that
 libexpectb allocates nothing while the script runs, and checks that, but
 can't check the program's own functions. libexpectb(3) says so for each
@@ -423,6 +425,7 @@ added later, to check pattern text when the program is compiled.</li>
 </tr>
 </tbody>
 </table>
+<p>Table: What is implemented in each language</p>
 <ul>
 <li><p><strong>The parser is in libexpectb,</strong> not expectb-cmd, so
 that every language parses scripts the same way.</p></li>

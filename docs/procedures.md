@@ -310,6 +310,8 @@ through others:
 | `docs/parity.md` | `proc` marked **Yes**, and the list of what could come next |
 | `examples/` | a login procedure called for two users, and a recursive one refused by `--recursion=error` |
 
+Table: The files that change
+
 Tests: a call with and without a result; typed and untyped parameters,
 and an XTCE-typed one; `return` from inside a `loop` and a `match`;
 `break` refused across a call; a body that can't see the top level's

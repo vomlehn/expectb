@@ -17,6 +17,8 @@ script talks to and runs expectb on it, and can be run from anywhere.
 | `fake-login` | plays rlogin's other end: asks for a password, `secret`, then runs `sh` |
 | `sensor-pipe` | plays sensor-pipe's sensor on its standard input and output, with readings that are the same each run |
 
+Table: The shared tools
+
 The socket scripts start a UDP listener or responder with `nc` or
 Python for their script to talk to. `sensor-sock` shows typed values
 and expressions: its responder plays a sensor that answers a request
@@ -214,6 +216,8 @@ other end closes.
 | `send-human` | `send -h` with two `send_human` settings |
 | `secure-telnet` | `sleep 5` before sending a password that isn't prompted for |
 | `uart-speed` | retrying with `\r` until a slow serial interface gives a prompt |
+
+Table: The scripts and the expect(1) examples they follow
 
 ## Usage examples
 

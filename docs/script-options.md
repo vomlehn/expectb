@@ -46,6 +46,8 @@ bound to a name, as `$reply = expect ...;` binds a match:
 | `expect_tty_secret ["prompt"]` | the same, with echo off |
 | `config name` | one of expectb's settings, or a value describing the run |
 
+Table: What each statement gives
+
 Values also come in as variables the script is started with, given on
 the command line with `--var name=value` or by a program through
 libexpectb's variable list. Each holds a value of the same kinds a name
@@ -140,6 +142,8 @@ expect_tty_secret "password on " text($host) ": ";
 | `peer_port` | no | a whole number | the I/O object |
 | `local_host` | no | text: the address of this end | the I/O object |
 | `local_port` | no | a whole number | the I/O object |
+
+Table: The settings
 
 - **Setting.** `config name = value;` sets a setting from that
   statement until the end of the run, or until another `config` sets it

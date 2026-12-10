@@ -328,6 +328,8 @@ parameter, `order`, gives the byte order of the result, as you asked.
 | `final_xor` | xorout | XORed with the result |
 | `order` | (none) | `be` or `le`: the order of the result's bytes, given at each call |
 
+Table: The CRC model's parameters
+
 The parameter names follow XTCE's CRC description. They will be
 checked against the XTCE schema when the XTCE work starts, so that a
 CRC in a script and a CRC in an XTCE file are the same thing, and
@@ -462,6 +464,8 @@ cover nearly all the CRCs people go looking for:
 | `crc64_go_iso` | 64 | ISO 3309 64-bit CRC |
 | `crc64_nvme` | 64 | NVMe |
 | `crc64_xz` | 64 | xz |
+
+Table: The CRC presets
 
 Every preset is tested against the catalogue's check value: its CRC of
 the nine ASCII bytes `123456789`.
