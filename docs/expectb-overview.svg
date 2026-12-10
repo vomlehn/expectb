@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="470" viewBox="0 0 960 470" role="img" aria-labelledby="title desc">
+  <title id="title">How expectb runs a script</title>
+  <desc id="desc">A script, and optionally an XTCE document, go into
+    libexpectb, which the expectb command or a Rust, C, C++ or Python
+    program calls. Inside libexpectb, the lexer and parser turn the
+    script's text into commands; the resolver looks every name up, checks
+    every type and works out the most memory anything can need, reading
+    the XTCE document through xtce::codec; and the run time, Expectb,
+    allocates that memory once and runs the commands. It sends to and
+    expects from an I/O object: a socket, a serial line or terminal, a
+    program on a pipe or pseudo-terminal, a FIFO or file, or a file
+    descriptor a program gives it. At the other end is the software or
+    device the script talks to. Bit errors, when config asks for them, are
+    injected between the run time and the I/O object, on the way in and
+    on the way out. Nothing after parsing allocates.</desc>
+  <defs>
+    <style>
+      text { font-family: "DejaVu Sans", Helvetica, Arial, sans-serif; fill: #111827; }
+      .side { font-size: 13px; font-weight: bold; fill: #475569; letter-spacing: 0.06em; }
+      .prog { font-size: 15px; font-weight: bold; }
+      .box { font-size: 13px; }
+      .small { font-size: 12px; fill: #1f2937; }
+      .mono { font-family: "DejaVu Sans Mono", Menlo, Consolas, monospace; font-size: 12px; }
+      .node { fill: #f3f4f6; stroke: #374151; stroke-width: 2; }
+      .inner { fill: #ffffff; stroke: #374151; stroke-width: 1.5; }
+      .file { fill: #cfe3f3; stroke: #0072B2; stroke-width: 1.5; }
+      .flow { stroke: #0072B2; stroke-width: 2.5; fill: none; }
+      .wire { stroke: #D55E00; stroke-width: 2.5; fill: none; stroke-dasharray: 9 6; }
+      .calls { stroke: #6b7280; stroke-width: 1.5; fill: none; stroke-dasharray: 3 4; }
+    </style>
+    <marker id="flow-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/>
+    </marker>
+    <marker id="wire-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/>
+    </marker>
+    <marker id="calls-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+  <rect width="960" height="470" fill="#ffffff"/>
+
+  <!-- What calls the library. -->
+  <rect class="inner" x="250" y="20" width="360" height="44" rx="6"/>
+  <text class="box" x="430" y="39" text-anchor="middle">the expectb command, or your Rust, C, C++</text>
+  <text class="box" x="430" y="55" text-anchor="middle">or Python program</text>
+  <path class="calls" d="M430,64 L430,96" marker-end="url(#calls-head)"/>
+  <text class="small" x="440" y="86">calls</text>
+
+  <!-- The inputs. -->
+  <text class="side" x="30" y="122">WHAT IT IS GIVEN</text>
+  <rect class="file" x="30" y="140" width="150" height="50"/>
+  <text class="box" x="105" y="161" text-anchor="middle">a script</text>
+  <text class="mono" x="105" y="179" text-anchor="middle">ping.expectb</text>
+  <rect class="file" x="30" y="260" width="150" height="50"/>
+  <text class="box" x="105" y="281" text-anchor="middle">an XTCE document</text>
+  <text class="small" x="105" y="299" text-anchor="middle">optional</text>
+
+  <!-- libexpectb. -->
+  <rect class="node" x="220" y="100" width="420" height="300" rx="8"/>
+  <text class="prog" x="430" y="124" text-anchor="middle">libexpectb</text>
+
+  <rect class="inner" x="240" y="140" width="170" height="50" rx="6"/>
+  <text class="box" x="325" y="161" text-anchor="middle">lexer and parser</text>
+  <text class="small" x="325" y="179" text-anchor="middle">text into commands</text>
+
+  <rect class="inner" x="450" y="140" width="170" height="70" rx="6"/>
+  <text class="box" x="535" y="161" text-anchor="middle">resolver</text>
+  <text class="small" x="535" y="179" text-anchor="middle">checks names and types;</text>
+  <text class="small" x="535" y="195" text-anchor="middle">sizes every buffer</text>
+
+  <rect class="inner" x="240" y="260" width="170" height="50" rx="6"/>
+  <text class="mono" x="325" y="281" text-anchor="middle">xtce::codec</text>
+  <text class="small" x="325" y="299" text-anchor="middle">reads the document</text>
+
+  <rect class="inner" x="450" y="260" width="170" height="70" rx="6"/>
+  <text class="box" x="535" y="281" text-anchor="middle">run time, Expectb</text>
+  <text class="small" x="535" y="299" text-anchor="middle">allocates once, then</text>
+  <text class="small" x="535" y="315" text-anchor="middle">sends and expects</text>
+
+  <path class="flow" d="M180,165 L236,165" marker-end="url(#flow-head)"/>
+  <path class="flow" d="M410,165 L446,165" marker-end="url(#flow-head)"/>
+  <path class="flow" d="M180,285 L236,285" marker-end="url(#flow-head)"/>
+  <path class="flow" d="M410,275 C440,275 440,200 446,195" marker-end="url(#flow-head)"/>
+  <path class="flow" d="M535,210 L535,256" marker-end="url(#flow-head)"/>
+  <text class="small" x="545" y="238">commands, sized</text>
+
+  <text class="small" x="240" y="360">The parser and the resolver refuse a bad name,</text>
+  <text class="small" x="240" y="376">type or size before a byte is sent.</text>
+
+  <!-- The I/O object and what is at the other end. -->
+  <text class="side" x="690" y="122">WHAT IT TALKS TO</text>
+  <rect class="node" x="690" y="140" width="240" height="140" rx="8"/>
+  <text class="prog" x="810" y="162" text-anchor="middle">an I/O object</text>
+  <text class="small" x="706" y="186">a socket</text>
+  <text class="small" x="706" y="204">a serial line or terminal</text>
+  <text class="small" x="706" y="222">a program on a pipe or pty</text>
+  <text class="small" x="706" y="240">a FIFO or a file</text>
+  <text class="small" x="706" y="258">a descriptor a program gives it</text>
+
+  <path class="wire" d="M624,295 L760,295 L760,284" marker-start="url(#wire-head)" marker-end="url(#wire-head)"/>
+  <text class="small" x="652" y="318">bytes or messages,</text>
+  <text class="small" x="652" y="334">with bit errors if</text>
+  <text class="mono" x="652" y="350">config input_ber</text>
+  <text class="small" x="652" y="366">or </text>
+  <text class="mono" x="672" y="366">output_ber</text>
+  <text class="small" x="652" y="382">asks for them</text>
+
+  <path class="wire" d="M810,280 L810,404" marker-start="url(#wire-head)" marker-end="url(#wire-head)"/>
+  <rect class="inner" x="720" y="408" width="210" height="44" rx="6"/>
+  <text class="box" x="825" y="427" text-anchor="middle">the software or device</text>
+  <text class="box" x="825" y="443" text-anchor="middle">under test</text>
+
+  <!-- Key. -->
+  <path class="flow" d="M30,440 L70,440"/>
+  <text class="small" x="78" y="444">solid: inside expectb</text>
+  <path class="wire" d="M250,440 L290,440"/>
+  <text class="small" x="298" y="444">dashed: on the wire</text>
+  <path class="calls" d="M450,440 L490,440"/>
+  <text class="small" x="498" y="444">dotted: calls</text>
+</svg>

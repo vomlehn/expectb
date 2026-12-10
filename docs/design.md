@@ -68,6 +68,15 @@ language to the Rust library's definitions. So:
   at the start. Each language binding parses and runs scripts the same
   way, through the same Rust code. See [bindings.md](bindings.html).
 
+![A script, and optionally an XTCE document, go into libexpectb, which
+the expectb command or a Rust, C, C++ or Python program calls. The lexer
+and parser make commands, the resolver checks and sizes them, and the run
+time sends and expects on an I/O object, with bit errors if config asks
+for them, to the software or device under
+test.](expectb-overview.svg)
+
+Figure: How expectb runs a script
+
 ## I/O objects
 
 An I/O object is what a script talks to: a socket, a terminal, a

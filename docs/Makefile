@@ -84,7 +84,7 @@ packages/expectb-python.html: ../libexpectb/python/README.md Makefile
 		--output $@ ../test/README.md
 
 # Beside README.md, so the README's relative links work unchanged
-../README.html: ../README.md Makefile
+../README.html: ../README.md expectb-overview.svg Makefile
 	pandoc --from gfm --to html5 --standalone \
 		--metadata pagetitle=expectb --output $@ ../README.md
 
@@ -116,7 +116,7 @@ expressions.html: expressions.md Makefile
 		--metadata pagetitle="expectb: typed variables and expressions design" \
 		--output $@ $<
 
-design.html: design.md Makefile
+design.html: design.md expectb-overview.svg Makefile
 	pandoc --from gfm --to html5 --standalone \
 		--metadata pagetitle="expectb: design" --output $@ $<
 

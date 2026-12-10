@@ -8,6 +8,15 @@ out when the script is parsed and allocated before it runs, so it doesn't
 grow while the script runs. It is the `expectb` command, in `expectb-cmd`,
 and the library it is built on, `libexpectb`.
 
+![A script, and optionally an XTCE document, go into libexpectb, which
+the expectb command or a Rust, C, C++ or Python program calls. The lexer
+and parser make commands, the resolver checks and sizes them, and the run
+time sends and expects on an I/O object, with bit errors if config asks
+for them, to the software or device under
+test.](docs/expectb-overview.svg)
+
+Figure: How expectb runs a script
+
 It has two uses:
 
 - **As a test tool,** a script plays the other end of a protocol, and

@@ -179,6 +179,9 @@ matching is worked out when the script is parsed and allocated before it
 runs, so it doesn't grow while the script runs. It is the
 <code>expectb</code> command, in <code>expectb-cmd</code>, and the
 library it is built on, <code>libexpectb</code>.</p>
+<p><img src="docs/expectb-overview.svg"
+alt="A script, and optionally an XTCE document, go into libexpectb, which the expectb command or a Rust, C, C++ or Python program calls. The lexer and parser make commands, the resolver checks and sizes them, and the run time sends and expects on an I/O object, with bit errors if config asks for them, to the software or device under test." /></p>
+<p>Figure: How expectb runs a script</p>
 <p>It has two uses:</p>
 <ul>
 <li><strong>As a test tool,</strong> a script plays the other end of a
