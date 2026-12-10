@@ -6,7 +6,9 @@
 # from the LALRPOP grammar by "make grammar", which rewrites only the
 # block between the GENERATED SYNTAX comments in the page.
 #
-# ../README.html is the root README.md as HTML, made with pandoc.
+# ../README.html is the root README.md as HTML, made with pandoc, and
+# getting-started.html and troubleshooting.html are the guides for users,
+# getting-started.md and troubleshooting.md, made the same way.
 #
 # matching.html, allocation.html, bindings.html and expressions.html are
 # the design documents, matching.md, allocation.md, bindings.md and
@@ -53,7 +55,8 @@ $(EXPECTB_MAN): lalrpop2bnf.py $(GRAMMAR_SRC) $(LEXER_SRC)
 
 # The HTML pages
 .PHONY: html
-html: expectb.1.html libexpectb.3.html design.html matching.html \
+html: getting-started.html troubleshooting.html \
+	expectb.1.html libexpectb.3.html design.html matching.html \
 	allocation.html bindings.html expressions.html xtce.html captures.html \
 	conditions.html script-options.html parity.html procedures.html \
 	interact.html varying-containers.html ../README.html \
@@ -84,6 +87,15 @@ packages/expectb-python.html: ../libexpectb/python/README.md Makefile
 ../README.html: ../README.md Makefile
 	pandoc --from gfm --to html5 --standalone \
 		--metadata pagetitle=expectb --output $@ ../README.md
+
+# The guides for users, written in Markdown
+getting-started.html: getting-started.md Makefile
+	pandoc --from gfm --to html5 --standalone \
+		--metadata pagetitle="expectb: getting started" --output $@ $<
+
+troubleshooting.html: troubleshooting.md Makefile
+	pandoc --from gfm --to html5 --standalone \
+		--metadata pagetitle="expectb: troubleshooting" --output $@ $<
 
 # Design documents, written in Markdown
 matching.html: matching.md Makefile

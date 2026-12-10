@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>expectb: getting started</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<h1 id="getting-started-with-expectb">Getting started with expectb</h1>
+<p>This page takes you from nothing to running your own expectb scripts:
+building the <code>expectb</code> command, writing a script, seeing what
+happens when the reply is not the one expected, and running one of the
+scripts that come with expectb. Each step shows the command to type and
+what it prints. It takes about ten minutes, most of it the first
+build.</p>
+<p>The scripts here talk to programs that expectb starts itself, through
+pipes, so you need no network server or device to follow along. Once a
+script works, talking to a socket or a serial line instead is a matter
+of naming a different I/O object on the command line.</p>
+<p>If a step does not go as shown, see <a
+href="troubleshooting.html">Troubleshooting</a>.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>You need:</p>
+<ul>
+<li>Linux.</li>
+<li>git.</li>
+<li>Rust, from <a href="https://rustup.rs">https://rustup.rs</a>.
+expectb is built with the newest stable Rust, which rustup gives and
+keeps up to date; a distribution's own <code>cargo</code> may be too
+old.</li>
+<li>Python 3.10 or later, only for the last step, which runs a script
+from Python.</li>
+</ul>
+<h2 id="1-get-the-source-and-build-the-command">1. Get the source and
+build the command</h2>
+<ol type="1">
+<li><p>Clone expectb with its two submodules, libexpectb and
+expectb-cmd:</p>
+<pre><code>git clone --recurse-submodules https://github.com/vomlehn/expectb.git
+cd expectb</code></pre></li>
+<li><p>Build the command:</p>
+<pre><code>cargo build --release -p expectb</code></pre>
+<p>The first build fetches what expectb uses from crates.io and takes a
+minute or two. It ends with a line like:</p>
+<pre><code>Finished `release` profile [optimized] target(s) in 27.57s</code></pre></li>
+<li><p>Check it:</p>
+<pre><code>target/release/expectb --version</code></pre>
+<p>It prints:</p>
+<pre><code>expectb 0.1.0</code></pre></li>
+<li><p>Put it on your <code>PATH</code>, so that the rest of this page
+can call it <code>expectb</code>. For this shell only:</p>
+<pre><code>export PATH=&quot;$PWD/target/release:$PATH&quot;</code></pre>
+<p>or, to keep it, copy it into <code>~/.cargo/bin</code>, which rustup
+put on your <code>PATH</code>:</p>
+<pre><code>cargo install --locked --path expectb-cmd</code></pre></li>
+</ol>
+<h2 id="2-write-a-script-and-run-it">2. Write a script and run it</h2>
+<p>A script sends bytes, expects a reply, and acts on what came back.
+Its first argument is the script, and the rest name the I/O object it
+talks over. Here the I/O object is <code>pipe</code>, which runs a
+program and talks to its standard input and output; the program is
+<code>cat</code>, which sends back whatever it is sent.</p>
+<ol type="1">
+<li><p>In a directory of your own, make a file
+<code>hello.expectb</code> holding:</p>
+<pre><code>send &quot;hello\n&quot;;
+expect &quot;hello\n&quot;;
+println &quot;cat answered hello&quot;;</code></pre></li>
+<li><p>Run it against <code>cat</code>:</p>
+<pre><code>expectb hello.expectb pipe cat</code></pre>
+<p>It prints:</p>
+<pre><code>hello
+cat answered hello</code></pre>
+<p>The first line is what <code>cat</code> sent back: expectb shows what
+it reads as it reads it, unless the script says
+<code>config log_user = false;</code>. The second is the script's
+<code>println</code>.</p></li>
+<li><p>Check how it ended:</p>
+<pre><code>echo $?</code></pre>
+<p>It prints <code>0</code>: the script ran to its end. That exit status
+is what makes expectb useful in a test suite or a CI job.</p></li>
+</ol>
+<h2 id="3-see-what-happens-when-the-reply-is-wrong">3. See what happens
+when the reply is wrong</h2>
+<ol type="1">
+<li><p>Make <code>wrong.expectb</code>, which expects a reply
+<code>cat</code> will never send:</p>
+<pre><code>send &quot;hello\n&quot;;
+expect &quot;goodbye\n&quot;;
+println &quot;never printed&quot;;</code></pre></li>
+<li><p>Run it:</p>
+<pre><code>expectb wrong.expectb pipe cat</code></pre>
+<p>After ten seconds it prints:</p>
+<pre><code>hello
+expectb: Execution failed: Timed out waiting for &quot;goodbye\n&quot;, received &quot;hello\n&quot;</code></pre>
+<p>and <code>echo $?</code> prints <code>1</code>. The message gives
+what the script waited for and what came instead, as a script would
+write them. Bytes that aren't text are given as a hex string, such as
+<code>0x[80 01]</code>.</p></li>
+<li><p>Ten seconds is the default timeout. <code>-t</code> changes
+it:</p>
+<pre><code>expectb -t 2 wrong.expectb pipe cat</code></pre>
+<p>fails the same way after two seconds.</p></li>
+</ol>
+<h2 id="4-act-on-whichever-reply-comes">4. Act on whichever reply
+comes</h2>
+<p><code>expect</code> takes one reply. <code>match</code> takes the
+first of several, with a <code>try</code> for each, and
+<code>timeout</code> for when none comes.</p>
+<ol type="1">
+<li><p>Make <code>upper.expectb</code>:</p>
+<pre><code>send &quot;ping\n&quot;;
+match within 2 {
+    try($_) &quot;PING\n&quot; {
+        println &quot;got PING&quot;;
+    }
+    try($_) &quot;ping\n&quot; {
+        println &quot;got ping, in lower case&quot;;
+    }
+    timeout {
+        eprintln &quot;no answer&quot;;
+        exit failure;
+    }
+}</code></pre>
+<p>Each <code>try</code> binds what it matched to the name in its
+parentheses; <code>$_</code> is the name for a match the script has no
+use for. <code>within 2</code> gives this <code>match</code> two
+seconds.</p></li>
+<li><p>Run it against <code>tr</code>, which answers in capitals:</p>
+<pre><code>expectb upper.expectb pipe tr a-z A-Z</code></pre>
+<p>It prints:</p>
+<pre><code>PING
+got PING</code></pre></li>
+<li><p>Run it against <code>cat</code>:</p>
+<pre><code>expectb upper.expectb pipe cat</code></pre>
+<p>It prints:</p>
+<pre><code>ping
+got ping, in lower case</code></pre></li>
+<li><p>Run it against <code>sleep 5</code>, which never answers:</p>
+<pre><code>expectb upper.expectb pipe sleep 5</code></pre>
+<p>After two seconds it prints <code>no answer</code>, and
+<code>echo $?</code> prints <code>1</code>, from the
+<code>exit failure</code>.</p></li>
+</ol>
+<h2 id="5-run-one-of-the-examples">5. Run one of the examples</h2>
+<p>The <code>examples</code> directory of the checkout holds scripts for
+sockets, for serial lines, for expect(1)'s own examples and for XTCE.
+<code>test</code> holds what each one talks to. From the top of the
+checkout:</p>
+<pre><code>expectb examples/sensor-pipe/sensor-pipe.expectb pipe test/bin/sensor-pipe</code></pre>
+<p>talks a binary protocol, with checksums and CRCs, to a Python program
+that plays a temperature sensor. It prints:</p>
+<pre><code>first: 21.5 C
+reading: 21.8 C
+reading: 22.1 C
+change: 0.6 C</code></pre>
+<p>Read <code>examples/sensor-pipe/sensor-pipe.expectb</code> to see
+how: its comments explain each part. <a href="../test/README.html">The
+tests' README</a> says what every example talks to and how to run
+it.</p>
+<h2 id="6-run-a-script-from-python">6. Run a script from Python</h2>
+<p>libexpectb, the library the command is built on, runs scripts from
+Rust, C, C++ and Python programs too. For Python it is the
+<code>expectb</code> package.</p>
+<ol type="1">
+<li><p>Make a virtual environment, so that nothing is installed into the
+system's Python:</p>
+<pre><code>python3 -m venv ~/expectb-venv
+. ~/expectb-venv/bin/activate</code></pre></li>
+<li><p>Install the package:</p>
+<pre><code>pip install expectb</code></pre>
+<p>PyPI publication is pending. Until expectb is on PyPI, pip answers
+<code>No matching distribution found for expectb</code>, and you build
+the package from the top of the checkout instead, with maturin, the tool
+that builds it:</p>
+<pre><code>pip install maturin
+(cd libexpectb/python &amp;&amp; maturin build --release)
+pip install libexpectb/python/target/wheels/expectb-*.whl</code></pre></li>
+<li><p>Make <code>first.py</code>:</p>
+<pre><code>import expectb
+
+script = expectb.Script(&#39;send &quot;hello\\n&quot;; expect &quot;HELLO\\n&quot;;&#39;)
+ok = script.run(&quot;pipe&quot;, [&quot;tr&quot;, &quot;a-z&quot;, &quot;A-Z&quot;])
+print(&quot;script succeeded:&quot;, ok)</code></pre></li>
+<li><p>Run it:</p>
+<pre><code>python first.py</code></pre>
+<p>It prints:</p>
+<pre><code>HELLO
+script succeeded: True</code></pre></li>
+</ol>
+<h2 id="where-to-go-next">Where to go next</h2>
+<ul>
+<li><a href="expectb.1.html">expectb(1)</a> is the full manual for the
+command: its options, every kind of I/O object (sockets, serial lines,
+FIFOs, file descriptors, files), and the script language, under COMMAND
+FILES and MATCHING.</li>
+<li><a href="libexpectb.3.html">libexpectb(3)</a> is the manual for the
+library, from C, C++, Python and Rust.</li>
+<li><a href="troubleshooting.html">Troubleshooting</a> lists the
+messages you may meet and what to do about each.</li>
+</ul>
+</body>
+</html>

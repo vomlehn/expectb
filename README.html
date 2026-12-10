@@ -179,13 +179,6 @@ matching is worked out when the script is parsed and allocated before it
 runs, so it doesn't grow while the script runs. It is the
 <code>expectb</code> command, in <code>expectb-cmd</code>, and the
 library it is built on, <code>libexpectb</code>.</p>
-<blockquote>
-<p><strong>Warning:</strong> expectb is an alpha release. It is not
-fully tested, it is not feature complete, and it is subject to rapid
-change. Comments and contributions are encouraged, even at this stage:
-open an issue at <a
-href="https://github.com/vomlehn/expectb/issues">https://github.com/vomlehn/expectb/issues</a>.</p>
-</blockquote>
 <p>It has two uses:</p>
 <ul>
 <li><strong>As a test tool,</strong> a script plays the other end of a
@@ -220,7 +213,52 @@ with that probability. It shows how the software under test copes with a
 noisy link, where the protocol has no error detection or correction of
 its own to hide the errors.</li>
 </ul>
-<h2 id="an-example">An example</h2>
+<h2 id="status">Status</h2>
+<blockquote>
+<p><strong>Warning:</strong> expectb is an alpha release. It is not
+fully tested, it is not feature complete, and it is subject to rapid
+change. Comments and contributions are encouraged, even at this stage:
+open an issue at <a
+href="https://github.com/vomlehn/expectb/issues">https://github.com/vomlehn/expectb/issues</a>.</p>
+</blockquote>
+<p>Nothing is published yet. The crates are
+<code>publish = false</code>, as expectb is used from its checkout; PyPI
+publication of the Python package is pending; and the C and C++
+library's <code>.deb</code> and <code>.rpm</code> packages are built
+from the checkout. So expectb is installed by building it, as below.</p>
+<h2 id="installing">Installing</h2>
+<ol type="1">
+<li><p>Install Rust from <a
+href="https://rustup.rs">https://rustup.rs</a>, and git.</p></li>
+<li><p>Clone expectb with its submodules, and build the command:</p>
+<pre><code>git clone --recurse-submodules https://github.com/vomlehn/expectb.git
+cd expectb
+cargo build --release -p expectb</code></pre></li>
+<li><p>Check it: <code>target/release/expectb --version</code> prints
+<code>expectb 0.1.0</code>.</p></li>
+<li><p>Put it on your <code>PATH</code>: add <code>target/release</code>
+to it, or run <code>cargo install --locked --path expectb-cmd</code>,
+which copies it into <code>~/.cargo/bin</code>.</p></li>
+</ol>
+<p>For Python, in a virtual environment:</p>
+<pre><code>pip install expectb</code></pre>
+<p>PyPI publication is pending. Until expectb is on PyPI, pip answers
+<code>No matching distribution found for expectb</code>; build the
+package from the checkout instead, as <a
+href="docs/getting-started.html#6-run-a-script-from-python">Getting
+started</a> shows.</p>
+<p>For C and C++, build the library's <code>.deb</code> or
+<code>.rpm</code> packages and install them, as <a
+href="#installation-packages">Installation packages</a> says, or build
+the library in the checkout, as <a
+href="#using-libexpectb-from-c-c-and-python">Using libexpectb from C,
+C++ and Python</a> says.</p>
+<h2 id="getting-started">Getting started</h2>
+<p><a href="docs/getting-started.html">Getting started</a> takes you
+step by step from building expectb to writing scripts, running them
+against programs it starts itself, and running one from Python, showing
+what each step prints.</p>
+<h3 id="an-example">An example</h3>
 <p>This script, <code>examples/echo-sock/echo-sock.expectb</code> cut
 short, says hello and expects the answer in capitals, then pings and
 acts on the reply, failing on anything it does not expect:</p>
@@ -240,11 +278,14 @@ match {
 <p>It is run against the program it talks to, here one on a UDP
 socket:</p>
 <pre><code>expectb echo-sock.expectb socket:inet,dgram,udp 127.0.0.1:7000</code></pre>
-<h2 id="documentation">Documentation</h2>
-<p><a href="docs/index.html">The documentation index</a> links to the
-manual pages and holds the implementation notes and design documents,
-starting with <a href="docs/design.html">the overall design</a>. The
-manual pages are:</p>
+<h2 id="using-it">Using it</h2>
+<h3 id="documentation">Documentation</h3>
+<p><a href="docs/index.html">The documentation index</a> links to
+everything: <a href="docs/getting-started.html">Getting started</a>, <a
+href="docs/troubleshooting.html">Troubleshooting</a>, the manual pages,
+and the implementation notes and design documents, starting with <a
+href="docs/design.html">the overall design</a>. The manual pages
+are:</p>
 <ul>
 <li><a href="docs/expectb.1.html">expectb(1)</a>: the
 <code>expectb</code> command, its options, I/O objects and the syntax of
@@ -263,36 +304,8 @@ the library</li>
 <li><a href="docs/packages/expectb-python.html">expectb</a>, the Python
 package</li>
 </ul>
-<p>These HTML pages are made by <code>make html</code> from the man
-pages, <a
-href="expectb-cmd/docs/expectb.1">expectb-cmd/docs/expectb.1</a> and <a
-href="libexpectb/docs/libexpectb.3">libexpectb/docs/libexpectb.3</a>,
-which are the source to edit. The script syntax in
-<code>expectb(1)</code> is made from the parser's grammar by
-<code>make grammar</code>.</p>
-<p>This README is also made into <a href="README.html">README.html</a>.
-To have the generated HTML pages rebuilt and committed whenever this
-README or a submodule is committed, run
-<code>make -C docs install-hooks</code> once.</p>
-<h2 id="examples-and-their-tests">Examples and their tests</h2>
-<p><code>examples</code> holds expectb scripts, each directory a group
-of them: <code>examples/expect-man</code> the examples of expect(1)'s
-manual page, written for expectb, and the others scripts for sockets.
-<code>test</code> mirrors it: for each script, such as
-<code>examples/expect-man/rlogin.expectb</code>, a shell script of the
-same name, <code>test/expect-man/rlogin</code>, starts what it talks to
-and runs expectb on it. <code>test/bin</code> holds the tools they
-share, and <code>test/bin/run-tests expect-man</code> runs every script
-of a directory. The exceptions are <code>examples/ping</code>, ICMP echo
-with its XTCE, and <code>examples/ping-xtce</code>, the same with
-scripts that use the XTCE, which <code>test/ping</code> and
-<code>test/ping-xtce</code>, Rust programs, run over a socket they open,
-and <code>examples/ftp</code>, both ends of an FTP retrieval that the
-client aborts, which <code>test/ftp</code>, a Rust program, runs as four
-copies of expectb on four threads that signal one another. See <a
-href="test/README.html">test/README.md</a>.</p>
-<h2 id="using-libexpectb-from-c-c-and-python">Using libexpectb from C,
-C++ and Python</h2>
+<h3 id="using-libexpectb-from-c-c-and-python">Using libexpectb from C,
+C++ and Python</h3>
 <p>libexpectb runs scripts for other programs, as the
 <code>expectb</code> command does. libexpectb(3) describes it for each
 language:</p>
@@ -312,13 +325,39 @@ built from <code>libexpectb/python</code> with maturin.</li>
 <li><strong>Rust</strong> uses the <code>libexpectb</code> crate
 itself.</li>
 </ul>
-<p><code>make test-bindings</code> builds them and tests each language.
-<code>make test</code> runs every test: expectb's and libexpectb's,
-test/ftp's, the bindings', test/ping's and test/ping-xtce's, and the
-examples', whose http tests need the Internet.
+<h2 id="troubleshooting">Troubleshooting</h2>
+<p><a href="docs/troubleshooting.html">Troubleshooting</a> lists the
+messages expectb, cargo, git and pip may give, and what to do about
+each.</p>
+<h2 id="building-and-testing">Building and testing</h2>
+<p><code>cargo build --workspace</code> builds everything, and
+<code>make test</code> runs every test. The sections below say what the
+examples' tests run, how the installation packages are built, which
+tools each step needs, and how the documentation is made.</p>
+<p><code>make test-bindings</code> builds the C, C++ and Python bindings
+and tests each language. <code>make test</code> runs every test:
+expectb's and libexpectb's, test/ftp's, the bindings', test/ping's and
+test/ping-xtce's, and the examples', whose http tests need the Internet.
 <code>make test TESTS=name</code> runs only the expectb tests named,
 showing their output.</p>
-<h2 id="installation-packages">Installation packages</h2>
+<h3 id="examples-and-their-tests">Examples and their tests</h3>
+<p><code>examples</code> holds expectb scripts, each directory a group
+of them: <code>examples/expect-man</code> the examples of expect(1)'s
+manual page, written for expectb, and the others scripts for sockets.
+<code>test</code> mirrors it: for each script, such as
+<code>examples/expect-man/rlogin.expectb</code>, a shell script of the
+same name, <code>test/expect-man/rlogin</code>, starts what it talks to
+and runs expectb on it. <code>test/bin</code> holds the tools they
+share, and <code>test/bin/run-tests expect-man</code> runs every script
+of a directory. The exceptions are <code>examples/ping</code>, ICMP echo
+with its XTCE, and <code>examples/ping-xtce</code>, the same with
+scripts that use the XTCE, which <code>test/ping</code> and
+<code>test/ping-xtce</code>, Rust programs, run over a socket they open,
+and <code>examples/ftp</code>, both ends of an FTP retrieval that the
+client aborts, which <code>test/ftp</code>, a Rust program, runs as four
+copies of expectb on four threads that signal one another. See <a
+href="test/README.html">test/README.md</a>.</p>
+<h3 id="installation-packages">Installation packages</h3>
 <p><code>make deb</code> builds <code>.deb</code>s for Ubuntu (and
 Debian), <code>make rpm</code> <code>.rpm</code>s for Fedora, and
 <code>make packages</code> both, in <code>target/packages</code>. They
@@ -438,7 +477,7 @@ The source distribution carries libexpectb, and Cargo fetches the rest
 from crates.io, so it builds with only Rust installed. The package isn't
 published yet: its "Private :: Do Not Upload" classifier makes PyPI
 refuse it.</p>
-<h2 id="required-tools">Required tools</h2>
+<h3 id="required-tools">Required tools</h3>
 <p>Keep this list up to date when a build step needs something new.</p>
 <table>
 <thead>
@@ -560,6 +599,18 @@ href="https://podman.io">https://podman.io</a></td>
 </table>
 <p>LALRPOP, which generates the parser, is a Cargo build dependency and
 is fetched by <code>cargo</code>.</p>
+<h3 id="making-the-documentation">Making the documentation</h3>
+<p>These HTML pages are made by <code>make html</code> from the man
+pages, <a
+href="expectb-cmd/docs/expectb.1">expectb-cmd/docs/expectb.1</a> and <a
+href="libexpectb/docs/libexpectb.3">libexpectb/docs/libexpectb.3</a>,
+which are the source to edit. The script syntax in
+<code>expectb(1)</code> is made from the parser's grammar by
+<code>make grammar</code>.</p>
+<p>This README is also made into <a href="README.html">README.html</a>.
+To have the generated HTML pages rebuilt and committed whenever this
+README or a submodule is committed, run
+<code>make -C docs install-hooks</code> once.</p>
 <h2 id="license">License</h2>
 <p>Licensed under either of the Apache License, Version 2.0 (<a
 href="https://github.com/vomlehn/expectb/blob/main/LICENSE-APACHE">LICENSE-APACHE</a>
@@ -576,7 +627,8 @@ license, shall be dual licensed as above, without any additional terms
 or conditions.</p>
 <h2 id="deliverables">Deliverables</h2>
 <p>None is published yet: the crates are <code>publish = false</code>,
-as expectb is used from its checkout.</p>
+as expectb is used from its checkout, and PyPI publication of the Python
+package is pending.</p>
 <ul>
 <li><strong>crates.io:</strong>
 <ul>
@@ -655,8 +707,8 @@ installed with it.</li>
 <li><strong>PyPI:</strong>
 <ul>
 <li><code>expectb</code>, Python's interface to libexpectb, the
-<code>expectb</code> package, with no executable (not yet published).
-Needs:
+<code>expectb</code> package, with no executable (PyPI publication
+pending). Needs:
 <ul>
 <li>Python 3.10 or later: the system; not supplied.</li>
 <li>to build from source, a Rust toolchain: <a
@@ -673,6 +725,8 @@ crates.io; Cargo fetches it.</li>
 </ul>
 <h2 id="see-also">See also</h2>
 <ul>
+<li><a href="docs/getting-started.html">Getting started</a> and <a
+href="docs/troubleshooting.html">Troubleshooting</a>.</li>
 <li><a href="docs/index.html">The documentation index</a>: the manual
 pages, design documents and implementation notes.</li>
 <li><a href="docs/expectb.1.html">expectb(1)</a>, the command, and <a

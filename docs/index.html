@@ -40,6 +40,17 @@ as a network socket, and checks the bytes that come back.</p>
 <p>The <a href="../README.html">README</a> covers building, installation
 packages and the tools they need.</p>
 
+<h2>Guides</h2>
+
+<dl>
+<dt><a href="getting-started.html">Getting started</a></dt>
+<dd>From building expectb to writing and running scripts, step by step,
+with what each step prints.</dd>
+<dt><a href="troubleshooting.html">Troubleshooting</a></dt>
+<dd>The messages expectb and the tools around it may give, and what to
+do about each.</dd>
+</dl>
+
 <h2>Manual pages</h2>
 
 <dl>
@@ -54,37 +65,17 @@ syntax and commands of its scripts.</dd>
 
 <p>What crates.io and PyPI would show for each of expectb's packages,
 made from the package's README. None is published yet: the crates are
-<code>publish = false</code>, as expectb is used from its checkout.</p>
+<code>publish = false</code>, as expectb is used from its checkout, and
+PyPI publication of the Python package is pending.</p>
 
 <dl>
 <dt><a href="packages/expectb.html">expectb</a>, the crate</dt>
 <dd>The <code>expectb</code> command.</dd>
 <dt><a href="packages/libexpectb.html">libexpectb</a>, the crate</dt>
 <dd>The library that parses and runs scripts.</dd>
-<dt><a href="packages/libexpectb-xtce.html">libexpectb-xtce</a>, the crate</dt>
-<dd>XTCE documents for scripts, read with tcs-xtce's run-time codec.</dd>
 <dt><a href="packages/expectb-python.html">expectb</a>, the Python package</dt>
 <dd>libexpectb from Python.</dd>
 </dl>
-
-<h2>Implementation notes</h2>
-
-<h3>How this documentation is made</h3>
-
-<p>The man pages are the source:
-<code>expectb-cmd/docs/expectb.1</code> and
-<code>libexpectb/docs/libexpectb.3</code>, written with the mdoc macros.
-<code>make html</code> turns them into the HTML pages above with
-<code>mandoc</code>, and the root <code>README.md</code> into
-<code>README.html</code> beside it with <code>pandoc</code>; the pre-commit hook in
-<code>.githooks</code> rebuilds them when their sources are committed.</p>
-
-<p>The syntax summary in expectb(1) is not written by hand.
-<code>make grammar</code> runs <code>docs/lalrpop2bnf.py</code>, which reads
-the parser's LALRPOP grammar, drops the action code, folds rules that only
-rename or wrap another, merges alternatives that differ in one place, and
-writes the result between the <code>GENERATED SYNTAX</code> comments in
-<code>expectb.1</code>.</p>
 
 <h2>Design documents</h2>
 
@@ -137,6 +128,25 @@ the terminal with <code>expect_tty</code> and
 <dd>Scripts that name XTCE parameters and containers: typed values,
 packing, unpacking and matching packets by name.</dd>
 </dl>
+
+<h2>Implementation notes</h2>
+
+<h3>How this documentation is made</h3>
+
+<p>The man pages are the source:
+<code>expectb-cmd/docs/expectb.1</code> and
+<code>libexpectb/docs/libexpectb.3</code>, written with the mdoc macros.
+<code>make html</code> turns them into the HTML pages above with
+<code>mandoc</code>, and the root <code>README.md</code> into
+<code>README.html</code> beside it with <code>pandoc</code>; the pre-commit hook in
+<code>.githooks</code> rebuilds them when their sources are committed.</p>
+
+<p>The syntax summary in expectb(1) is not written by hand.
+<code>make grammar</code> runs <code>docs/lalrpop2bnf.py</code>, which reads
+the parser's LALRPOP grammar, drops the action code, folds rules that only
+rename or wrap another, merges alternatives that differ in one place, and
+writes the result between the <code>GENERATED SYNTAX</code> comments in
+<code>expectb.1</code>.</p>
 
 </body>
 </html>

@@ -8,11 +8,6 @@ out when the script is parsed and allocated before it runs, so it doesn't
 grow while the script runs. It is the `expectb` command, in `expectb-cmd`,
 and the library it is built on, `libexpectb`.
 
-> **Warning:** expectb is an alpha release. It is not fully tested, it is
-> not feature complete, and it is subject to rapid change. Comments and
-> contributions are encouraged, even at this stage: open an issue at
-> https://github.com/vomlehn/expectb/issues.
-
 It has two uses:
 
 - **As a test tool,** a script plays the other end of a protocol, and
@@ -40,12 +35,61 @@ Two things make it suited to verifying protocols:
   floating-point value such as `1e-6`, and `config ber_seed` to repeat a
   run's errors.
   A datagram that would hold an error, judged by its whole size on the
-  link, headers included, is dropped, and on a stream bits are flipped with that probability. It
-  shows how the software under test copes with a noisy link, where the
-  protocol has no error detection or correction of its own to hide the
-  errors.
+  link, headers included, is dropped, and on a stream bits are flipped
+  with that probability. It shows how the software under test copes
+  with a noisy link, where the protocol has no error detection or
+  correction of its own to hide the errors.
 
-## An example
+## Status
+
+> **Warning:** expectb is an alpha release. It is not fully tested, it is
+> not feature complete, and it is subject to rapid change. Comments and
+> contributions are encouraged, even at this stage: open an issue at
+> https://github.com/vomlehn/expectb/issues.
+
+Nothing is published yet. The crates are `publish = false`, as expectb
+is used from its checkout; PyPI publication of the Python package is
+pending; and the C and C++ library's `.deb` and `.rpm` packages are built
+from the checkout. So expectb is installed by building it, as below.
+
+## Installing
+
+1. Install Rust from <https://rustup.rs>, and git.
+2. Clone expectb with its submodules, and build the command:
+
+       git clone --recurse-submodules https://github.com/vomlehn/expectb.git
+       cd expectb
+       cargo build --release -p expectb
+
+3. Check it: `target/release/expectb --version` prints `expectb 0.1.0`.
+4. Put it on your `PATH`: add `target/release` to it, or run
+   `cargo install --locked --path expectb-cmd`, which copies it into
+   `~/.cargo/bin`.
+
+For Python, in a virtual environment:
+
+    pip install expectb
+
+PyPI publication is pending. Until expectb is on PyPI, pip answers
+`No matching distribution found for expectb`; build the package from the
+checkout instead, as
+[Getting started](docs/getting-started.html#6-run-a-script-from-python)
+shows.
+
+For C and C++, build the library's `.deb` or `.rpm` packages and install
+them, as [Installation packages](#installation-packages) says, or build
+the library in the checkout, as
+[Using libexpectb from C, C++ and Python](#using-libexpectb-from-c-c-and-python)
+says.
+
+## Getting started
+
+[Getting started](docs/getting-started.html) takes you step by step from
+building expectb to writing scripts, running them against programs it
+starts itself, and running one from Python, showing what each step
+prints.
+
+### An example
 
 This script, `examples/echo-sock/echo-sock.expectb` cut short, says hello
 and expects the answer in capitals, then pings and acts on the reply,
@@ -73,10 +117,14 @@ It is run against the program it talks to, here one on a UDP socket:
 expectb echo-sock.expectb socket:inet,dgram,udp 127.0.0.1:7000
 ```
 
-## Documentation
+## Using it
 
-[The documentation index](docs/index.html) links to the manual pages and
-holds the implementation notes and design documents, starting with
+### Documentation
+
+[The documentation index](docs/index.html) links to everything:
+[Getting started](docs/getting-started.html),
+[Troubleshooting](docs/troubleshooting.html), the manual pages, and the
+implementation notes and design documents, starting with
 [the overall design](docs/design.html). The manual pages are:
 
 - [expectb(1)](docs/expectb.1.html): the `expectb` command, its options,
@@ -92,17 +140,43 @@ crates.io or PyPI would show; none is published yet, and the crates are
 - [libexpectb](docs/packages/libexpectb.html), the crate: the library
 - [expectb](docs/packages/expectb-python.html), the Python package
 
-These HTML pages are made by `make html` from the man pages,
-[expectb-cmd/docs/expectb.1](expectb-cmd/docs/expectb.1) and
-[libexpectb/docs/libexpectb.3](libexpectb/docs/libexpectb.3), which are the
-source to edit. The script syntax in `expectb(1)` is made from the parser's
-grammar by `make grammar`.
+### Using libexpectb from C, C++ and Python
 
-This README is also made into [README.html](README.html). To
-have the generated HTML pages rebuilt and committed whenever this README or
-a submodule is committed, run `make -C docs install-hooks` once.
+libexpectb runs scripts for other programs, as the `expectb` command does.
+libexpectb(3) describes it for each language:
 
-## Examples and their tests
+- **C and C++** include one header, `libexpectb/capi/include/expectb.h`,
+  whose declarations compile as C11 and as C++, with C++ classes in the
+  same file, and link with `-lexpectb`, or `pkg-config --libs expectb`
+  once it is installed. `make -C libexpectb/capi lib` builds
+  `libexpectb.so` and `libexpectb.a` in `target/debug`, and `make -C
+  libexpectb/capi install` installs the release build, the header,
+  `expectb.pc` and libexpectb(3) under `PREFIX`, `/usr/local` unless set.
+- **Python** imports the `expectb` package, built from
+  `libexpectb/python` with maturin.
+- **Rust** uses the `libexpectb` crate itself.
+
+## Troubleshooting
+
+[Troubleshooting](docs/troubleshooting.html) lists the messages expectb,
+cargo, git and pip may give, and what to do about each.
+
+## Building and testing
+
+`cargo build --workspace` builds everything, and `make test` runs every
+test. The sections below say what the examples' tests run, how the
+installation packages are built, which tools each step needs, and how
+the documentation is made.
+
+`make test-bindings` builds the C, C++ and Python bindings and tests
+each language. `make test`
+runs every test: expectb's and libexpectb's, test/ftp's, the bindings',
+test/ping's and test/ping-xtce's, and the examples', whose http tests
+need the Internet.
+`make test TESTS=name` runs only the expectb tests named, showing their
+output.
+
+### Examples and their tests
 
 `examples` holds expectb scripts, each directory a group of them:
 `examples/expect-man` the examples of expect(1)'s manual page, written
@@ -119,30 +193,7 @@ aborts, which `test/ftp`, a Rust program, runs as four copies of expectb
 on four threads that signal one another. See
 [test/README.md](test/README.html).
 
-## Using libexpectb from C, C++ and Python
-
-libexpectb runs scripts for other programs, as the `expectb` command does.
-libexpectb(3) describes it for each language:
-
-- **C and C++** include one header, `libexpectb/capi/include/expectb.h`,
-  whose declarations compile as C11 and as C++, with C++ classes in the
-  same file, and link with `-lexpectb`, or `pkg-config --libs expectb`
-  once it is installed. `make -C libexpectb/capi lib` builds
-  `libexpectb.so` and `libexpectb.a` in `target/debug`, and `make -C
-  libexpectb/capi install` installs the release build, the header,
-  `expectb.pc` and libexpectb(3) under `PREFIX`, `/usr/local` unless set.
-- **Python** imports the `expectb` package, built from
-  `libexpectb/python` with maturin.
-- **Rust** uses the `libexpectb` crate itself.
-
-`make test-bindings` builds them and tests each language. `make test`
-runs every test: expectb's and libexpectb's, test/ftp's, the bindings',
-test/ping's and test/ping-xtce's, and the examples', whose http tests
-need the Internet.
-`make test TESTS=name` runs only the expectb tests named, showing their
-output.
-
-## Installation packages
+### Installation packages
 
 `make deb` builds `.deb`s for Ubuntu (and Debian), `make rpm` `.rpm`s
 for Fedora, and `make packages` both, in `target/packages`. They hold
@@ -160,7 +211,8 @@ versions, which change when a release breaks what came before; Ubuntu's
 runtime package is named after it, so that two series can be installed
 at once. The development package needs the runtime package of the same
 version, and Fedora's static package needs its development package, as
-each distribution has it. The libraries are in `/usr/lib/<multiarch>` on Ubuntu and
+each distribution has it. The libraries are in `/usr/lib/<multiarch>`
+on Ubuntu and
 `/usr/lib64` on Fedora, and each package has the licenses. They don't
 hold the `expectb` command, which is installed from its crate. Either
 format can be built on either distribution, but the library is linked
@@ -214,7 +266,7 @@ crates.io, so it builds with only Rust installed. The package isn't
 published yet: its "Private :: Do Not Upload" classifier makes PyPI
 refuse it.
 
-## Required tools
+### Required tools
 
 Keep this list up to date when a build step needs something new.
 
@@ -238,6 +290,18 @@ Keep this list up to date when a build step needs something new.
 LALRPOP, which generates the parser, is a Cargo build dependency and is
 fetched by `cargo`.
 
+### Making the documentation
+
+These HTML pages are made by `make html` from the man pages,
+[expectb-cmd/docs/expectb.1](expectb-cmd/docs/expectb.1) and
+[libexpectb/docs/libexpectb.3](libexpectb/docs/libexpectb.3), which are the
+source to edit. The script syntax in `expectb(1)` is made from the parser's
+grammar by `make grammar`.
+
+This README is also made into [README.html](README.html). To
+have the generated HTML pages rebuilt and committed whenever this README or
+a submodule is committed, run `make -C docs install-hooks` once.
+
 ## License
 
 Licensed under either of the Apache License, Version 2.0 ([LICENSE-APACHE](https://github.com/vomlehn/expectb/blob/main/LICENSE-APACHE)
@@ -252,7 +316,8 @@ dual licensed as above, without any additional terms or conditions.
 ## Deliverables
 
 None is published yet: the crates are `publish = false`, as expectb is
-used from its checkout.
+used from its checkout, and PyPI publication of the Python package is
+pending.
 
 - **crates.io:**
   - `libexpectb`, the Rust library that parses and runs expectb scripts,
@@ -301,7 +366,7 @@ used from its checkout.
     - `libexpectb0.1`, the same version: built with it; installed with it.
 - **PyPI:**
   - `expectb`, Python's interface to libexpectb, the `expectb` package,
-    with no executable (not yet published). Needs:
+    with no executable (PyPI publication pending). Needs:
     - Python 3.10 or later: the system; not supplied.
     - to build from source, a Rust toolchain: [rustup](https://rustup.rs)
       or the system; not supplied.
@@ -315,6 +380,8 @@ used from its checkout.
 
 ## See also
 
+- [Getting started](docs/getting-started.html) and
+  [Troubleshooting](docs/troubleshooting.html).
 - [The documentation index](docs/index.html): the manual pages, design
   documents and implementation notes.
 - [expectb(1)](docs/expectb.1.html), the command, and

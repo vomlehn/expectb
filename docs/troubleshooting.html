@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>expectb: troubleshooting</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<h1 id="troubleshooting-expectb">Troubleshooting expectb</h1>
+<p>Each entry starts with what you see, as expectb or the tool before it
+prints it, and says what it means and what to do. expectb reports an
+error on standard error, starting <code>expectb:</code>, and exits 1;
+for a mistake in the command line, it exits 2.</p>
+<h2 id="getting-and-building-it">Getting and building it</h2>
+<h3
+id="error-failed-to-load-manifest-for-workspace-member-libexpectb--building"><code>error: failed to load manifest for workspace member `.../libexpectb` </code>,
+building</h3>
+<p>The clone has no submodules: it was made without
+<code>--recurse-submodules</code>. In the checkout, run
+<code>git submodule update --init</code>, then build again.</p>
+<h3
+id="expectb-command-not-found"><code>expectb: command not found</code></h3>
+<p>The command is not on your <code>PATH</code>. Either run it as
+<code>target/release/expectb</code> from the top of the checkout, add
+that directory to <code>PATH</code>, or copy it into
+<code>~/.cargo/bin</code> with
+<code>cargo install --locked --path expectb-cmd</code>, as <a
+href="getting-started.html">Getting started</a> shows.</p>
+<h3
+id="error-no-matching-distribution-found-for-expectb-from-pip"><code>ERROR: No matching distribution found for expectb</code>,
+from pip</h3>
+<p>PyPI publication is pending: the Python package is not on PyPI yet.
+Build it from a checkout and install the wheel, as <a
+href="getting-started.html#6-run-a-script-from-python">Getting
+started</a> shows.</p>
+<h3
+id="error-externally-managed-environment-from-pip"><code>error: externally-managed-environment</code>,
+from pip</h3>
+<p>Your system's Python takes packages only from the distribution. Make
+a virtual environment with <code>python3 -m venv</code>, activate it,
+and install into that.</p>
+<h3
+id="modulenotfounderror-no-module-named-expectb"><code>ModuleNotFoundError: No module named 'expectb'</code></h3>
+<p>The package is installed in a virtual environment that is not active
+in this shell. Activate it, with
+<code>. &lt;venv&gt;/bin/activate</code>, and run the program again.</p>
+<h2 id="starting-a-script">Starting a script</h2>
+<h3
+id="expectb-unable-to-read-command-file-helloexpectb-no-such-file-or-directory-os-error-2"><code>expectb: Unable to read command file hello.expectb: No such file or directory (os error 2)</code></h3>
+<p>There is no script of that name where expectb looked. The script is
+the first argument, and a relative name is taken from the directory you
+are in.</p>
+<h3
+id="expectb-no-io-type-given-"><code>expectb: No I/O type given: ...</code></h3>
+<p>The command line ends after the script. Name the I/O object to talk
+over after it, such as <code>pipe cat</code> or
+<code>socket:inet,stream,tcp 127.0.0.1:7000</code>; expectb(1) lists
+them under I/O OBJECTS.</p>
+<h3
+id="expectb-unknown-io-type-nosuchtype-"><code>expectb: Unknown I/O type "nosuchtype"; ...</code></h3>
+<p>The word after the script is not an I/O type. Check its spelling
+against expectb(1)'s I/O OBJECTS.</p>
+<h3
+id="error-found-argument--u-which-wasnt-expected-or-isnt-valid-in-this-context"><code>error: Found argument '-u' which wasn't expected, or isn't valid in this context</code></h3>
+<p>A program run with <code>pipe</code> was given an option, and expectb
+took it as one of its own. Put <code>--</code> before the program's
+arguments: <code>expectb script.expectb pipe -- sed -u p</code>.</p>
+<h3
+id="expectb-unable-to-create-pipe-io-object-unable-to-open-nosuchprog-no-such-file-or-directory-os-error-2"><code>expectb: Unable to create pipe I/O object: Unable to open nosuchprog: No such file or directory (os error 2)</code></h3>
+<p>The program after <code>pipe</code> is not on your <code>PATH</code>.
+Give its path, or check its name.</p>
+<h3
+id="expectb-unable-to-create-socket-io-object-unable-to-connect-to-1270011-connection-refused-os-error-111"><code>expectb: Unable to create socket I/O object: Unable to connect to 127.0.0.1:1: Connection refused (os error 111)</code></h3>
+<p>Nothing is listening at that address and port. Start the program the
+script talks to first, and check the address, the port, and TCP or UDP
+in the I/O type.</p>
+<h3
+id="expectb-unable-to-create-tty-io-object-unable-to-open-devttyusb0-no-such-file-or-directory-os-error-2"><code>expectb: Unable to create tty I/O object: Unable to open /dev/ttyUSB0: No such file or directory (os error 2)</code></h3>
+<p>There is no such serial device. <code>ls /dev/tty*</code> shows those
+there are; a USB adapter appears when it is plugged in.
+<code>Permission denied</code> in place of
+<code>No such file or directory</code> means you are not in the group
+that owns the device, usually <code>dialout</code>.</p>
+<h2 id="errors-in-a-script">Errors in a script</h2>
+<h3
+id="expectb-parse-error-line-3-column-10-pingn-cant-come-here-expected--"><code>expectb: Parse error: Line 3: column 10: `"PING\n"` can't come here; expected `(` </code></h3>
+<p>The script is not written as the language allows at that line and
+column: what is there can't come at that point, and the message says
+what could have. Here a <code>try</code> lacks the name it binds what it
+matched to, as <code>try($_) "PING\n" { ... }</code> needs. When many
+things could have come, the message lists the few most often missing and
+counts the rest.</p>
+<h3
+id="expectb-parse-error-line-1-column-7-the-script-ends-in-the-middle-of-a-command-"><code>expectb: Parse error: Line 1: column 7: the script ends in the middle of a command, ...</code></h3>
+<p>The script ended before the command it was in was finished, most
+often one missing its closing <code>;</code>.</p>
+<h2 id="when-the-script-runs">When the script runs</h2>
+<h3
+id="expectb-execution-failed-timed-out-waiting-for-goodbyen-received-hellon"><code>expectb: Execution failed: Timed out waiting for "goodbye\n", received "hello\n"</code></h3>
+<p>An <code>expect</code> did not see what it was waiting for within the
+timeout, 10 seconds unless <code>-t</code> gives another. The message
+gives the pattern it waited for and what had arrived instead, as a
+script would write them: a text string where the bytes are text, and a
+hex string, such as <code>0x[80 01]</code>, where they aren't. If it
+received nothing, the other end did not answer, or holds its output in a
+buffer: run a program under <code>pipe</code> with its option for
+unbuffered output, if it has one, such as <code>sed -u</code>. If
+something else arrived, the pattern does not match it; see expectb(1)'s
+MATCHING. Use <code>match</code> with a <code>timeout</code> clause, as
+<a href="getting-started.html#4-act-on-whichever-reply-comes">Getting
+started</a> shows, to decide yourself what to do when no reply
+comes.</p>
+<h3 id="the-script-prints-what-it-reads-and-you-did-not-ask-it-to">The
+script prints what it reads, and you did not ask it to</h3>
+<p>expectb shows what it reads unless the script says
+<code>config log_user = false;</code>, which a script reading binary
+data wants.</p>
+</body>
+</html>
