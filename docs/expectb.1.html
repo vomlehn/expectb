@@ -2251,8 +2251,10 @@ the run, none since; 69800 bytes in use, at most 71020</pre>
     completion, ended with <code class="Ic">break</code> outside a loop, or
     executed <code class="Ic">exit success</code>. It exits with 1 on a syntax
     error, a failed <code class="Ic">expect</code>, an I/O error, or
-    <code class="Ic">exit failure</code>. Errors are reported on standard
-  error.</p>
+    <code class="Ic">exit failure</code>, and with 2 when the command line is
+    wrong: an unknown option, a value an option can't take, no script, or a
+    missing or unknown I/O type. Errors are reported on standard error, each
+    starting &#x2018;<code class="Li">expectb:</code>&#x2019;.</p>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="EXAMPLES"><a class="permalink" href="#EXAMPLES">EXAMPLES</a></h1>

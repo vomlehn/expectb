@@ -16,59 +16,11 @@ Usage: lalrpop2bnf.py [--into] GRAMMAR.lalrpop LEXER.rs OUTPUT
 import re
 import sys
 
-# Spellings of the punctuation tokens, which the lexer recognizes one
-# character at a time and so has no table of
-PUNCTUATION = {
-	"Bar":			"|",
-	"Colon":		":",
-	"Comma":		",",
-	"Dash":			"-",
-	"Dollar":		"$",
-	"Dot":			".",
-	"Caret":		"^",
-	"EqEq":			"==",
-	"Equals":		"=",
-	"NotEq":		"!=",
-	"LBrace":		"{",
-	"LParen":		"(",
-	"Plus":			"+",
-	"PlusLazy":		"+?",
-	"Question":		"?",
-	"QuestionLazy":		"??",
-	"RBrace":		"}",
-	"RepeatOpen":		"{(",
-	"RBracket":		"]",
-	"RParen":		")",
-	"Semicolon":		";",
-	"Star":			"*",
-	"StarLazy":		"*?",
-	"Amp":			"&",
-	"AmpEq":			"&=",
-	"AndAnd":			"&&",
-	"Bang":			"!",
-	"BarEq":			"|=",
-	"CaretEq":		"^=",
-	"DotDot":			"..",
-	"DotDotEq":		"..=",
-	"Ge":			">=",
-	"Gt":			">",
-	"LBracket":		"[",
-	"Le":			"<=",
-	"Lt":			"<",
-	"MinusEq":		"-=",
-	"Arrow":		"->",
-	"OrOr":			"||",
-	"Percent":		"%",
-	"PercentEq":		"%=",
-	"PlusEq":			"+=",
-	"Shl":			"<<",
-	"ShlEq":			"<<=",
-	"Shr":			">>",
-	"ShrEq":			">>=",
-	"Slash":			"/",
-	"SlashEq":		"/=",
-	"StarEq":			"*=",
-}
+# A row of the lexer's PUNCTUATION table, the punctuation tokens'
+# spellings, giving the token's name and its spelling. The lexer
+# recognizes them one character at a time, so the table is their one
+# statement, which syntax errors use too.
+PUNCTUATION_RE = re.compile(r'^\s*\("(\w+)",\s*"([^"]+)"\),', re.M)
 
 # Names and succinct descriptions of the tokens that have no fixed
 # spelling, in the order they are described
@@ -664,7 +616,8 @@ def bnf(grammar_text, lexer_text):
 
 	Args:
 		grammar_text: The text of the LALRPOP grammar.
-		lexer_text:   The text of the lexer, for keyword spellings.
+		lexer_text:   The text of the lexer, for the spellings of the
+			      keywords and punctuation.
 
 	Returns:
 		The EBNF, one rule per line, alternatives on lines of their own.
@@ -676,7 +629,10 @@ def bnf(grammar_text, lexer_text):
 	rules, start, terminals = parse_grammar(grammar_text)
 	spell = {tok: f'"{word}"' for word, tok in
 		 KEYWORD_RE.findall(lexer_text)}
-	spell.update({tok: f'"{p}"' for tok, p in PUNCTUATION.items()})
+	start_at = lexer_text.index("const PUNCTUATION")
+	table = lexer_text[start_at:lexer_text.index("];", start_at)]
+	spell.update({tok: f'"{p}"' for tok, p in
+		      PUNCTUATION_RE.findall(table)})
 	spell.update({tok: name for tok, (name, _) in LEXICAL.items()})
 	# A byte string starts with its base, then [
 	spell["BytesStart"] = '( "0x[" | "0d[" | "0b[" )'

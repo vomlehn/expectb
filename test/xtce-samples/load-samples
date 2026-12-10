@@ -85,7 +85,7 @@ def load(names: list[str]) -> str:
     if run.returncode == 0:
         return "loads"
     message = " ".join((run.stdout + run.stderr).split())
-    message = message.removeprefix("Final status is an error: ")
+    message = message.removeprefix("expectb: ")
     return "refused: " + message[:MESSAGE]
 
 
