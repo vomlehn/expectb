@@ -88,10 +88,9 @@ the XTCE, runs both scripts on replies read from a file, and pings
 127.0.0.1 and ::1, skipping a family that can't be pinged, as where
 net.ipv4.ping_group_range leaves the user out or IPv6 is turned off.
 
-It builds on its own, not in expectb's workspace, as for now it needs
-[tcs-xtce](https://github.com/vomlehn/tcs-xtce) checked out beside
-expectb, at `../tcs-xtce`: the callbacks it uses aren't yet in the
-version on crates.io.
+It builds on its own, not in expectb's workspace, and takes
+[tcs-xtce](https://github.com/vomlehn/tcs-xtce)'s tcsxtce-parse from
+crates.io.
 
 ## ping-xtce
 
@@ -111,9 +110,7 @@ It reads `examples/ping/icmp.xtce` with tcsxtce-parse's run-time
 codec, and gives it to libexpectb as an `Xtce`, which the
 scripts' names are looked up in and their packets packed and unpacked
 with. `cargo test --manifest-path test/ping-xtce/Cargo.toml` tests it as
-test/ping's tests test that. Like test/ping, it builds on its own, with
-tcs-xtce checked out beside expectb, as tcsxtce-parse isn't on
-crates.io yet.
+test/ping's tests test that. Like test/ping, it builds on its own.
 
 ## ping-common
 

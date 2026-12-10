@@ -143,11 +143,8 @@ rpm:
 # The .rpm and the .deb, built in Fedora and Ubuntu containers, so each
 # is linked against its distribution's C library and built with its
 # cargo, from any distribution with a container tool. The container is
-# removed after the build. The tcs-xtce checkout beside expectb's, which
-# libexpectb reads XTCE with until tcs-xtce is on crates.io, is mounted
-# where the copy the container builds from finds it, /tcs-xtce.
+# removed after the build.
 CONTAINER ?= podman
-TCS_XTCE ?= $(abspath $(TOP)/../tcs-xtce)
 FEDORA_IMAGE ?= registry.fedoraproject.org/fedora:latest
 UBUNTU_IMAGE ?= docker.io/library/ubuntu:latest
 MATURIN_IMAGE ?= ghcr.io/pyo3/maturin:latest
@@ -157,7 +154,6 @@ rpm-fedora:
 	mkdir -p $(OUT)
 	$(CONTAINER) run --rm \
 		--volume $(abspath $(TOP)):/src:ro \
-		--volume $(TCS_XTCE):/tcs-xtce:ro \
 		--volume $(abspath $(OUT)):/out \
 		$(FEDORA_IMAGE) /src/packaging/rpm/build-in-container
 
@@ -167,7 +163,6 @@ deb-ubuntu:
 	mkdir -p $(OUT)
 	$(CONTAINER) run --rm \
 		--volume $(abspath $(TOP)):/src:ro \
-		--volume $(TCS_XTCE):/tcs-xtce:ro \
 		--volume $(abspath $(OUT)):/out \
 		--env MAINTAINER='$(MAINTAINER)' \
 		$(UBUNTU_IMAGE) /src/packaging/deb/build-in-container
@@ -182,7 +177,6 @@ wheel-manylinux:
 	mkdir -p $(OUT)
 	$(CONTAINER) run --rm \
 		--volume $(abspath $(TOP)):/src:ro \
-		--volume $(TCS_XTCE):/tcs-xtce:ro \
 		--volume $(abspath $(OUT)):/out \
 		--entrypoint /bin/sh \
 		$(MATURIN_IMAGE) /src/packaging/python/build-in-container

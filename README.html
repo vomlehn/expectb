@@ -434,9 +434,10 @@ manylinux2014 container, <code>ghcr.io/pyo3/maturin</code> (set
 <code>target/packages</code>. The wheel installs on any Linux with glibc
 2.17 or later and any Python from 3.10 on, where one built on the host
 with <code>maturin build</code> is tagged for the host's glibc alone.
-The source distribution carries libexpectb and tcs-xtce's Rust crates,
-so it builds with only Rust installed. The package isn't published yet:
-its "Private :: Do Not Upload" classifier makes PyPI refuse it.</p>
+The source distribution carries libexpectb, and Cargo fetches the rest
+from crates.io, so it builds with only Rust installed. The package isn't
+published yet: its "Private :: Do Not Upload" classifier makes PyPI
+refuse it.</p>
 <h2 id="required-tools">Required tools</h2>
 <p>Keep this list up to date when a build step needs something new.</p>
 <table>
@@ -530,12 +531,12 @@ packages</td>
 <tr>
 <td>tcs-xtce, checked out beside expectb as
 <code>../tcs-xtce</code></td>
-<td>only the packaging targets, <code>make rpm-fedora</code>,
-<code>make deb-ubuntu</code> and <code>make wheel-manylinux</code>,
-which mount it in their containers; building and testing take its
-<code>tcsxtce-parse</code> from crates.io</td>
-<td><code>git clone https://github.com/vomlehn/tcs-xtce ../tcs-xtce</code>,
-then <code>make generate</code> there</td>
+<td>only <code>make test</code>: a test of <code>expectb -x</code> reads
+its <code>tests/mission/demo.xtce</code>, and
+<code>test/xtce-samples</code>, skipped without them, the documents its
+<code>make samples-check</code> downloads; building and packaging take
+its <code>tcsxtce-parse</code> from crates.io</td>
+<td><code>git clone https://github.com/vomlehn/tcs-xtce ../tcs-xtce</code></td>
 </tr>
 <tr>
 <td>socat</td>

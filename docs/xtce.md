@@ -474,11 +474,8 @@ It differs from this design in these ways:
   with another codec. A script is compiled with `compile_with_xtce()`,
   which looks its names up, and run with `Expectb::set_xtce()`.
 - **The expectb command has `-x` and `--xtce`,** as above, reading the
-  documents with libexpectb's `XtceDoc`. Until tcsxtce-parse is on
-  crates.io, libexpectb, and so expectb's whole workspace, builds against
-  tcs-xtce checked out beside expectb, as `../tcs-xtce`; once tcs-xtce
-  has all expectb needs, it is published and these become version
-  dependencies.
+  documents with libexpectb's `XtceDoc`. libexpectb takes
+  tcsxtce-parse from crates.io.
 - **Implemented besides:** relative paths and `space_system`, as above;
   containers in a `try`'s pattern, whose capture then has the
   container's type, which tells containers apart in a `match`;

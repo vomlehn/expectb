@@ -770,11 +770,8 @@ it with another codec. A script is compiled with
 <code>Expectb::set_xtce()</code>.</li>
 <li><strong>The expectb command has <code>-x</code> and
 <code>--xtce</code>,</strong> as above, reading the documents with
-libexpectb's <code>XtceDoc</code>. Until tcsxtce-parse is on crates.io,
-libexpectb, and so expectb's whole workspace, builds against tcs-xtce
-checked out beside expectb, as <code>../tcs-xtce</code>; once tcs-xtce
-has all expectb needs, it is published and these become version
-dependencies.</li>
+libexpectb's <code>XtceDoc</code>. libexpectb takes tcsxtce-parse from
+crates.io.</li>
 <li><strong>Implemented besides:</strong> relative paths and
 <code>space_system</code>, as above; containers in a <code>try</code>'s
 pattern, whose capture then has the container's type, which tells

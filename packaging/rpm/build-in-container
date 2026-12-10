@@ -1,8 +1,7 @@
 #!/bin/sh
 # Build the libexpectb .rpms inside a Fedora container: "make rpm-fedora" runs
-# this there, with the repository mounted read-only at /src, the tcs-xtce
-# checkout beside it at /tcs-xtce, and the directory to put the package
-# in at /out.
+# this there, with the repository mounted read-only at /src, and the
+# directory to put the package in at /out.
 
 set -e
 
