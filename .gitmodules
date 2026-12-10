@@ -1,6 +1,6 @@
 [submodule "libexpectb"]
 	path = libexpectb
-	url = git@github.com:vomlehn/libexpectb.git
+	url = https://github.com/vomlehn/libexpectb.git
 [submodule "expectb-cmd"]
 	path = expectb-cmd
-	url = git@github.com:vomlehn/expectb-cmd.git
+	url = https://github.com/vomlehn/expectb-cmd.git
