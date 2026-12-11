@@ -16,3 +16,10 @@ exclude = [
     "test/ping-xtce",
 ]
 
+# Clippy's settings for every member, which takes them with
+# `lints.workspace = true`.
+[workspace.lints.clippy]
+# Each argument in a doc comment's # Arguments list continues in its
+# description's column, as the TCS projects' documentation rule has it,
+# which is deeper than this lint's two spaces.
+doc_overindented_list_items = "allow"

@@ -12,3 +12,6 @@ path = "src/main.rs"
 
 [dependencies]
 libexpectb = { path = "../../libexpectb" }
+
+[lints]
+workspace = true
