@@ -296,7 +296,7 @@ Keep this list up to date when a build step needs something new.
 | gzip and man | `make doc`, the man pages; gzip also for the packages | your distribution (Debian/Ubuntu: `apt install gzip man-db`) |
 | dpkg-deb and dpkg-shlibdeps | `make deb` | Ubuntu: `apt install dpkg-dev`; Fedora: `dnf install dpkg` (without `dpkg-shlibdeps`, the `.deb` depends only on `libc6`) |
 | rpmbuild | `make rpm` | Fedora: `dnf install rpm-build`; Ubuntu: `apt install rpm` |
-| tcs-xtce, checked out beside expectb as `../tcs-xtce` | only `make test`: a test of `expectb -x` reads its `tests/mission/demo.xtce`, and `test/xtce-samples`, skipped without them, the documents its `make samples-check` downloads; building and packaging take its `tcsxtce-parse` from crates.io | `git clone https://github.com/vomlehn/tcs-xtce ../tcs-xtce` |
+| tcs-xtce, checked out beside expectb as `../tcs-xtce` | only `make test`: `test/xtce-samples`, skipped without them, reads the documents its `make samples-check` downloads; building and packaging take its `tcsxtce-parse` from crates.io | `git clone https://github.com/vomlehn/tcs-xtce ../tcs-xtce` |
 | socat | `test/expect-man/rlogin`, which runs a shell on a pseudo-terminal for the script to log in to | Debian/Ubuntu: `apt install socat`; Fedora: `dnf install socat` |
 | podman (or Docker) | `make rpm-fedora`, `make deb-ubuntu` and `make wheel-manylinux`, which fetch the Fedora, Ubuntu and maturin images the first time; podman also for `test/two-hosts`, where AppArmor refuses unprivileged user namespaces, as on Ubuntu | Ubuntu: `apt install podman`; Fedora: `dnf install podman`; or <https://podman.io> |
 
