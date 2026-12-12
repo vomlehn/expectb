@@ -24,6 +24,8 @@ GRAMMAR_SRC = ../libexpectb/src/parser.lalrpop
 LEXER_SRC = ../libexpectb/src/lexer.rs
 EXPECTB_MAN = ../expectb-cmd/docs/expectb.1
 LIBEXPECTB_MAN = ../libexpectb/docs/libexpectb.3
+# The head pandoc includes in each page it makes: table cells top-aligned.
+PANDOC_HEAD = pandoc-head.html
 
 # -Oman makes .Xr links into links to name.section.html. Those are pointed
 # at manpages.debian.org, except for the two pages made here
@@ -62,98 +64,119 @@ html: getting-started.html troubleshooting.html \
 	interact.html varying-containers.html ../README.html \
 	../test/README.html $(PACKAGE_PAGES)
 
-packages/libexpectb.html: ../libexpectb/README.md Makefile
+packages/libexpectb.html: ../libexpectb/README.md $(PANDOC_HEAD) Makefile
 	@mkdir -p packages
 	pandoc --from gfm --to html5 --standalone \
+		--include-in-header=$(PANDOC_HEAD) \
 		--metadata pagetitle="libexpectb: the crate" --output $@ $<
 
-packages/expectb.html: ../expectb-cmd/README.md Makefile
+packages/expectb.html: ../expectb-cmd/README.md $(PANDOC_HEAD) Makefile
 	@mkdir -p packages
 	pandoc --from gfm --to html5 --standalone \
+		--include-in-header=$(PANDOC_HEAD) \
 		--metadata pagetitle="expectb: the crate" --output $@ $<
 
-packages/expectb-python.html: ../libexpectb/python/README.md Makefile
+packages/expectb-python.html: ../libexpectb/python/README.md \
+		$(PANDOC_HEAD) Makefile
 	@mkdir -p packages
 	pandoc --from gfm --to html5 --standalone \
+		--include-in-header=$(PANDOC_HEAD) \
 		--metadata pagetitle="expectb: the Python package" --output $@ $<
 
 # Beside test/README.md, so its relative links work unchanged
-../test/README.html: ../test/README.md Makefile
+../test/README.html: ../test/README.md $(PANDOC_HEAD) Makefile
 	pandoc --from gfm --to html5 --standalone \
+		--include-in-header=$(PANDOC_HEAD) \
 		--metadata pagetitle="expectb: tests of the examples" \
 		--output $@ ../test/README.md
 
 # Beside README.md, so the README's relative links work unchanged
-../README.html: ../README.md expectb-overview.svg Makefile
+../README.html: ../README.md expectb-overview.svg $(PANDOC_HEAD) Makefile
 	pandoc --from gfm --to html5 --standalone \
+		--include-in-header=$(PANDOC_HEAD) \
 		--metadata pagetitle=expectb --output $@ ../README.md
 
 # The guides for users, written in Markdown
-getting-started.html: getting-started.md Makefile
+getting-started.html: getting-started.md $(PANDOC_HEAD) Makefile
 	pandoc --from gfm --to html5 --standalone \
+		--include-in-header=$(PANDOC_HEAD) \
 		--metadata pagetitle="expectb: getting started" --output $@ $<
 
-troubleshooting.html: troubleshooting.md Makefile
+troubleshooting.html: troubleshooting.md $(PANDOC_HEAD) Makefile
 	pandoc --from gfm --to html5 --standalone \
+		--include-in-header=$(PANDOC_HEAD) \
 		--metadata pagetitle="expectb: troubleshooting" --output $@ $<
 
 # Design documents, written in Markdown
-matching.html: matching.md Makefile
+matching.html: matching.md $(PANDOC_HEAD) Makefile
 	pandoc --from gfm --to html5 --standalone \
+		--include-in-header=$(PANDOC_HEAD) \
 		--metadata pagetitle="expectb: matching design" --output $@ $<
 
-allocation.html: allocation.md Makefile
+allocation.html: allocation.md $(PANDOC_HEAD) Makefile
 	pandoc --from gfm --to html5 --standalone \
+		--include-in-header=$(PANDOC_HEAD) \
 		--metadata pagetitle="expectb: allocation design" --output $@ $<
 
-bindings.html: bindings.md Makefile
+bindings.html: bindings.md $(PANDOC_HEAD) Makefile
 	pandoc --from gfm --to html5 --standalone \
+		--include-in-header=$(PANDOC_HEAD) \
 		--metadata pagetitle="expectb: language bindings design" \
 		--output $@ $<
 
-expressions.html: expressions.md Makefile
+expressions.html: expressions.md $(PANDOC_HEAD) Makefile
 	pandoc --from gfm --to html5 --standalone \
+		--include-in-header=$(PANDOC_HEAD) \
 		--metadata pagetitle="expectb: typed variables and expressions design" \
 		--output $@ $<
 
-design.html: design.md expectb-overview.svg Makefile
+design.html: design.md expectb-overview.svg $(PANDOC_HEAD) Makefile
 	pandoc --from gfm --to html5 --standalone \
+		--include-in-header=$(PANDOC_HEAD) \
 		--metadata pagetitle="expectb: design" --output $@ $<
 
-parity.html: parity.md Makefile
+parity.html: parity.md $(PANDOC_HEAD) Makefile
 	pandoc --from gfm --to html5 --standalone \
+		--include-in-header=$(PANDOC_HEAD) \
 		--metadata pagetitle="expectb: parity with expect(1)" \
 		--output $@ $<
 
-interact.html: interact.md Makefile
+interact.html: interact.md $(PANDOC_HEAD) Makefile
 	pandoc --from gfm --to html5 --standalone \
+		--include-in-header=$(PANDOC_HEAD) \
 		--metadata pagetitle="expectb: interact design" \
 		--output $@ $<
 
-varying-containers.html: varying-containers.md Makefile
+varying-containers.html: varying-containers.md $(PANDOC_HEAD) Makefile
 	pandoc --from gfm --to html5 --standalone \
+		--include-in-header=$(PANDOC_HEAD) \
 		--metadata pagetitle="expectb: XTCE containers whose size varies" \
 		--output $@ $<
 
-procedures.html: procedures.md Makefile
+procedures.html: procedures.md $(PANDOC_HEAD) Makefile
 	pandoc --from gfm --to html5 --standalone \
+		--include-in-header=$(PANDOC_HEAD) \
 		--metadata pagetitle="expectb: procedures design" \
 		--output $@ $<
 
-xtce.html: xtce.md Makefile
+xtce.html: xtce.md $(PANDOC_HEAD) Makefile
 	pandoc --from gfm --to html5 --standalone \
+		--include-in-header=$(PANDOC_HEAD) \
 		--metadata pagetitle="expectb: XTCE types design" --output $@ $<
 
-captures.html: captures.md Makefile
+captures.html: captures.md $(PANDOC_HEAD) Makefile
 	pandoc --from gfm --to html5 --standalone \
+		--include-in-header=$(PANDOC_HEAD) \
 		--metadata pagetitle="expectb: captures and names design" --output $@ $<
 
-conditions.html: conditions.md Makefile
+conditions.html: conditions.md $(PANDOC_HEAD) Makefile
 	pandoc --from gfm --to html5 --standalone \
+		--include-in-header=$(PANDOC_HEAD) \
 		--metadata pagetitle="expectb: conditions and functions design" --output $@ $<
 
-script-options.html: script-options.md Makefile
+script-options.html: script-options.md $(PANDOC_HEAD) Makefile
 	pandoc --from gfm --to html5 --standalone \
+		--include-in-header=$(PANDOC_HEAD) \
 		--metadata pagetitle="expectb: values from outside the script design" \
 		--output $@ $<
 

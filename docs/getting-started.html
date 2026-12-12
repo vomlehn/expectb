@@ -167,6 +167,15 @@
     }
     .display.math{display: block; text-align: center; margin: 0.5rem auto;}
   </style>
+  <!-- The head every page pandoc makes here includes, with pandoc's
+       --include-in-header: table cells are top-aligned, the user's strong
+       preference, where pandoc's own styles leave them to the browser,
+       which centres them. The TCS projects share the same head from
+       tcs-helpers' pages/pandoc-head.html; expectb keeps its own copy, as
+       it doesn't use tcs-helpers. -->
+  <style>
+  td, th { vertical-align: top; }
+  </style>
 </head>
 <body>
 <h1 id="getting-started-with-expectb">Getting started with expectb</h1>
