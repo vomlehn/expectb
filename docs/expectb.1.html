@@ -604,6 +604,19 @@ match {
     Spaces, tabs and newlines separate tokens, and a
     &#x2018;<code class="Li">#</code>&#x2019; starts a comment that runs to the
     end of the line.</p>
+<p class="Pp">A command file is UTF-8 text, whatever the system's encoding, so
+    that a script means the same on every machine. A command file that isn't is
+    refused, giving the line and column, in characters, of the first byte that
+    isn't UTF-8; one that starts with a UTF-16 byte order mark is named as
+    UTF-16. A UTF-8 byte order mark at the start is skipped, and lines and
+    columns are counted from after it.
+    <a class="Xr" href="https://manpages.debian.org/iconv.1">iconv(1)</a> converts a file in another
+    encoding, as in</p>
+<div class="Bd Bd-indent"><code class="Li">iconv -f UTF-16 -t UTF-8 old-script
+  &gt; new-script</code></div>
+The values a script sends and expects are bytes, not text, and may be any bytes
+  at all: hex bytes, described under <a class="Sx" href="#Data">Data</a>, write
+  those that aren't text.
 <section class="Ss">
 <h2 class="Ss" id="Syntax"><a class="permalink" href="#Syntax">Syntax</a></h2>
 <p class="Pp">In this summary, brackets mark something optional,
