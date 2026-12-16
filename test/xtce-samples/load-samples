@@ -76,12 +76,15 @@ def load(names: list[str]) -> str:
     Returns:
         ``loads``, or ``refused:`` and the start of expectb's message.
     """
+    # Run in the samples' directory, and name each by its path there, so
+    # that messages, which call a document by the name it is given with,
+    # are the same on every machine
     args = [str(EXPECTB)]
     for name in names:
-        args += ["-x", str(EXTERNAL / "files" / name)]
+        args += ["-x", name]
     args += ["-c", "exit success;", "file", "/dev/null", "/dev/null"]
     run = subprocess.run(args, capture_output=True, text=True, timeout=60,
-                         check=False)
+                         check=False, cwd=EXTERNAL / "files")
     if run.returncode == 0:
         return "loads"
     message = " ".join((run.stdout + run.stderr).split())

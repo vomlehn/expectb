@@ -287,8 +287,9 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a hr
 once; it can then be run as often as wanted. It takes the variables the
 script starts with, functions it may call, written in Python as
 <code>expectb.Function</code>s, whether a procedure may call itself, and
-an XTCE document, as <code>expectb.Xtce(text)</code>, whose names the
-script may use.</li>
+an XTCE document, as <code>expectb.Xtce(text, name)</code>, whose names
+the script may use; the name, such as the document's file, is what
+messages call it by.</li>
 <li><strong><code>run(io, args, ...)</code></strong> runs it on an I/O
 object written as on expectb's command line, such as
 <code>"socket:inet,stream,tcp"</code> with

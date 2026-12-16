@@ -1,5 +1,5 @@
-yamcs/BogusSAT-1.xml: refused: XTCE: document 1: 248:7: <DefaultAlarm> is an alarm, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, not what calibrates
-yamcs/BogusSAT-2.xml: refused: XTCE: document 1: 1129:8: <DefaultCalibrator> is a calibrator, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, not what 
+yamcs/BogusSAT-1.xml: refused: XTCE: yamcs/BogusSAT-1.xml: 248:7: <DefaultAlarm> is an alarm, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, not what 
+yamcs/BogusSAT-2.xml: refused: XTCE: yamcs/BogusSAT-2.xml: 1129:8: <DefaultCalibrator> is a calibrator, which expectb doesn't support: expectb uses only how an XTCE document lays packets out,
 yamcs/VariableBinary.xml: refused: XTCE: unsupported XTCE constructs: document 1: 89:4: /VariableBinaryTest/Command1: type /VariableBinaryTest/BinaryType1: a binary SizeInBits of -1, the rest of 
 yamcs/a1.xml: loads
 yamcs/a2.xml: loads
@@ -9,36 +9,36 @@ yamcs/array-in-array-arg.xml: refused: XTCE: unsupported XTCE constructs: docume
 yamcs/array-tm.xml: loads
 yamcs/b.xml: loads
 yamcs/booleans.xml: loads
-yamcs/ccsds-green-book.xml: refused: XTCE: document 1: 39:6: <DefaultCalibrator> is a calibrator, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, not what ca
-yamcs/container-entry.xml: refused: XTCE: document 1: 4:2: invalid ValidationStatusType "unittest"
+yamcs/ccsds-green-book.xml: refused: XTCE: yamcs/ccsds-green-book.xml: 39:6: <DefaultCalibrator> is a calibrator, which expectb doesn't support: expectb uses only how an XTCE document lays packets 
+yamcs/container-entry.xml: refused: XTCE: yamcs/container-entry.xml: 4:2: invalid ValidationStatusType "unittest"
 yamcs/embedded-tc.xml: refused: XTCE: unsupported XTCE constructs: document 1: 73:4: /EmbeddedTcTest/single: type /EmbeddedTcTest/EmbeddedTcType: a binary SizeInBits of -1, the rest of the pac
 yamcs/empty-match-criteria.xml: loads
 yamcs/enum-arg.xml: loads
-yamcs/ref-xtce.xml: refused: XTCE: document 1: 49:6: <FromBinaryTransformAlgorithm> is an algorithm, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, 
+yamcs/ref-xtce.xml: refused: XTCE: yamcs/ref-xtce.xml: 49:6: <FromBinaryTransformAlgorithm> is an algorithm, which expectb doesn't support: expectb uses only how an XTCE document lays packe
 yamcs/refsolver1.xml: refused: XTCE: errors in the XTCE documents: document 1: 10:4: unresolved parameter type reference '/refsolver2/bool_type' in /refsolver1
 yamcs/refsolver2.xml: refused: XTCE: errors in the XTCE documents: document 1: 10:4: unresolved base type reference '/refsolver3/base_type' in /refsolver2
 yamcs/refsolver3.xml: loads
 yamcs/strings-cmd.xml: refused: XTCE: unsupported XTCE constructs: document 1: 125:4: /StringsCmd/command3: type /StringsCmd/string3: a string size from _yamcs_ignore, which names no parameter
-yamcs/strings-tm.xml: refused: XTCE: document 1: 93:6: expected <LeadingSize|TerminationChar>
-yamcs/test_float_add_js.xml: refused: XTCE: document 1: 5:3: <AlgorithmSet> is a set of algorithms, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, not what c
-xtcetools/BogusSAT-2.xml: refused: XTCE: document 1: 963:8: <DefaultCalibrator> is a calibrator, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, not what c
-xtcetools/ccsds_sana_registrations_scid.xml: refused: XTCE: document 1: root element is <registry>, expected <SpaceSystem>
-xtcetools/Diagnostic_Log_Packets.xml: refused: XTCE: document 1: 123:7: <DefaultCalibrator> is a calibrator, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, not what c
-xtcetools/GovSat_2_0_1.xml: refused: XTCE: document 1: 355:5: <DefaultAlarm> is an alarm, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, not what calibrates
-xtcetools/BogusSAT-1-Bad.xml: refused: XTCE: document 1: 235:7: <DefaultAlarm> is an alarm, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, not what calibrates
-xtcetools/BogusSAT-1.xml: refused: XTCE: document 1: 244:7: <DefaultAlarm> is an alarm, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, not what calibrates
-xtcetools/UnitTest-BadAttr.xml: refused: XTCE: document 1: 77:33: <DefaultCalibrator> is a calibrator, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, not what c
-xtcetools/UnitTest-BadForm.xml: refused: XTCE: document 1: 20:3: unexpected element <ParameterTypeSet>
-xtcetools/UnitTest-Convert-DefNS.xml: refused: XTCE: document 1: 61:33: <DefaultAlarm> is an alarm, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, not what calibrates
-xtcetools/UnitTest-Convert-NS.xml: refused: XTCE: document 1: 61:33: <DefaultAlarm> is an alarm, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, not what calibrates
-xtcetools/UnitTests.xml: refused: XTCE: document 1: 89:4: unexpected attribute "signed" on <xtce:FloatParameterType>
+yamcs/strings-tm.xml: refused: XTCE: yamcs/strings-tm.xml: 93:6: expected <LeadingSize|TerminationChar>
+yamcs/test_float_add_js.xml: refused: XTCE: yamcs/test_float_add_js.xml: 5:3: <AlgorithmSet> is a set of algorithms, which expectb doesn't support: expectb uses only how an XTCE document lays packet
+xtcetools/BogusSAT-2.xml: refused: XTCE: xtcetools/BogusSAT-2.xml: 963:8: <DefaultCalibrator> is a calibrator, which expectb doesn't support: expectb uses only how an XTCE document lays packets o
+xtcetools/ccsds_sana_registrations_scid.xml: refused: XTCE: xtcetools/ccsds_sana_registrations_scid.xml: root element is <registry>, expected <SpaceSystem>
+xtcetools/Diagnostic_Log_Packets.xml: refused: XTCE: xtcetools/Diagnostic_Log_Packets.xml: 123:7: <DefaultCalibrator> is a calibrator, which expectb doesn't support: expectb uses only how an XTCE document la
+xtcetools/GovSat_2_0_1.xml: refused: XTCE: xtcetools/GovSat_2_0_1.xml: 355:5: <DefaultAlarm> is an alarm, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, not
+xtcetools/BogusSAT-1-Bad.xml: refused: XTCE: xtcetools/BogusSAT-1-Bad.xml: 235:7: <DefaultAlarm> is an alarm, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, n
+xtcetools/BogusSAT-1.xml: refused: XTCE: xtcetools/BogusSAT-1.xml: 244:7: <DefaultAlarm> is an alarm, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, not w
+xtcetools/UnitTest-BadAttr.xml: refused: XTCE: xtcetools/UnitTest-BadAttr.xml: 77:33: <DefaultCalibrator> is a calibrator, which expectb doesn't support: expectb uses only how an XTCE document lays pac
+xtcetools/UnitTest-BadForm.xml: refused: XTCE: xtcetools/UnitTest-BadForm.xml: 20:3: unexpected element <ParameterTypeSet>
+xtcetools/UnitTest-Convert-DefNS.xml: refused: XTCE: xtcetools/UnitTest-Convert-DefNS.xml: 61:33: <DefaultAlarm> is an alarm, which expectb doesn't support: expectb uses only how an XTCE document lays packet
+xtcetools/UnitTest-Convert-NS.xml: refused: XTCE: xtcetools/UnitTest-Convert-NS.xml: 61:33: <DefaultAlarm> is an alarm, which expectb doesn't support: expectb uses only how an XTCE document lays packets o
+xtcetools/UnitTests.xml: refused: XTCE: xtcetools/UnitTests.xml: 89:4: unexpected attribute "signed" on <xtce:FloatParameterType>
 yamcs-examples/pus-dt.xml: loads
-yamcs-examples/pus-landing.xml: refused: XTCE: document 1: 8:5: <DefaultAlarm> is an alarm, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, not what calibrates, 
-yamcs-examples/pus-xtce-verif.xml: refused: XTCE: document 1: 202:5: <VerifierSet> is a set of command verifiers, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, no
-yamcs-examples/pus.xml: refused: XTCE: document 1: 35:6: <FromBinaryTransformAlgorithm> is an algorithm, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, 
+yamcs-examples/pus-landing.xml: refused: XTCE: yamcs-examples/pus-landing.xml: 8:5: <DefaultAlarm> is an alarm, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, n
+yamcs-examples/pus-xtce-verif.xml: refused: XTCE: yamcs-examples/pus-xtce-verif.xml: 202:5: <VerifierSet> is a set of command verifiers, which expectb doesn't support: expectb uses only how an XTCE docume
+yamcs-examples/pus.xml: refused: XTCE: yamcs-examples/pus.xml: 35:6: <FromBinaryTransformAlgorithm> is an algorithm, which expectb doesn't support: expectb uses only how an XTCE document lays p
 yamcs-examples/pus5.xml: refused: XTCE: errors in the XTCE documents: document 1: 17:4: unresolved parameter type reference '/dt/uint16' in /PUS5 document 1: 18:4: unresolved parameter type refe
 yamcs-examples/pus11.xml: refused: XTCE: errors in the XTCE documents: document 1: 36:4: unresolved member type reference '/PUS/PusSourceIdType' in /PUS11 document 1: 116:4: unresolved base type 
-yamcs-examples/pus17.xml: refused: XTCE: document 1: 48:5: <VerifierSet> is a set of command verifiers, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, not
+yamcs-examples/pus17.xml: refused: XTCE: yamcs-examples/pus17.xml: 48:5: <VerifierSet> is a set of command verifiers, which expectb doesn't support: expectb uses only how an XTCE document lays pa
 yamcs-examples/pus19.xml: refused: XTCE: errors in the XTCE documents: document 1: 20:4: unresolved member type reference '/PUS5/event_id_type' in /PUS19 document 1: 26:4: unresolved member type 
 yamcs-examples/pus20.xml: refused: XTCE: errors in the XTCE documents: document 1: 7:4: unresolved parameter type reference 'sss' in /PUS20 document 1: 14:4: unresolved container reference '/PUS/
 yamcs-examples/pus22.xml: refused: XTCE: errors in the XTCE documents: document 1: 37:4: unresolved member type reference '/PUS/PusSourceIdType' in /PUS22 document 1: 132:4: unresolved base type 
@@ -46,19 +46,19 @@ yamcs-examples/pus23.xml: refused: XTCE: errors in the XTCE documents: document 
 yamcs-examples/downstream-direct.xml: loads
 yamcs-examples/downstream-embedded.xml: loads
 yamcs-examples/packet-viewer.xml: refused: XTCE: errors in the XTCE documents: document 1: 263:5: SpaceSystem /myproject: two containers are named 'CCSDSPacket' (the other at document 1: 133:4)
-yamcs-xtce/basetype.xml: refused: XTCE: document 1: 24:6: <DefaultCalibrator> is a calibrator, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, not what ca
+yamcs-xtce/basetype.xml: refused: XTCE: yamcs-xtce/basetype.xml: 24:6: <DefaultCalibrator> is a calibrator, which expectb doesn't support: expectb uses only how an XTCE document lays packets out
 yamcs-xtce/indirect-param.xml: loads
-yamcs-xtce/ipre-no-instance.xml: refused: XTCE: document 1: 26:11: expected <ParameterInstance>
+yamcs-xtce/ipre-no-instance.xml: refused: XTCE: yamcs-xtce/ipre-no-instance.xml: 26:11: expected <ParameterInstance>
 yamcs-xtce/ranges-test.xml: loads
 yamcs-xtce/to-string.xml: loads
-yamcs-quickstart/xtce.xml: refused: XTCE: document 1: 216:3: <AlgorithmSet> is a set of algorithms, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, not what
+yamcs-quickstart/xtce.xml: refused: XTCE: yamcs-quickstart/xtce.xml: 216:3: <AlgorithmSet> is a set of algorithms, which expectb doesn't support: expectb uses only how an XTCE document lays packet
 yamcs-cfs/CFE_EVS.xml: refused: XTCE: errors in the XTCE documents: document 1: 16:4: unresolved member type reference 'cfs-ccsds/BaseType/uint32_LE' in /CFE_EVS document 1: 24:4: unresolved m
 yamcs-cfs/cfs-ccsds.xml: loads
-yamcs-cfs/auto_generated.xml: refused: XTCE: document 1: 3:28: expected at least 1 <StringParameterType|EnumeratedParameterType|IntegerParameterType|BinaryParameterType|FloatParameterType|BooleanPara
-yamcs-cfs/cfs.xml: refused: XTCE: document 1: 3:28: expected at least 1 <StringParameterType|EnumeratedParameterType|IntegerParameterType|BinaryParameterType|FloatParameterType|BooleanPara
-yamcs-cfs/tutorial.xml: refused: XTCE: document 1: 3:28: expected at least 1 <StringParameterType|EnumeratedParameterType|IntegerParameterType|BinaryParameterType|FloatParameterType|BooleanPara
-yamcs-cfs/ocpoc.xml: refused: XTCE: document 1: 3:28: expected at least 1 <StringParameterType|EnumeratedParameterType|IntegerParameterType|BinaryParameterType|FloatParameterType|BooleanPara
-mission pus (8 documents): refused: XTCE: document 2: 35:6: <FromBinaryTransformAlgorithm> is an algorithm, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, 
-mission pus-verifiers (2 documents): refused: XTCE: document 2: 202:5: <VerifierSet> is a set of command verifiers, which expectb doesn't support: expectb uses only how an XTCE document lays packets out, no
+yamcs-cfs/auto_generated.xml: refused: XTCE: yamcs-cfs/auto_generated.xml: 3:28: expected at least 1 <StringParameterType|EnumeratedParameterType|IntegerParameterType|BinaryParameterType|FloatParamet
+yamcs-cfs/cfs.xml: refused: XTCE: yamcs-cfs/cfs.xml: 3:28: expected at least 1 <StringParameterType|EnumeratedParameterType|IntegerParameterType|BinaryParameterType|FloatParameterType|Bool
+yamcs-cfs/tutorial.xml: refused: XTCE: yamcs-cfs/tutorial.xml: 3:28: expected at least 1 <StringParameterType|EnumeratedParameterType|IntegerParameterType|BinaryParameterType|FloatParameterType
+yamcs-cfs/ocpoc.xml: refused: XTCE: yamcs-cfs/ocpoc.xml: 3:28: expected at least 1 <StringParameterType|EnumeratedParameterType|IntegerParameterType|BinaryParameterType|FloatParameterType|Bo
+mission pus (8 documents): refused: XTCE: yamcs-examples/pus.xml: 35:6: <FromBinaryTransformAlgorithm> is an algorithm, which expectb doesn't support: expectb uses only how an XTCE document lays p
+mission pus-verifiers (2 documents): refused: XTCE: yamcs-examples/pus-xtce-verif.xml: 202:5: <VerifierSet> is a set of command verifiers, which expectb doesn't support: expectb uses only how an XTCE docume
 mission cfs-evs (2 documents): refused: XTCE: errors in the XTCE documents: document 2: 16:4: unresolved member type reference 'cfs-ccsds/BaseType/uint32_LE' in /CFE_EVS document 2: 24:4: unresolved m
 mission refsolver (3 documents): loads
