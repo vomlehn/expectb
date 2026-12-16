@@ -448,9 +448,9 @@ then has <code>Temp</code>'s type until it is bound again.</li>
 parameter depend on its container, so they come from <code>pack</code>.
 A parameter of a binary type is the exception, and can be used as
 bytes.</li>
-<li><strong>A calibrated parameter's value is its physical
-value,</strong> and <code>.raw</code> names its value as sent: see <a
-href="#calibrators">Calibrators</a>.</li>
+<li><strong>A value is the value as sent.</strong> A document with
+calibrators, alarms, algorithms or command verifiers is refused: see <a
+href="#active-parts">Active parts</a>.</li>
 <li><strong>A parameter with no value.</strong> Reading a parameter that
 nothing has set, and that has no initial value in the XTCE, is an error
 when it happens, giving the line and the path.</li>
@@ -570,34 +570,33 @@ abstract one, is a parse error.</li>
 </ul>
 <p>Parameters can also be set outside a <code>pack</code>, with the same
 assignment as a name: <code>${/SC/Tlm/Temp} = 21.5;</code>.</p>
-<h3 id="calibrators">Calibrators</h3>
-<p>An XTCE calibrator turns the value a parameter is sent as into its
-physical value, as tenths of a second into seconds. They were first left
-out, as expectb works at lower protocol layers; they were brought into
-scope on 2026-12-04.</p>
+<h3 id="active-parts">Active parts</h3>
+<p>expectb uses only how an XTCE document lays packets out. The parts
+that calibrate, monitor or act on values are its active parts, and a
+document with any of them is refused when it is read, before the script
+is parsed, naming the element and its line and column:</p>
 <ul>
-<li><strong>A calibrated parameter is its physical value:</strong> a
-float, held as an <code>f64</code>, or an integer of the type's own
-size, in the encoding's byte order where it has one and the network's
-where it hasn't.</li>
-<li><strong><code>.raw</code> names its value as sent,</strong> of the
-encoding's type: <code>${/SC/Tlm/Delay.raw}</code>,
-<code>$v.Delay.raw</code>, and <code>{ Delay.raw = 300; }</code> among a
-container's fields. A scalar has no members, so <code>raw</code> there
-can't be a member's name, and no keyword is reserved.</li>
-<li><strong>A physical value is sent through its calibrator's
-inverse,</strong> which tcs-xtce works out for a polynomial of degree 1
-and a monotonic spline. For any other calibrator a physical value isn't
-sent: packing is an error that says to give <code>.raw</code>, and a
-constant of such a type is a parse error.</li>
-<li><strong>A name of a calibrated type</strong> holds a physical value.
-Sent, such a name or a calibrated field is sent as encoded, through the
-calibrator's inverse, alone or joined; with no inverse, sending it is an
-error. A value <code>as</code> makes of a calibrated type is a number,
-sent as its built-in type.</li>
-<li><strong>In a pattern,</strong> a calibrated field's bits are free,
-as an integer's are.</li>
+<li><strong>Calibrators:</strong> <code>DefaultCalibrator</code> and
+<code>ContextCalibratorList</code>.</li>
+<li><strong>Alarms:</strong> <code>DefaultAlarm</code>,
+<code>ContextAlarmList</code> and
+<code>ParametersToSuspendAlarmsOnSet</code>.</li>
+<li><strong>Algorithms:</strong> an <code>AlgorithmSet</code>, and the
+algorithms that can stand elsewhere: <code>CustomAlgorithm</code>,
+<code>MathAlgorithm</code>, <code>InputAlgorithm</code>,
+<code>InputOutputAlgorithm</code>,
+<code>InputOutputTriggerAlgorithm</code>, and the transform algorithms
+<code>FromBinaryTransformAlgorithm</code> and
+<code>ToBinaryTransformAlgorithm</code>.</li>
+<li><strong>Command verifiers:</strong> a <code>VerifierSet</code>.</li>
 </ul>
+<p>Calibrators were in scope from 2026-12-04, with a calibrated
+parameter's physical value as its value and <code>.raw</code> for its
+value as sent; they were dropped on 2026-12-15, with the other active
+parts, as expectb works at lower protocol layers, which exchange values
+as they are sent. tcs-xtce is to build without its active code, and
+refuse these parts itself; expectb will then use that build in place of
+its own check.</p>
 <h2 id="unpacking-bytes-to-structure">Unpacking: bytes to structure</h2>
 <p><code>unpack</code> decodes bytes as a container and sets its
 parameters, with no I/O:</p>
@@ -861,7 +860,7 @@ design describes for masks and restriction criteria. A container sized
 by a length field needs the counted repetition the matching design
 leaves room for.</li>
 <li><strong>The rest,</strong> as scripts need it: XTCE streams and
-frame synchronization, alarms, comparisons with tolerances, and
+frame synchronization, comparisons with tolerances, and
 <code>container_of()</code>.</li>
 </ol>
 <p>These are expectb's phases. What XTCE a script can use also depends
@@ -889,8 +888,11 @@ and <code>0x</code> hex as for CRC declarations.</li>
 <ul>
 <li>Calibrators, and so <code>raw</code>, aren't needed, as expectb
 works at lower protocol layers, which don't exchange physical values,
-and that is expected to hold for the foreseeable future; a calibrated
-parameter is refused.</li>
+and that is expected to hold for the foreseeable future. They were
+brought in on 2026-12-04 and dropped again on 2026-12-15, when a
+document with any active part (a calibrator, alarm, algorithm or command
+verifier) came to be refused: see <a href="#active-parts">Active
+parts</a>.</li>
 <li>XTCE memory has an optional limit, <code>--max-xtce-memory</code>,
 whose default is no limit. <code>report</code> gives no limit and a
 report of what is used.</li>

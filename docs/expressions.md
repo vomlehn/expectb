@@ -60,8 +60,8 @@ $c = $temp as i32;                # a conversion, giving an i32
   script that doesn't use XTCE still has numbers.
 - **XTCE types** come from the XTCE document the script is run with, and
   carry what XTCE says: size, encoding, byte order and range.
-  A calibrated type is its physical value: see
-  [xtce.md](xtce.html#calibrators).
+  A document with calibrators is refused: see
+  [xtce.md](xtce.html#active-parts).
 - **An assignment with a type binds the name anew,** as Rust's
   `let x: T` shadows an earlier `x`, but only in a block inside the one
   where the name is bound: binding it twice in one block is an error, as
@@ -269,8 +269,7 @@ with these differences and gaps:
   lexer reads as one token, or is a single name, relative to the
   enclosing `space_system`, so that `$x as /SC/T / 2` still divides; a
   relative path with a `/` in it, as `as Tlm/TempType`, would be read
-  as division. Aggregate types aren't values a name can hold, and
-  calibrated types are their physical values. See
+  as division. Aggregate types aren't values a name can hold. See
   [xtce.md](xtce.html#implementation)
   for containers, `${...}` and `.field`.
 - **Arrays are of numbers only,** one dimension; an array of arrays is
@@ -310,11 +309,11 @@ with these differences and gaps:
    `$buf[0..$n; 64]` is dropped.
 5. **Assignment operators** are added, each shorthand for an
    assignment.
-6. **Calibrations** were first left out, as expectb works at lower
-   protocol layers; since 2026-12-04 a calibrated value is its physical
-   value, and `.raw` its value as sent (see
-   [xtce.md](xtce.html#calibrators)). `as` only converts between
-   types.
+6. **Calibrations** are left out, as expectb works at lower protocol
+   layers: a document with calibrators is refused (see
+   [xtce.md](xtce.html#active-parts)). From 2026-12-04 to 2026-12-15 a
+   calibrated value was its physical value, and `.raw` its value as
+   sent. `as` only converts between types.
 7. **Assignment changes the binding in scope,** unless it gives a type,
    which binds the name anew; settled after the first, so that a loop
    can count.

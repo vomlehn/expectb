@@ -217,9 +217,9 @@ let mut eb = Expectb::new(read_size, max_retries, timeout, verbose, io,
 
 XTCE missions can need functions too: transform and custom algorithms
 are supplied by the program, and the run-time codec takes them as
-functions registered with the mission. Those are the codec's, with
-signatures XTCE defines, so they are given to tcs-xtce, not put in
-this table.
+functions registered with the mission. expectb doesn't take them: a
+document with an algorithm is refused, as
+[xtce.md](xtce.html#active-parts) says.
 
 ### Printing a value as text
 
@@ -488,7 +488,7 @@ reported.
   [XTCE notes](matching.html#two-levels-recognising-bytes-then-decoding-them)
   propose.
 - **Comparisons.** `==` and `!=` compare raw bytes, which is what XTCE
-  treats as primary. Comparing decoded or calibrated values, and
+  treats as primary. Comparing decoded values, and
   ordering them with `<` and `>`, comes with XTCE's typed parameters,
   in [xtce.md](xtce.html#comparing).
 - **Strings.** `text()` takes bytes as UTF-8, which is what expectb's

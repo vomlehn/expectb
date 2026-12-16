@@ -458,8 +458,8 @@ How captured bytes are decoded into XTCE parameters, with `pack`,
   `$pkt/SeqCount`: that would make the capture name a second root of
   the hierarchy.
 - **Structure.** A capture is raw bytes, which is what XTCE treats as
-  primary. Decoding a container into parameters, with their sizes,
-  orders and calibrations, belongs to the XTCE work, not to patterns.
+  primary. Decoding a container into parameters, with their sizes
+  and orders, belongs to the XTCE work, not to patterns.
 - **Lengths.** A capture of a container whose length comes from a
   length field will be bounded by that field's size. That fits the
   first kind of capture above, with no limit needed.
