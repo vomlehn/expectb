@@ -1,43 +1,20 @@
 #!/bin/sh
-# Run simple-sock.expectb against a netcat UDP listener that copies what it receives
-# to stdout. The listener is killed when this script exits for any reason.
+# Run simple-sock.expectb against a UDP responder that copies what it
+# receives to standard output, as netcat did, and doesn't answer.
+# It is killed when this script exits for any reason.
 
-set -eu
+. "$(dirname "$0")/../bin/udp-sock.sh"
 
-# Run from the top of the source tree, wherever this is run from
-cd "$(dirname "$0")/../.."
+# What the responder answers each datagram with
+ANSWER=$(cat <<'END'
+import sys
 
-HOST=127.0.0.1
-PORT=9999
 
-# Build first so the listener isn't waiting through a compile
-cargo build -q -p expectb || exit
+def answer(data):
+    sys.stdout.buffer.write(data)
+    sys.stdout.buffer.flush()
+    return None
+END
+)
 
-nc_pid=
-
-cleanup() {
-    if [ -n "$nc_pid" ]; then
-        kill "$nc_pid" 2>/dev/null || true
-        wait "$nc_pid" 2>/dev/null || true
-    fi
-}
-
-trap cleanup EXIT
-trap 'exit 1' HUP INT TERM
-
-# The expectb script is in examples/simple-sock, beside the others.
-SCRIPT="examples/simple-sock/simple-sock.expectb"
-
-nc -u -l "$HOST" "$PORT" &
-nc_pid=$!
-
-# Give netcat time to bind before sending
-sleep 0.2
-
-cargo run -q -p expectb -- "$SCRIPT" socket:inet,dgram,udp "$HOST:$PORT" &&
-    status=0 || status=$?
-
-# Let netcat write out the last datagram before it is killed
-sleep 0.2
-
-exit $status
+run_against "$ANSWER" examples/simple-sock/simple-sock.expectb

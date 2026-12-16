@@ -3,57 +3,23 @@
 # a banner and a status line, and "count" with a random count. The
 # responder is killed when this script exits for any reason.
 
-set -eu
+. "$(dirname "$0")/../bin/udp-sock.sh"
 
-# Run from the top of the source tree, wherever this is run from
-cd "$(dirname "$0")/../.."
+# What the responder answers each datagram with
+ANSWER=$(cat <<'END'
+import random
 
-HOST=127.0.0.1
-PORT=9999
-
-# Build first so the responder isn't waiting through a compile
-cargo build -q -p expectb || exit
-
-responder_pid=
-
-cleanup() {
-    if [ -n "$responder_pid" ]; then
-        kill "$responder_pid" 2>/dev/null || true
-        wait "$responder_pid" 2>/dev/null || true
-    fi
-}
-
-trap cleanup EXIT
-trap 'exit 1' HUP INT TERM
-
-# The expectb script is in examples/regex-sock, beside the others.
-SCRIPT="examples/regex-sock/regex-sock.expectb"
-
-python3 -u -c '
-import random, socket, sys
-sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-sock.bind((sys.argv[1], int(sys.argv[2])))
 banners = [b"Welcome to the responder", b"Hello, it is a fine day", b""]
-while True:
-    data, addr = sock.recvfrom(4096)
+
+
+def answer(data):
     print("responder received", data)
     if data == b"hello\r\n":
-        reply = random.choice(banners) + b"\r\nOK 200 ready\r\n"
-    elif data == b"count\r\n":
-        reply = b"COUNT %d\r\n" % random.randrange(10000)
-    else:
-        reply = b"ERR 400\r\n"
-    sock.sendto(reply, addr)
-' "$HOST" "$PORT" &
-responder_pid=$!
+        return random.choice(banners) + b"\r\nOK 200 ready\r\n"
+    if data == b"count\r\n":
+        return b"COUNT %d\r\n" % random.randrange(10000)
+    return b"ERR 400\r\n"
+END
+)
 
-# Give the responder time to bind before sending
-sleep 0.2
-
-cargo run -q -p expectb -- "$SCRIPT" socket:inet,dgram,udp "$HOST:$PORT" &&
-    status=0 || status=$?
-
-# Let the responder write out the last datagram before it is killed
-sleep 0.2
-
-exit $status
+run_against "$ANSWER" examples/regex-sock/regex-sock.expectb
