@@ -470,9 +470,9 @@ state.</li>
 </ul>
 <p>XTCE missions can need functions too: transform and custom algorithms
 are supplied by the program, and the run-time codec takes them as
-functions registered with the mission. Those are the codec's, with
-signatures XTCE defines, so they are given to tcs-xtce, not put in this
-table.</p>
+functions registered with the mission. expectb doesn't take them: a
+document with an algorithm is refused, as <a
+href="xtce.html#active-parts">xtce.md</a> says.</p>
 <h3 id="printing-a-value-as-text">Printing a value as text</h3>
 <p>For now a value prints as hex bytes, as
 <code>0x[61 6c 69 63 65]</code>, as <a
@@ -898,8 +898,8 @@ href="matching.html#two-levels-recognising-bytes-then-decoding-them">XTCE
 notes</a> propose.</li>
 <li><strong>Comparisons.</strong> <code>==</code> and <code>!=</code>
 compare raw bytes, which is what XTCE treats as primary. Comparing
-decoded or calibrated values, and ordering them with <code>&lt;</code>
-and <code>&gt;</code>, comes with XTCE's typed parameters, in <a
+decoded values, and ordering them with <code>&lt;</code> and
+<code>&gt;</code>, comes with XTCE's typed parameters, in <a
 href="xtce.html#comparing">xtce.md</a>.</li>
 <li><strong>Strings.</strong> <code>text()</code> takes bytes as UTF-8,
 which is what expectb's text strings already are. XTCE string parameters

@@ -177,8 +177,9 @@ array.
   error: the bytes of a parameter depend on its container, so they come
   from `pack`. A parameter of a binary type is the exception, and can
   be used as bytes.
-- **A calibrated parameter's value is its physical value,** and
-  `.raw` names its value as sent: see [Calibrators](#calibrators).
+- **A value is the value as sent.** A document with calibrators,
+  alarms, algorithms or command verifiers is refused: see
+  [Active parts](#active-parts).
 - **A parameter with no value.** Reading a parameter that nothing has
   set, and that has no initial value in the XTCE, is an error when it
   happens, giving the line and the path.
@@ -276,32 +277,30 @@ send 0x[7e] $frame 0x[7e];
 Parameters can also be set outside a `pack`, with the same assignment
 as a name: `${/SC/Tlm/Temp} = 21.5;`.
 
-### Calibrators
+### Active parts
 
-An XTCE calibrator turns the value a parameter is sent as into its
-physical value, as tenths of a second into seconds. They were first
-left out, as expectb works at lower protocol layers; they were brought
-into scope on 2026-12-04.
+expectb uses only how an XTCE document lays packets out. The parts that
+calibrate, monitor or act on values are its active parts, and a document
+with any of them is refused when it is read, before the script is
+parsed, naming the element and its line and column:
 
-- **A calibrated parameter is its physical value:** a float, held as an
-  `f64`, or an integer of the type's own size, in the encoding's byte
-  order where it has one and the network's where it hasn't.
-- **`.raw` names its value as sent,** of the encoding's type:
-  `${/SC/Tlm/Delay.raw}`, `$v.Delay.raw`, and `{ Delay.raw = 300; }`
-  among a container's fields. A scalar has no members, so `raw` there
-  can't be a member's name, and no keyword is reserved.
-- **A physical value is sent through its calibrator's inverse,** which
-  tcs-xtce works out for a polynomial of degree 1 and a monotonic
-  spline. For any other calibrator a physical value isn't sent: packing
-  is an error that says to give `.raw`, and a constant of such a type
-  is a parse error.
-- **A name of a calibrated type** holds a physical value. Sent, such a
-  name or a calibrated field is sent as encoded, through the
-  calibrator's inverse, alone or joined; with no inverse, sending it is
-  an error. A value `as` makes of a calibrated type is a number, sent as
-  its built-in type.
-- **In a pattern,** a calibrated field's bits are free, as an integer's
-  are.
+- **Calibrators:** `DefaultCalibrator` and `ContextCalibratorList`.
+- **Alarms:** `DefaultAlarm`, `ContextAlarmList` and
+  `ParametersToSuspendAlarmsOnSet`.
+- **Algorithms:** an `AlgorithmSet`, and the algorithms that can stand
+  elsewhere: `CustomAlgorithm`, `MathAlgorithm`, `InputAlgorithm`,
+  `InputOutputAlgorithm`, `InputOutputTriggerAlgorithm`, and the
+  transform algorithms `FromBinaryTransformAlgorithm` and
+  `ToBinaryTransformAlgorithm`.
+- **Command verifiers:** a `VerifierSet`.
+
+Calibrators were in scope from 2026-12-04, with a calibrated
+parameter's physical value as its value and `.raw` for its value as
+sent; they were dropped on 2026-12-15, with the other active parts, as
+expectb works at lower protocol layers, which exchange values as they
+are sent. tcs-xtce is to build without its active code, and refuse
+these parts itself; expectb will then use that build in place of its
+own check.
 
 ## Unpacking: bytes to structure
 
@@ -545,8 +544,7 @@ It differs from this design in these ways:
    sized by a length field needs the counted repetition the matching
    design leaves room for.
 3. **The rest,** as scripts need it: XTCE streams and frame
-   synchronization, alarms, comparisons with tolerances, and
-   `container_of()`.
+   synchronization, comparisons with tolerances, and `container_of()`.
 
 These are expectb's phases. What XTCE a script can use also depends on
 the run-time codec's phases: its first phase has packets of fixed
@@ -572,8 +570,10 @@ its line.
 
 - Calibrators, and so `raw`, aren't needed, as expectb works at lower
   protocol layers, which don't exchange physical values, and that is
-  expected to hold for the foreseeable future; a calibrated
-  parameter is refused.
+  expected to hold for the foreseeable future. They were brought in on
+  2026-12-04 and dropped again on 2026-12-15, when a document with any
+  active part (a calibrator, alarm, algorithm or command verifier) came
+  to be refused: see [Active parts](#active-parts).
 - XTCE memory has an optional limit, `--max-xtce-memory`, whose default
   is no limit. `report` gives no limit and a report of what is used.
 - Relative XTCE paths are allowed, resolved by XTCE's own rules against

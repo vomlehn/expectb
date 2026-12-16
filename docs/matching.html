@@ -842,9 +842,9 @@ match $raw {                             # or choose among containers
 <li><p><strong><code>send</code> and <code>expect</code> stay about
 bytes, and <code>pack</code> and <code>unpack</code> about
 structure.</strong> The two levels are explicit, so neither command
-takes on a second set of rules. Byte order, bit order, signedness and
-calibration all belong to <code>pack</code> and <code>unpack</code>; the
-matcher stays byte-based.</p></li>
+takes on a second set of rules. Byte order, bit order and signedness all
+belong to <code>pack</code> and <code>unpack</code>; the matcher stays
+byte-based.</p></li>
 <li><p><strong>Sending is the simpler direction.</strong> Everything
 <code>pack</code> needs is already in the parameters. Recognising is
 harder, because the bytes arrive over time.</p></li>
@@ -945,7 +945,8 @@ counters of that kind, even though it won't have them at first.</p></li>
 raw values into engineering units. Constraints written in engineering
 units would have to be inverted to give raw bytes, which is only simple
 for linear calibrators. The proposal is to match on raw values, and
-leave engineering units to printing.</p></li>
+leave engineering units to printing. Settled 2026-12-15: there are no
+engineering units, as a document with calibrators is refused.</p></li>
 </ul>
 <h2 id="settled-in-review">Settled in review</h2>
 <ul>
