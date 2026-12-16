@@ -39,25 +39,25 @@ far_pid=
 trap 'kill $far_pid 2>/dev/null || true; rm -rf "$tmp"' EXIT
 trap 'exit 1' HUP INT TERM
 
-# Wait up to 5 seconds for a command to succeed.
-#   $@ - the command
-wait_for() {
-    tries=0
-    until "$@" 2>/dev/null; do
-        tries=$((tries + 1))
-        [ $tries -lt 50 ] || { echo "two-hosts: gave up on: $*"; exit 1; }
-        sleep 0.1
-    done
-}
+# Each wait below is a single one, on a FIFO, for a line that whatever is
+# waited for writes once it is ready, or that says it failed: there are
+# no polling loops.
+mkfifo "$tmp/far-made" "$tmp/far-ready" "$tmp/stderr" "$tmp/listening"
 
-# Say whether the far host has a network namespace of its own yet.
-far_made() {
-    [ "$(readlink /proc/$far_pid/ns/net)" != "$(readlink /proc/$$/ns/net)" ]
-}
-
-unshare -n sleep 600 &
-far_pid=$!
-wait_for far_made
+# The far host: a process in a network namespace of its own, which gives
+# its process id once the namespace is made. The subshell around it, and
+# the one around far.py below, say "failed" in its place if it fails, but
+# not when it is killed by a signal, as the test kills it as it ends: no
+# one is reading the FIFO then. Each subshell is killed before what it
+# runs, so that it doesn't say that was killed.
+{
+    unshare -n sh -c 'echo $$ >"$1"; exec sleep 600' sh "$tmp/far-made" ||
+        [ $? -gt 128 ] || echo failed >"$tmp/far-made"
+} &
+far_wrap=$!
+trap 'kill $far_wrap $far_pid 2>/dev/null || true; rm -rf "$tmp"' EXIT
+read -r far_pid <"$tmp/far-made"
+[ "$far_pid" != failed ] || { echo "two-hosts: unshare -n failed"; exit 1; }
 far="nsenter -t $far_pid -n"
 
 ip link set lo up
@@ -87,6 +87,7 @@ mount --bind "$tmp/hosts" /etc/hosts
 
 cat >"$tmp/far.py" <<'END'
 """Echo UDP and TCP on port 7000 of each of the far host's addresses."""
+import os
 import socket
 import sys
 import threading
@@ -130,12 +131,20 @@ for host in (
         if kind == socket.SOCK_STREAM:
             sock.listen()
         threading.Thread(target=serve, args=(sock,)).start()
-open(sys.argv[1], "w").close()
+# Every socket is bound, and the stream ones listen: say so, and who to
+# kill at the end
+with open(sys.argv[1], "w") as ready:
+    ready.write("%d\n" % os.getpid())
 END
-$far python3 "$tmp/far.py" "$tmp/ready" &
-server_pid=$!
-trap 'kill $server_pid $far_pid 2>/dev/null || true; rm -rf "$tmp"' EXIT
-wait_for test -e "$tmp/ready"
+{
+    $far python3 "$tmp/far.py" "$tmp/far-ready" ||
+        [ $? -gt 128 ] || echo failed >"$tmp/far-ready"
+} &
+server_wrap=$!
+trap 'kill $server_wrap $far_wrap 2>/dev/null || true
+    kill $server_pid $far_pid 2>/dev/null || true; rm -rf "$tmp"' EXIT
+read -r server_pid <"$tmp/far-ready"
+[ "$server_pid" != failed ] || { echo "two-hosts: far.py failed"; exit 1; }
 
 failed=0
 
@@ -195,20 +204,32 @@ for family in inet inet6; do
     # One of both families gives the one the remote address needs
     check $near2 socket:unspec,dgram "$far2:7000" near2:7001
 
-    # The far host connects to expectb
-    "$EXPECTB" -c 'config log_user = false; config timeout = 5;
+    # The far host connects to expectb, once expectb's debugging output
+    # says it is listening. The shell reads all of that output a line at a
+    # time, as it comes (awk, as mawk, would wait for a block of it), and
+    # says whether the line came before it ended
+    {
+        said=
+        while read -r line; do
+            case $line in
+            "listening on "*)
+                [ -n "$said" ] || echo listening >"$tmp/listening"
+                said=1
+                ;;
+            esac
+        done
+        [ -n "$said" ] || echo ended >"$tmp/listening"
+    } <"$tmp/stderr" &
+    "$EXPECTB" -d -c 'config log_user = false; config timeout = 5;
         expect "hello"; send "bye";' \
-        socket:$family,stream,tcp,passive "$any:7002" &
+        socket:$family,stream,tcp,passive "$any:7002" 2>"$tmp/stderr" &
     expectb_pid=$!
     status=0
-    $far python3 -c '
-import socket, sys, time
-for _ in range(50):
-    try:
-        sock = socket.create_connection((sys.argv[1], 7002), 5)
-        break
-    except ConnectionRefusedError:
-        time.sleep(0.1)
+    read -r listening <"$tmp/listening"
+    [ "$listening" = listening ] || status=1
+    [ $status != 0 ] || $far python3 -c '
+import socket, sys
+sock = socket.create_connection((sys.argv[1], 7002), 5)
 sock.sendall(b"hello")
 assert sock.recv(10) == b"bye"
 ' $near1 || status=$?

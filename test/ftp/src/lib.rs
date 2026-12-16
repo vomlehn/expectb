@@ -367,11 +367,13 @@ fn run_copy(
     result.map_err(|e| format!("{}: {}", copy.name(), e))
 }
 
-/// Accept a connection, waiting at most CONNECT_TIME.
+/// Accept a connection, waiting at most a given time, asleep in poll()
+/// until one comes.
 ///
 /// # Arguments
 ///
 /// * `listener` - Where it is made
+/// * `within`   - The longest to wait
 ///
 /// # Returns
 ///
@@ -380,8 +382,15 @@ fn run_copy(
 /// # Errors
 ///
 /// Returns a message if none is made in time, or accepting fails.
-fn accept(listener: &TcpListener) -> Result<TcpStream, String> {
-    let deadline = Instant::now() + CONNECT_TIME;
+fn accept(
+    listener: &TcpListener,
+    within: Duration,
+) -> Result<TcpStream, String> {
+    use nix::errno::Errno;
+    use nix::poll::{poll, PollFd, PollFlags};
+    let deadline = Instant::now() + within;
+    // Non-blocking, so that a connection that goes between poll() saying
+    // one is there and accept() taking it sends this back to poll()
     listener.set_nonblocking(true).map_err(|e| e.to_string())?;
     loop {
         match listener.accept() {
@@ -391,12 +400,17 @@ fn accept(listener: &TcpListener) -> Result<TcpStream, String> {
                     .map_err(|e| e.to_string())?;
                 return Ok(connection);
             }
-            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
-                if Instant::now() >= deadline {
-                    return Err("no connection was made".to_string());
-                }
-                std::thread::sleep(Duration::from_millis(10));
-            }
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {}
+            Err(e) => return Err(e.to_string()),
+        }
+        // Rounded up, so as not to give up before the deadline
+        let left = deadline.saturating_duration_since(Instant::now());
+        let ms = left.as_nanos().div_ceil(1_000_000);
+        let ms = ms.min(i32::MAX as u128) as i32;
+        let mut fds = [PollFd::new(listener.as_raw_fd(), PollFlags::POLLIN)];
+        match poll(&mut fds, ms) {
+            Ok(0) => return Err("no connection was made".to_string()),
+            Ok(_) | Err(Errno::EINTR) => {}
             Err(e) => return Err(e.to_string()),
         }
     }
@@ -464,7 +478,7 @@ pub fn run(dir: &Path, ip: IpAddr) -> Result<(), String> {
     let control_addr = control.local_addr().map_err(|e| e.to_string())?;
     let client_control =
         TcpStream::connect(control_addr).map_err(|e| e.to_string())?;
-    let server_control = accept(&control)?;
+    let server_control = accept(&control, CONNECT_TIME)?;
     let mut connections = [
         Some(Ok(server_control)),
         None,
@@ -485,7 +499,7 @@ pub fn run(dir: &Path, ip: IpAddr) -> Result<(), String> {
                     // signals
                     let connection = match (copy, connection) {
                         (_, Some(c)) => c,
-                        (Copy::ServerData, None) => accept(data),
+                        (Copy::ServerData, None) => accept(data, CONNECT_TIME),
                         (_, None) => match events.wait(PASSIVE, CONNECT_TIME) {
                             Ok(true) => TcpStream::connect(data_addr)
                                 .map_err(|e| e.to_string()),
@@ -517,6 +531,40 @@ mod tests {
     /// Counts what each thread allocates, as the program does
     #[global_allocator]
     static ALLOCATOR: libexpectb::alloc::Counting = libexpectb::alloc::Counting;
+
+    #[test]
+    fn accept_gives_up_at_its_time() {
+        // With no connection made, accept waits its time out, and no
+        // less, then says so
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let within = Duration::from_millis(100);
+        let start = Instant::now();
+        let got = accept(&listener, within);
+        assert_eq!(got.err().as_deref(), Some("no connection was made"));
+        assert!(start.elapsed() >= within);
+    }
+
+    #[test]
+    fn accept_takes_a_connection_made_while_it_waits() {
+        // A connection made after accept began waiting wakes it, and the
+        // connection it gives blocks
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let client = std::thread::spawn(move || TcpStream::connect(addr));
+        let connection = accept(&listener, CONNECT_TIME).unwrap();
+        // Kept open, so that the read below doesn't meet its end
+        let _client = client.join().unwrap().unwrap();
+        let mut byte = [0u8; 1];
+        connection
+            .set_read_timeout(Some(Duration::from_millis(50)))
+            .unwrap();
+        let read = std::io::Read::read(&mut &connection, &mut byte);
+        assert_eq!(
+            read.unwrap_err().kind(),
+            std::io::ErrorKind::WouldBlock,
+            "a blocking read times out, where a non-blocking one wouldn't wait"
+        );
+    }
 
     /// Run the exchange, and check that the client aborted it partway.
     ///
