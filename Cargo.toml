@@ -23,3 +23,10 @@ exclude = [
 # description's column, as the TCS projects' documentation rule has it,
 # which is deeper than this lint's two spaces.
 doc_overindented_list_items = "allow"
+
+# Temporary, on the tcs-xtce-next branch only: build against tcs-xtce's
+# unpublished main, cloned beside expectb as tcs-xtce-next, until it is
+# on crates.io; then this section goes and the pins move to the release.
+[patch.crates-io]
+tcsxtce = { path = "../tcs-xtce-next/rust/tcsxtce" }
+tcsxtce-parse = { path = "../tcs-xtce-next/rust/tcsxtce-parse" }

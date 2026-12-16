@@ -9,7 +9,8 @@ them, or without that checkout, this is skipped. Each document listed in
 its tests/external/sources.txt is loaded alone, and each mission in its
 tests/external/missions.txt, split across several documents, with all of
 them together, as several -x do. Each is given a script that does
-nothing, so that only the loading is checked.
+nothing, so that only the loading is checked. Each is read as
+tcs-xtce 0 read it: see READINGS.
 
 What each gave, ``loads`` or ``refused:`` and the start of the message,
 one line each, must equal expected.txt beside this script. ``--update``
@@ -34,6 +35,13 @@ EXPECTED = HERE / "expected.txt"
 MESSAGE = 160
 # The exit status that says a test was skipped
 SKIPPED = 77
+# How the documents are read where XTCE leaves things open, or where
+# other implementations depart from it: as tcs-xtce 0 read them, which
+# took every one of XTCE's namespaces, as Yamcs does, so that what is
+# checked is how far each document gets, not only that most use an older
+# XTCE's namespace
+READINGS = ["--resolve-open", "all:tcsxtce-0",
+            "--match-implementation", "element-namespace:yamcs"]
 
 
 def documents() -> list[str]:
@@ -79,7 +87,7 @@ def load(names: list[str]) -> str:
     # Run in the samples' directory, and name each by its path there, so
     # that messages, which call a document by the name it is given with,
     # are the same on every machine
-    args = [str(EXPECTB)]
+    args = [str(EXPECTB), *READINGS]
     for name in names:
         args += ["-x", name]
     args += ["-c", "exit success;", "file", "/dev/null", "/dev/null"]

@@ -106,6 +106,15 @@
     char *name</var>, <var class="Fa" style="white-space: nowrap;">const char
     *text</var>, <var class="Fa" style="white-space: nowrap;">size_t len</var>,
     <var class="Fa" style="white-space: nowrap;">eb_xtce **xtce</var>);</p>
+<p class="Pp"><var class="Ft">eb_status</var>
+  <br/>
+  <code class="Fn">eb_xtce_parse_with</code>(<var class="Fa" style="white-space: nowrap;">const
+    char *name</var>, <var class="Fa" style="white-space: nowrap;">const char
+    *text</var>, <var class="Fa" style="white-space: nowrap;">size_t len</var>,
+    <var class="Fa" style="white-space: nowrap;">const char *resolve_open</var>,
+    <var class="Fa" style="white-space: nowrap;">const char
+    *match_implementation</var>,
+    <var class="Fa" style="white-space: nowrap;">eb_xtce **xtce</var>);</p>
 <p class="Pp"><var class="Ft">void</var>
   <br/>
   <code class="Fn">eb_xtce_free</code>(<var class="Fa" style="white-space: nowrap;">eb_xtce
@@ -281,9 +290,27 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     reads an XTCE document of <var class="Fa">len</var> bytes and resolves it
     into <var class="Fa">*xtce</var>. <var class="Fa">name</var> names it, as
     its file's path, in the status of an error in it; the status points to this
-    very string, so it must stay valid while the status is used. Any number of
-    scripts may be parsed with one; each keeps its own copy of the parameters'
-    current values, from run to run, so
+    very string, so it must stay valid while the status is used. The document
+    may be UTF-8 or UTF-16, as XML 1.0 has every reader take. A point XTCE
+    leaves open that the document relies on is refused, at the place that relies
+    on it.
+    <a class="permalink" href="#eb_xtce_parse_with"><code class="Fn" id="eb_xtce_parse_with">eb_xtce_parse_with</code></a>()
+    reads it as <code class="Fn">eb_xtce_parse</code>() does, but with
+    <var class="Fa">resolve_open</var> and
+    <var class="Fa">match_implementation</var>, each
+    <code class="Dv">NULL</code> for none, saying how to read such points as
+    <a class="Xr" href="expectb.1.html">expectb(1)</a>'s
+    <code class="Fl">--resolve-open</code> and
+    <code class="Fl">--match-implementation</code> do: a comma-separated list of
+    <var class="Ar">issue</var>:<var class="Ar">reading</var>, or
+    <code class="Li">all:tcsxtce-0</code>, and of
+    <var class="Ar">departure</var>:<var class="Ar">implementation</var>; a
+    value tcs-xtce doesn't take gives <code class="Dv">EB_ERR_OPTION</code> at
+    its argument. The C++ <var class="Vt">Xtce</var>'s
+    <a class="permalink" href="#parse"><code class="Fn" id="parse">parse</code></a>()
+    takes them as its third and fourth arguments. Any number of scripts may be
+    parsed with one; each keeps its own copy of the parameters' current values,
+    from run to run, so
     <a class="permalink" href="#eb_xtce_free"><code class="Fn" id="eb_xtce_free">eb_xtce_free</code></a>()
     may free the document once they are parsed.</p>
 <p class="Pp" id="eb_result_write">An <var class="Vt">eb_function</var> gives a
@@ -376,7 +403,7 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     <code class="Li">expectb</code>, classes that return the C functions'
     <var class="Vt">eb_status</var> and throw nothing, so that a program may be
     built without exceptions: <var class="Vt">Script</var>, whose
-    <a class="permalink" href="#parse"><code class="Fn" id="parse">parse</code></a>()
+    <a class="permalink" href="#parse~2"><code class="Fn" id="parse~2">parse</code></a>()
     parses a script into it, optionally with a vector of
     <var class="Vt">Variable</var> and an
     <var class="Vt">eb_parse_options</var>, which frees it when it is destroyed,

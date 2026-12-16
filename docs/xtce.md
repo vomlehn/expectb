@@ -62,6 +62,24 @@ expectb -x core.xml -x payload.xml script.expectb ...
   path gets a parse error saying that no XTCE document was given.
 - `-x -` reads the document from standard input. The script and the
   XTCE can't both come from standard input.
+- A document may be UTF-8 or UTF-16, as XML 1.0 has every reader take;
+  tcs-xtce finds which from its byte order mark or its XML declaration.
+- **Points XTCE leaves open** (undefined, incomplete, ambiguous or
+  contradictory) that a document relies on are refused when it is read,
+  as tcs-xtce refuses them, each named with the readings it may be
+  given. `--resolve-open=issue:reading,...` gives readings, and
+  `--match-implementation=departure:implementation,...` reads as another
+  implementation does; both are tcs-xtce's own options, passed through
+  as they are written, and each may be given more than once.
+  `--resolve-open=all:tcsxtce-0` takes the readings tcs-xtce 0 took.
+  Given without `-x`, or with a name tcs-xtce doesn't know, either is a
+  usage error. A program gives them to libexpectb as an
+  `XtceReadOptions`, and through the C interface to
+  `eb_xtce_parse_with()`.
+- **A message about a document names it** as it was given (its path, or
+  "standard input" for `-x -`) and says where in it the trouble is, as
+  `core.xml: 12:5: ...`. Through the C interface, the `eb_status` gives
+  the name, the line and the column of the first issue found.
 
 ### The library
 

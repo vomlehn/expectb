@@ -43,10 +43,14 @@
       [<code class="Fl">--expect-tty-max</code>=<var class="Ar">size</var>]
       [<code class="Fl">--interact</code>] [<code class="Fl">-m</code>
       <var class="Ar">max-buffer</var>]
+      [<code class="Fl">--match-implementation</code>=<var class="Ar">departure</var>:<var class="Ar">implementation</var>,<span class="No">...
+      ...</span>]
       [<code class="Fl">--match-max</code>=<var class="Ar">size</var>]
       [<code class="Fl">--max-match-memory</code>=<var class="Ar">size</var>]
       [<code class="Fl">--mem-alloc</code>=<var class="Ar">when</var>]
       [<code class="Fl">--recursion</code>=<var class="Ar">what</var>]
+      [<code class="Fl">--resolve-open</code>=<var class="Ar">issue</var>:<var class="Ar">reading</var>,<span class="No">...
+      ...</span>]
       [<code class="Fl">--stack-check</code>=<var class="Ar">bool</var>]
       [<code class="Fl">-r</code> <var class="Ar">max-retries</var>]
       [<code class="Fl">-t</code> <var class="Ar">timeout</var>]
@@ -196,6 +200,14 @@ match {
       for a datagram socket, which is enough for any UDP datagram. A datagram
       longer than this is cut short, and <code class="Nm">expectb</code> prints
       a warning giving the size needed to receive it whole.</dd>
+  <dt id="match-implementation"><a class="permalink" href="#match-implementation"><code class="Fl">--match-implementation</code></a>=<var class="Ar">departure</var>:<var class="Ar">implementation</var>,<span class="No">...</span></dt>
+  <dd>Read the XTCE documents <code class="Fl">-x</code> gives as another
+      implementation of XTCE does, where it departs from what XTCE says, for
+      each <var class="Ar">departure</var>:<var class="Ar">implementation</var>
+      in the comma-separated list, as tcs-xtce's own option of this name does;
+      it may be given more than once. The departures and implementations are
+      tcs-xtce's, and a name it doesn't know is a usage error that lists those
+      it does. Without <code class="Fl">-x</code> it is a usage error.</dd>
   <dt id="match-max"><a class="permalink" href="#match-max"><code class="Fl">--match-max</code></a>=<var class="Ar">size</var></dt>
   <dd>The most an <code class="Ic">expect</code> or
       <code class="Ic">match</code> keeps of what came, for its value, its
@@ -285,6 +297,19 @@ match {
       runs, so it doesn't run under
       <code class="Fl">--mem-alloc</code>=<code class="Cm">parsing-only</code>,
       whatever this says.</dd>
+  <dt id="resolve-open"><a class="permalink" href="#resolve-open"><code class="Fl">--resolve-open</code></a>=<var class="Ar">issue</var>:<var class="Ar">reading</var>,<span class="No">...</span></dt>
+  <dd>Read each point XTCE leaves open, being undefined, incomplete, ambiguous
+      or contradictory there, as
+      <var class="Ar">issue</var>:<var class="Ar">reading</var> says, for the
+      XTCE documents <code class="Fl">-x</code> gives, as tcs-xtce's own option
+      of this name does; the list is comma-separated, and the option may be
+      given more than once, a later reading of an issue winning. By default a
+      point a document relies on is refused when the document is read, and the
+      message names the issue, its readings, and the reading tcs-xtce 0 took;
+      <code class="Li">all:tcsxtce-0</code> takes tcs-xtce 0's reading of every
+      issue. An issue or reading tcs-xtce doesn't know is a usage error that
+      lists those it does, and without <code class="Fl">-x</code> the option is
+      a usage error too.</dd>
   <dt id="r"><a class="permalink" href="#r"><code class="Fl">-r</code></a>
     <var class="Ar">max-retries</var>,
     <code class="Fl">--max-retries</code>=<var class="Ar">max-retries</var></dt>
@@ -335,13 +360,13 @@ match {
     <code class="Fl">--xtce</code>=<var class="Ar">xtce-file</var></dt>
   <dd>Read an XTCE document, whose parameters and containers the script names in
       <code class="Li">${</code><span class="No">...</span><code class="Li">}</code>;
-      see <a class="Sx" href="#XTCE">XTCE</a>. It may be given more than once,
-      for a mission split across documents, which are resolved together, in the
-      order given. <var class="Ar">xtce-file</var>
-      &#x2018;<code class="Li">-</code>&#x2019; reads the document from standard
-      input, which then can't give the script too, or be the
-      <code class="Cm">stdio</code> I/O object. A script that uses an XTCE name
-      with no document given is a syntax error.</dd>
+      see <a class="Sx" href="#XTCE">XTCE</a>. It may be UTF-8 or UTF-16, as XML
+      1.0 has every reader take. It may be given more than once, for a mission
+      split across documents, which are resolved together, in the order given.
+      <var class="Ar">xtce-file</var> &#x2018;<code class="Li">-</code>&#x2019;
+      reads the document from standard input, which then can't give the script
+      too, or be the <code class="Cm">stdio</code> I/O object. A script that
+      uses an XTCE name with no document given is a syntax error.</dd>
 </dl>
 </section>
 <section class="Sh">
