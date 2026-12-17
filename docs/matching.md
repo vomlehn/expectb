@@ -499,7 +499,7 @@ Table: The files that change
 
 ## Looking ahead: XTCE and captures
 
-Describing data structures with XTCE will need *captures*: matched
+Describing data layouts with XTCE will need *captures*: matched
 bytes saved under a name, to be printed, sent back or decoded later.
 Their design is in [captures.md](captures.html). A capture is always the
 whole match of an `expect`, bound with `$name =`, or of a `try`, bound
