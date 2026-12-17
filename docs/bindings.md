@@ -79,32 +79,40 @@ and in libexpectb(3). PyPy is supported too.
 
 ## Errors across languages
 
-Unwinding must never cross from one language into another: a C++
-exception or a Python exception unwinding through Rust frames, or a Rust
-panic unwinding into C, is undefined behaviour or an abort. So each
-boundary catches what is thrown at it and passes it on as an error:
+C and C++ use no exceptions, as embedded systems don't: every call
+returns an `eb_status`, a code and where the error is (an argument, an
+element of it, a field, an XTCE document's name, a line and a column),
+by value, with what it makes through out-parameters, and keeps no error
+state between calls. `eb_status_text` makes a description from a status,
+into the caller's buffer, as `snprintf` does. The C++ classes return the
+same `eb_status`, and the header builds with `-fno-exceptions`. A C or
+C++ function a script calls returns 0, or another value to fail the
+call.
+
+Unwinding must still never cross from one language into another: a
+Python exception unwinding through Rust frames, or a Rust panic
+unwinding into C, is undefined behaviour or an abort. So each boundary
+catches what is thrown at it and passes it on as an error:
 
 | Thrown | Caught | Becomes |
 |---|---|---|
-| A Rust panic inside libexpectb | `catch_unwind` at every `extern "C"` function | `EB_ERROR`, with "internal error" and the panic's message |
-| A C++ exception in a function | the wrapper's `try` around the call | the run stops; `run` throws **the same exception** again, kept in a `std::exception_ptr` |
+| A Rust panic inside libexpectb | `catch_unwind` at every `extern "C"` function | `EB_ERR_INTERNAL` |
 | A Python exception in a function | the binding, when the function returns | the run stops; `run` raises **the same exception** again, with its traceback |
 | A Rust panic in a Rust function | not caught: Rust to Rust is safe | the panic unwinds out of `run`, as any panic does |
 
 Table: What a thrown error becomes
 
-So a program sees its own exception, unchanged, from `run`, as if the
-function had been called directly.
+So a Python program sees its own exception, unchanged, from `run`, as if
+the function had been called directly.
 
-The run doesn't carry on after an exception. A function that threw may
-have left its own state half changed, and only the program knows how to
-put that right.
+The run doesn't carry on after a function fails. A function that failed
+may have left its own state half changed, and only the program knows how
+to put that right.
 
 Rust has an ABI, `extern "C-unwind"`, that lets unwinding pass between
 Rust and C++ on purpose. It isn't used: an exception unwinding through
 the executor in the middle of a statement would leave the session's
-buffer and matcher in an unknown state, and catching at the boundary
-costs nothing.
+buffer and matcher in an unknown state.
 
 ## Memory: what `parsing-only` means in each language
 
@@ -163,7 +171,7 @@ In every language:
 | Check it allocates nothing while it runs, without running it, as `expectb -n` | `eb_script_check` | `Script::check` | `Script.check` | `Script::check_parsing_only` |
 | Run it on an I/O object, written as on expectb's command line | `eb_run` | `Script::run` | `Script.run` | `libexpectb::io::open`, `Script::run` |
 | Settings | `eb_options` | `expectb::Options` | keyword arguments | `Expectb::new` and its setters |
-| Errors | `EB_ERROR`, `eb_error` | `expectb::Error` | `expectb.Error` | `Result` |
+| Errors | `eb_status`, `eb_status_text` | `eb_status`, `expectb::text` | `expectb.Error` | `Result` |
 
 Table: What is implemented in each language
 
@@ -184,8 +192,9 @@ Table: What is implemented in each language
 - **The program's functions,** called with `call`: in C an array of
   `eb_function` in `eb_parse_options`, each with a body given the
   arguments as `eb_value`s and an `eb_result` to write to; in C++ a
-  vector of `expectb::Function`, whose body is a `std::function` that
-  returns a `std::string` or throws; in Python a dict of callables or
+  vector of `expectb::Function`, whose body is a `std::function` given
+  a `std::string` to put its result in, returning 0 or a failure; in
+  Python a dict of callables or
   `expectb.Function`s.
 - **XTCE documents:** `eb_xtce_parse` in C, `expectb::Xtce` in C++ and
   `expectb.Xtce` in Python read a document with the crate

@@ -56,7 +56,9 @@ fn compile(
         std::fs::read(dir.join(name))
             .map_err(|e| format!("{}: {}", dir.join(name).display(), e))
     };
-    let codec = XtceDoc::read(&read("ping/icmp.xtce")?)?.codec();
+    let codec = XtceDoc::read("ping/icmp.xtce", &read("ping/icmp.xtce")?)
+        .map_err(|e| e.message)?
+        .codec();
     let name = format!("ping-xtce/ping{}.expectb", family.word());
     let script = String::from_utf8(read(&name)?)
         .map_err(|_| format!("{} isn't UTF-8", name))?;

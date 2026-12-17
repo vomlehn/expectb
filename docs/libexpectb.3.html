@@ -56,23 +56,25 @@
   <br/>
   <code class="Fn">eb_options_init</code>(<var class="Fa" style="white-space: nowrap;">eb_options
     *options</var>);</p>
-<p class="Pp"><var class="Ft">eb_script *</var>
+<p class="Pp"><var class="Ft">eb_status</var>
   <br/>
   <code class="Fn">eb_script_parse</code>(<var class="Fa" style="white-space: nowrap;">const
     char *text</var>, <var class="Fa" style="white-space: nowrap;">int64_t
-    max_match_memory</var>);</p>
+    max_match_memory</var>,
+    <var class="Fa" style="white-space: nowrap;">eb_script **script</var>);</p>
 <p class="Pp"><var class="Ft">void</var>
   <br/>
   <code class="Fn">eb_parse_options_init</code>(<var class="Fa" style="white-space: nowrap;">eb_parse_options
     *options</var>);</p>
-<p class="Pp"><var class="Ft">eb_script *</var>
+<p class="Pp"><var class="Ft">eb_status</var>
   <br/>
   <code class="Fn">eb_script_parse_with</code>(<var class="Fa" style="white-space: nowrap;">const
     char *text</var>, <var class="Fa" style="white-space: nowrap;">const
     eb_parse_options *options</var>,
     <var class="Fa" style="white-space: nowrap;">const eb_variable
     *variables</var>, <var class="Fa" style="white-space: nowrap;">size_t
-    count</var>);</p>
+    count</var>, <var class="Fa" style="white-space: nowrap;">eb_script
+    **script</var>);</p>
 <p class="Pp"><var class="Ft">const char *</var>
   <br/>
   <code class="Fn">eb_script_warnings</code>(<var class="Fa" style="white-space: nowrap;">const
@@ -81,7 +83,7 @@
   <br/>
   <code class="Fn">eb_script_match_memory</code>(<var class="Fa" style="white-space: nowrap;">const
     eb_script *script</var>);</p>
-<p class="Pp"><var class="Ft">int</var>
+<p class="Pp"><var class="Ft">eb_status</var>
   <br/>
   <code class="Fn">eb_script_check</code>(<var class="Fa" style="white-space: nowrap;">const
     eb_script *script</var>, <var class="Fa" style="white-space: nowrap;">const
@@ -90,7 +92,7 @@
   <br/>
   <code class="Fn">eb_script_free</code>(<var class="Fa" style="white-space: nowrap;">eb_script
     *script</var>);</p>
-<p class="Pp"><var class="Ft">int</var>
+<p class="Pp"><var class="Ft">eb_status</var>
   <br/>
   <code class="Fn">eb_run</code>(<var class="Fa" style="white-space: nowrap;">const
     eb_script *script</var>, <var class="Fa" style="white-space: nowrap;">const
@@ -98,34 +100,32 @@
     *const *args</var>, <var class="Fa" style="white-space: nowrap;">size_t
     nargs</var>, <var class="Fa" style="white-space: nowrap;">const eb_options
     *options</var>);</p>
-<p class="Pp"><var class="Ft">const char *</var>
-  <br/>
-  <code class="Fn">eb_error</code>(<var class="Fa" style="white-space: nowrap;">void</var>);</p>
-<p class="Pp"><var class="Ft">eb_xtce *</var>
+<p class="Pp"><var class="Ft">eb_status</var>
   <br/>
   <code class="Fn">eb_xtce_parse</code>(<var class="Fa" style="white-space: nowrap;">const
-    char *text</var>, <var class="Fa" style="white-space: nowrap;">size_t
-    len</var>);</p>
+    char *name</var>, <var class="Fa" style="white-space: nowrap;">const char
+    *text</var>, <var class="Fa" style="white-space: nowrap;">size_t len</var>,
+    <var class="Fa" style="white-space: nowrap;">eb_xtce **xtce</var>);</p>
 <p class="Pp"><var class="Ft">void</var>
   <br/>
   <code class="Fn">eb_xtce_free</code>(<var class="Fa" style="white-space: nowrap;">eb_xtce
     *xtce</var>);</p>
-<p class="Pp"><var class="Ft">int</var>
+<p class="Pp"><var class="Ft">eb_status</var>
   <br/>
   <code class="Fn">eb_result_write</code>(<var class="Fa" style="white-space: nowrap;">eb_result
     *result</var>, <var class="Fa" style="white-space: nowrap;">const void
     *bytes</var>, <var class="Fa" style="white-space: nowrap;">size_t
     len</var>);</p>
-<p class="Pp"><var class="Ft">int</var>
+<p class="Pp"><var class="Ft">eb_status</var>
   <br/>
   <code class="Fn">eb_result_bool</code>(<var class="Fa" style="white-space: nowrap;">eb_result
     *result</var>, <var class="Fa" style="white-space: nowrap;">bool
     truth</var>);</p>
-<p class="Pp"><var class="Ft">void</var>
+<p class="Pp"><var class="Ft">size_t</var>
   <br/>
-  <code class="Fn">eb_result_error</code>(<var class="Fa" style="white-space: nowrap;">eb_result
-    *result</var>, <var class="Fa" style="white-space: nowrap;">const char
-    *message</var>);</p>
+  <code class="Fn">eb_status_text</code>(<var class="Fa" style="white-space: nowrap;">eb_status
+    status</var>, <var class="Fa" style="white-space: nowrap;">char *buf</var>,
+    <var class="Fa" style="white-space: nowrap;">size_t len</var>);</p>
 </section>
 <section class="Ss">
 <h2 class="Ss" id="Python"><a class="permalink" href="#Python">Python</a></h2>
@@ -256,8 +256,9 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     <var class="Va">mem_alloc</var> to
     <code class="Dv">EB_MEM_ALLOC_PARSING_ONLY</code>.</p>
 <p class="Pp" id="eb_script_parse"><a class="permalink" href="#eb_script_parse"><code class="Fn">eb_script_parse</code></a>()
-    parses a script; <var class="Fa">max_match_memory</var> is 0 for expectb's
-    default of 64K, or negative for no limit.
+    parses a script into <var class="Fa">*script</var>;
+    <var class="Fa">max_match_memory</var> is 0 for expectb's default of 64K, or
+    negative for no limit.
     <a class="permalink" href="#eb_script_parse_with"><code class="Fn" id="eb_script_parse_with">eb_script_parse_with</code></a>()
     parses one with <var class="Fa">options</var>, or the defaults if it is
     <code class="Dv">NULL</code>, that starts with the
@@ -277,10 +278,12 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     names are looked up in, or <code class="Dv">NULL</code>, the default, for
     none, which makes any such name an error.</p>
 <p class="Pp" id="eb_xtce_parse"><a class="permalink" href="#eb_xtce_parse"><code class="Fn">eb_xtce_parse</code></a>()
-    reads an XTCE document of <var class="Fa">len</var> bytes and resolves it,
-    returning <code class="Dv">NULL</code> if it can't. Any number of scripts
-    may be parsed with one; each keeps its own copy of the parameters' current
-    values, from run to run, so
+    reads an XTCE document of <var class="Fa">len</var> bytes and resolves it
+    into <var class="Fa">*xtce</var>. <var class="Fa">name</var> names it, as
+    its file's path, in the status of an error in it; the status points to this
+    very string, so it must stay valid while the status is used. Any number of
+    scripts may be parsed with one; each keeps its own copy of the parameters'
+    current values, from run to run, so
     <a class="permalink" href="#eb_xtce_free"><code class="Fn" id="eb_xtce_free">eb_xtce_free</code></a>()
     may free the document once they are parsed.</p>
 <p class="Pp" id="eb_result_write">An <var class="Vt">eb_function</var> gives a
@@ -306,10 +309,9 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     <a class="permalink" href="#eb_result_write"><code class="Fn">eb_result_write</code></a>(),
     or, for a <var class="Va">boolean</var> function, gives it with
     <a class="permalink" href="#eb_result_bool"><code class="Fn" id="eb_result_bool">eb_result_bool</code></a>();
-    it returns 0, or another value after
-    <a class="permalink" href="#eb_result_error"><code class="Fn" id="eb_result_error">eb_result_error</code></a>()
-    gives the reason, which ends the run with an error. The arguments' bytes are
-    valid only during the call. The table is copied, but
+    it returns 0, or another value, which ends the run with
+    <code class="Dv">EB_ERR_FUNCTION</code> at the line of the call. The
+    arguments' bytes are valid only during the call. The table is copied, but
     <var class="Va">data</var> must stay valid while the script is used.</p>
 <p class="Pp" id="eb_script_warnings">An <var class="Vt">eb_variable</var> has a
     <var class="Va">name</var>, with or without its
@@ -334,32 +336,53 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     <var class="Fa">options</var>'s <var class="Va">mem_alloc</var> its commands
     would allocate nothing while it runs, as <code class="Ic">expectb -n</code>
     does, returning <code class="Dv">EB_OK</code>, or
-    <code class="Dv">EB_ERROR</code> with <code class="Fn">eb_error</code>()
-    naming each command, with its line, that would.</p>
+    <code class="Dv">EB_ERR_ALLOCATION</code> at the line of the first command
+    that would.</p>
 <p class="Pp" id="eb_run"><a class="permalink" href="#eb_run"><code class="Fn">eb_run</code></a>()
     runs a script on the I/O object <var class="Fa">io</var>, with its
     <var class="Fa">nargs</var> arguments <var class="Fa">args</var>, and
     <var class="Fa">options</var>, or the defaults if
     <var class="Fa">options</var> is <code class="Dv">NULL</code>. A script may
     be run any number of times, and is unchanged by running.</p>
-<p class="Pp" id="eb_error"><a class="permalink" href="#eb_error"><code class="Fn">eb_error</code></a>()
-    gives the message of the latest error on the calling thread, valid until the
-    next call on that thread that fails. No Rust panic unwinds into C: a panic
-    inside the library is reported as an error.</p>
+<p class="Pp" id="eb_run~2">Every call that can fail returns an
+    <var class="Vt">eb_status</var>, by value, and gives what it makes through
+    its last arguments, which it leaves alone on an error; no state is kept
+    between calls. Its <var class="Va">code</var> is an
+    <var class="Vt">eb_code</var>: <code class="Dv">EB_OK</code>;
+    <code class="Dv">EB_FAILURE</code>, from
+    <a class="permalink" href="#eb_run~2"><code class="Fn">eb_run</code></a>()
+    only; or an error, one of the <code class="Dv">EB_ERR_</code> codes the
+    header lists, such as <code class="Dv">EB_ERR_SYNTAX</code>. The other
+    fields say where the error is, as far as that is known, each 0 or
+    <code class="Dv">NULL</code> where it isn't: <var class="Va">argument</var>,
+    the call's argument, from 1; <var class="Va">index</var>, the element of an
+    array argument, from 1; <var class="Va">field</var>, the struct field, as
+    &#x2018;<code class="Li">timeout</code>&#x2019;;
+    <var class="Va">document</var>, the <var class="Fa">name</var> given to
+    <code class="Fn">eb_xtce_parse</code>(); and <var class="Va">line</var> and
+    <var class="Va">column</var>, from 1, in the script or the document.
+    <a class="permalink" href="#eb_status_text"><code class="Fn" id="eb_status_text">eb_status_text</code></a>()
+    writes a description of a status into <var class="Fa">buf</var>, as
+    <a class="Xr" href="https://manpages.debian.org/snprintf.3">snprintf(3)</a> does, cutting it short
+    to fit <var class="Fa">len</var> bytes with its NUL, and returns its whole
+    length, so that a <code class="Dv">NULL</code> <var class="Fa">buf</var>
+    with <var class="Fa">len</var> 0 counts it. No Rust panic unwinds into C: a
+    panic inside the library is returned as
+    <code class="Dv">EB_ERR_INTERNAL</code>.</p>
 </section>
 <section class="Ss">
 <h2 class="Ss" id="C++"><a class="permalink" href="#C++">C++</a></h2>
 <p class="Pp">The same header gives, in the namespace
-    <code class="Li">expectb</code>, the class <var class="Vt">Script</var>,
-    which parses a script when it is made, optionally with a vector of
+    <code class="Li">expectb</code>, classes that return the C functions'
+    <var class="Vt">eb_status</var> and throw nothing, so that a program may be
+    built without exceptions: <var class="Vt">Script</var>, whose
+    <a class="permalink" href="#parse"><code class="Fn" id="parse">parse</code></a>()
+    parses a script into it, optionally with a vector of
     <var class="Vt">Variable</var> and an
-    <var class="Vt">eb_parse_options</var>, frees it when it is destroyed, and
-    has
-    <a class="permalink" href="#run"><code class="Fn" id="run">run</code></a>(),
+    <var class="Vt">eb_parse_options</var>, which frees it when it is destroyed,
+    and which has <code class="Fn">run</code>(),
     <a class="permalink" href="#check"><code class="Fn" id="check">check</code></a>(),
-    as
-    <a class="permalink" href="#eb_script_check~2"><code class="Fn" id="eb_script_check~2">eb_script_check</code></a>(),
-    throwing <var class="Vt">Error</var>, and
+    as <code class="Fn">eb_script_check</code>(), and
     <a class="permalink" href="#warnings"><code class="Fn" id="warnings">warnings</code></a>();
     <var class="Vt">Variable</var>, made with
     <a class="permalink" href="#Variable::bytes"><code class="Fn" id="Variable::bytes">Variable::bytes</code></a>(),
@@ -367,36 +390,45 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     or
     <a class="permalink" href="#Variable::none"><code class="Fn" id="Variable::none">Variable::none</code></a>();
     <var class="Vt">Options</var>, an <var class="Vt">eb_options</var> with the
-    defaults; <var class="Vt">Xtce</var>, an XTCE document, read when it is
-    made, which a <var class="Vt">Script</var> may be given a pointer to;
+    defaults; <var class="Vt">Xtce</var>, an XTCE document, read by its
+    <code class="Fn">parse</code>(), given its name and its text, which a
+    <var class="Vt">Script</var> may be given a pointer to;
     <var class="Vt">Function</var>, a function scripts may call, whose
     <var class="Va">body</var> is a <var class="Vt">std::function</var> given a
     vector of <var class="Vt">Arg</var>, each with its
     <var class="Va">kind</var> and its <var class="Va">bytes</var> or
-    <var class="Va">number</var>, and returning the result as a
-    <var class="Vt">std::string</var>, an exception it throws ending the run
-    with the exception's message as an error, or, for a function that gives
-    <code class="Cm">true</code> or <code class="Cm">false</code>, whose
-    <var class="Va">condition</var> is set instead and its
-    <var class="Va">body</var> left empty, returning a
-    <var class="Vt">bool</var>; and <var class="Vt">Error</var>, derived from
-    <var class="Vt">std::runtime_error</var>, thrown with the message of any
-    error.</p>
+    <var class="Va">number</var>, and a <var class="Vt">std::string</var> to put
+    the result in, and returning 0, or another value to fail the call, or, for a
+    function that gives <code class="Cm">true</code> or
+    <code class="Cm">false</code>, whose <var class="Va">condition</var> is set
+    instead and its <var class="Va">body</var> left empty, given a
+    <var class="Vt">bool</var> to put the result in; and the function
+    <a class="permalink" href="#text"><code class="Fn" id="text">text</code></a>(),
+    which gives a status's description as a
+  <var class="Vt">std::string</var>.</p>
 <div class="Bd Pp Bd-indent Li">
-<pre>expectb::Script script(&quot;expect \&quot;login: \&quot;; send \&quot;admin\r\&quot;;&quot;);
-bool ok = script.run(&quot;socket:inet,stream,tcp&quot;, {&quot;device:23&quot;});
+<pre>expectb::Script script;
+eb_status status =
+	script.parse(&quot;expect \&quot;login: \&quot;; send \&quot;admin\r\&quot;;&quot;);
+if (status.code == EB_OK)
+	status = script.run(&quot;socket:inet,stream,tcp&quot;, {&quot;device:23&quot;});
+if (status.code != EB_OK)
+	std::cerr &lt;&lt; expectb::text(status) &lt;&lt; &quot;\n&quot;;
 
-expectb::Xtce xtce(document);
+expectb::Xtce xtce;
+status = xtce.parse(&quot;m.xtce&quot;, document);
 std::vector&lt;expectb::Function&gt; functions = {
 	{ &quot;twice&quot;, { EB_ARG_VALUE }, 1, -1,
-	  [](const std::vector&lt;expectb::Arg&gt; &amp;args) {
-		  return args[0].bytes + args[0].bytes;
+	  [](const std::vector&lt;expectb::Arg&gt; &amp;args, std::string &amp;out) {
+		  out = args[0].bytes + args[0].bytes;
+		  return 0;
 	  } },
 };
 eb_parse_options parse;
 eb_parse_options_init(&amp;parse);
-expectb::Script with(&quot;send call twice(${/M/Name});&quot;, {}, parse,
-		     functions, &amp;xtce);</pre>
+expectb::Script with;
+status = with.parse(&quot;send call twice(${/M/Name});&quot;, {}, parse,
+		    functions, &amp;xtce);</pre>
 </div>
 </section>
 <section class="Ss">
@@ -530,8 +562,10 @@ static ALLOCATOR: libexpectb::alloc::Counting =
     <code class="Dv">EB_MEM_ALLOC_PARSING_ONLY</code>, the default, or
     <code class="Dv">EB_MEM_ALLOC_ANY</code> in
     <var class="Vt">eb_options</var>, and &quot;parsing-only&quot;, the default,
-    or &quot;any&quot; for <code class="Fn">run</code>(); those runs aren't
-    checked, since such programs don't install the allocator.</p>
+    or &quot;any&quot; for
+    <a class="permalink" href="#run"><code class="Fn" id="run">run</code></a>();
+    those runs aren't checked, since such programs don't install the
+  allocator.</p>
 <p class="Pp" id="libexpectb::parse::compile_with_xtce">A script that names XTCE
     parameters and containers, written <code class="Li">${/SC/Tlm/Temp}</code>,
     is compiled with
@@ -613,49 +647,55 @@ static ALLOCATOR: libexpectb::alloc::Counting =
 <section class="Sh">
 <h1 class="Sh" id="RETURN_VALUES"><a class="permalink" href="#RETURN_VALUES">RETURN
   VALUES</a></h1>
-<p class="Pp"><code class="Fn">eb_script_parse</code>(),
-    <code class="Fn">eb_script_parse_with</code>() and
-    <code class="Fn">eb_xtce_parse</code>() return <code class="Dv">NULL</code>
-    on an error. <code class="Fn">eb_result_write</code>() returns
-    <code class="Dv">EB_OK</code>, or <code class="Dv">EB_ERROR</code> if
-    <var class="Fa">result</var>, or <var class="Fa">bytes</var> with a length,
-    is <code class="Dv">NULL</code>, or the function gives
-    <code class="Cm">true</code> or <code class="Cm">false</code>.
-    <code class="Fn">eb_result_bool</code>() returns
-    <code class="Dv">EB_OK</code>, or <code class="Dv">EB_ERROR</code> if
-    <var class="Fa">result</var> is <code class="Dv">NULL</code> or the function
-    gives bytes; a <var class="Va">boolean</var> function whose body gives
-    neither fails the call. A result longer than the function's
-    <var class="Va">max_len</var> fails the call.
-    <code class="Fn">eb_run</code>() returns <code class="Dv">EB_OK</code> if
-    the script succeeded, <code class="Dv">EB_FAILURE</code> if it ran
-    <code class="Ic">exit failure</code>, and <code class="Dv">EB_ERROR</code>
-    if the I/O object couldn't be opened or a command failed. After an error,
-    <code class="Fn">eb_error</code>() gives its message.</p>
+<p class="Pp">Each function that can fail returns an
+    <var class="Vt">eb_status</var>, with <var class="Va">code</var>
+    <code class="Dv">EB_OK</code> when it succeeded. A
+    <code class="Dv">NULL</code> argument the call needs gives
+    <code class="Dv">EB_ERR_ARGUMENT</code>, naming the argument.
+    <code class="Fn">eb_result_write</code>() returns
+    <code class="Dv">EB_ERR_ARGUMENT</code> too if the function gives
+    <code class="Cm">true</code> or <code class="Cm">false</code>, and
+    <code class="Fn">eb_result_bool</code>() if the function gives bytes; a
+    <var class="Va">boolean</var> function whose body gives neither fails the
+    call. A result longer than the function's <var class="Va">max_len</var>
+    fails the call. <code class="Fn">eb_run</code>() returns
+    <code class="Dv">EB_OK</code> if the script succeeded,
+    <code class="Dv">EB_FAILURE</code> if it ran <code class="Ic">exit
+    failure</code>, or an error if the I/O object couldn't be opened or a
+    command failed, with the command's line.
+    <code class="Fn">eb_status_text</code>() returns the length of the whole
+    description, without its NUL.</p>
 </section>
 <section class="Sh">
 <h1 class="Sh" id="EXAMPLES"><a class="permalink" href="#EXAMPLES">EXAMPLES</a></h1>
 <p class="Pp">In C:</p>
 <div class="Bd Pp Bd-indent Li">
 <pre>const char *args[] = { &quot;127.0.0.1:9999&quot; };
-eb_script *script =
-	eb_script_parse(&quot;send \&quot;hello\r\n\&quot;; expect \&quot;HELLO\&quot;;&quot;, 0);
-int status;
+eb_script *script;
+eb_status status;
+char text[200];
 
-if (!script) {
-	fprintf(stderr, &quot;%s\n&quot;, eb_error());
+status = eb_script_parse(&quot;send \&quot;hello\r\n\&quot;; expect \&quot;HELLO\&quot;;&quot;,
+			 0, &amp;script);
+if (status.code != EB_OK) {
+	eb_status_text(status, text, sizeof(text));
+	fprintf(stderr, &quot;%s\n&quot;, text);
 	return -1;
 }
 status = eb_run(script, &quot;socket:inet,dgram,udp&quot;, args, 1, NULL);
-if (status == EB_ERROR)
-	fprintf(stderr, &quot;%s\n&quot;, eb_error());
+if (status.code != EB_OK &amp;&amp; status.code != EB_FAILURE) {
+	eb_status_text(status, text, sizeof(text));
+	fprintf(stderr, &quot;%s\n&quot;, text);
+}
 eb_script_free(script);</pre>
 </div>
 <p class="Pp">Giving a script a variable, in C:</p>
 <div class="Bd Pp Bd-indent Li">
 <pre>eb_variable host = { &quot;host&quot;, { EB_VALUE_BYTES, &quot;router1&quot;, 7, 0 } };
-eb_script *script = eb_script_parse_with(
-	&quot;expect \&quot;login: \&quot;; send $host \&quot;\r\&quot;;&quot;, NULL, &amp;host, 1);</pre>
+eb_script *script;
+eb_status status = eb_script_parse_with(
+	&quot;expect \&quot;login: \&quot;; send $host \&quot;\r\&quot;;&quot;, NULL, &amp;host, 1,
+	&amp;script);</pre>
 </div>
 <p class="Pp">In Python:</p>
 <div class="Bd Pp Bd-indent Li">
