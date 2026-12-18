@@ -306,7 +306,9 @@ ok = script.run(io, args, read_size=None, timeout=10.0, max_retries=None,
     <code class="Li">all:tcsxtce-0</code>, and of
     <var class="Ar">departure</var>:<var class="Ar">implementation</var>; a
     value tcs-xtce doesn't take gives <code class="Dv">EB_ERR_OPTION</code> at
-    its argument. The C++ <var class="Vt">Xtce</var>'s
+    its argument, and so does <code class="Li">boolean-value:string</code>, as a
+    boolean is <code class="Li">true</code> or <code class="Li">false</code> in
+    a script. The C++ <var class="Vt">Xtce</var>'s
     <a class="permalink" href="#parse"><code class="Fn" id="parse">parse</code></a>()
     takes them as its third and fourth arguments. Any number of scripts may be
     parsed with one; each keeps its own copy of the parameters' current values,

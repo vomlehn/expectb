@@ -309,7 +309,11 @@ match {
       <code class="Li">all:tcsxtce-0</code> takes tcs-xtce 0's reading of every
       issue. An issue or reading tcs-xtce doesn't know is a usage error that
       lists those it does, and without <code class="Fl">-x</code> the option is
-      a usage error too.</dd>
+      a usage error too. <code class="Li">boolean-value:string</code> is a usage
+      error as well: in expectb's scripts a boolean is
+      <code class="Li">true</code> or <code class="Li">false</code>, so a
+      document with a boolean type needs
+      <code class="Li">boolean-value:boolean</code>.</dd>
   <dt id="r"><a class="permalink" href="#r"><code class="Fl">-r</code></a>
     <var class="Ar">max-retries</var>,
     <code class="Fl">--max-retries</code>=<var class="Ar">max-retries</var></dt>

@@ -318,10 +318,20 @@ readings, and
 as another implementation does; both are tcs-xtce's own options, passed
 through as they are written, and each may be given more than once.
 <code>--resolve-open=all:tcsxtce-0</code> takes the readings tcs-xtce 0
-took. Given without <code>-x</code>, or with a name tcs-xtce doesn't
-know, either is a usage error. A program gives them to libexpectb as an
-<code>XtceReadOptions</code>, and through the C interface to
-<code>eb_xtce_parse_with()</code>.</li>
+took. expectb refuses one reading tcs-xtce offers:
+<code>boolean-value:string</code>, which makes a boolean's value the
+text of its <code>oneStringValue</code> or <code>zeroStringValue</code>.
+In expectb's scripts a boolean is <code>true</code> or
+<code>false</code>, so a document with a boolean type needs
+<code>boolean-value:boolean</code>; tcs-xtce refuses one by default. For
+the same reason, under <code>unlisted-enum:accept</code> a script can't
+use a boolean held in more than one bit, whose raw values other than 0
+and 1 tcs-xtce then keeps as integers;
+<code>unlisted-enum:runtime-error</code> refuses such a value when a
+packet holds it instead. Given without <code>-x</code>, or with a name
+tcs-xtce doesn't know, either is a usage error. A program gives them to
+libexpectb as an <code>XtceReadOptions</code>, and through the C
+interface to <code>eb_xtce_parse_with()</code>.</li>
 <li><strong>A message about a document names it</strong> as it was given
 (its path, or "standard input" for <code>-x -</code>) and says where in
 it the trouble is, as <code>core.xml: 12:5: ...</code>. Through the C

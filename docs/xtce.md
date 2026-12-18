@@ -72,6 +72,15 @@ expectb -x core.xml -x payload.xml script.expectb ...
   implementation does; both are tcs-xtce's own options, passed through
   as they are written, and each may be given more than once.
   `--resolve-open=all:tcsxtce-0` takes the readings tcs-xtce 0 took.
+  expectb refuses one reading tcs-xtce offers: `boolean-value:string`,
+  which makes a boolean's value the text of its `oneStringValue` or
+  `zeroStringValue`. In expectb's scripts a boolean is `true` or
+  `false`, so a document with a boolean type needs
+  `boolean-value:boolean`; tcs-xtce refuses one by default.
+  For the same reason, under `unlisted-enum:accept` a script can't use
+  a boolean held in more than one bit, whose raw values other than 0
+  and 1 tcs-xtce then keeps as integers; `unlisted-enum:runtime-error`
+  refuses such a value when a packet holds it instead.
   Given without `-x`, or with a name tcs-xtce doesn't know, either is a
   usage error. A program gives them to libexpectb as an
   `XtceReadOptions`, and through the C interface to
