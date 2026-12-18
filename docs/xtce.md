@@ -306,19 +306,26 @@ parsed, naming the element and its line and column:
 - **Alarms:** `DefaultAlarm`, `ContextAlarmList` and
   `ParametersToSuspendAlarmsOnSet`.
 - **Algorithms:** an `AlgorithmSet`, and the algorithms that can stand
-  elsewhere: `CustomAlgorithm`, `MathAlgorithm`, `InputAlgorithm`,
-  `InputOutputAlgorithm`, `InputOutputTriggerAlgorithm`, and the
-  transform algorithms `FromBinaryTransformAlgorithm` and
+  elsewhere: `CustomAlgorithm`, `DecodingAlgorithm`,
+  `EncodingAlgorithm`, `FromBinaryTransformAlgorithm`,
+  `InputAlgorithm`, `InvertAlgorithm`, `MathAlgorithm` and
   `ToBinaryTransformAlgorithm`.
 - **Command verifiers:** a `VerifierSet`.
+
+These are the elements tcs-xtce calls behaviour, as against structure,
+and expectb finds them with tcs-xtce's list, so the two agree; see
+"Structure and behaviour" in tcs-xtce's manual. An element only ever
+inside one of them, such as an `InputOutputAlgorithm` in an
+`AlgorithmSet`, is refused with the element around it.
 
 Calibrators were in scope from 2026-12-04, with a calibrated
 parameter's physical value as its value and `.raw` for its value as
 sent; they were dropped on 2026-12-15, with the other active parts, as
 expectb works at lower protocol layers, which exchange values as they
-are sent. tcs-xtce is to build without its active code, and refuse
-these parts itself; expectb will then use that build in place of its
-own check.
+are sent. expectb uses tcs-xtce built without its behaviour feature,
+which refuses these parts too; expectb still finds them first, so that
+its message says what to do in expectb rather than naming an option of
+tcs-xtce's own program.
 
 ## Unpacking: bytes to structure
 
